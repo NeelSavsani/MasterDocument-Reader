@@ -1,0 +1,101 @@
+import 'package:flutter/material.dart';
+
+import 'language_screen.dart';
+import 'theme/app_colors.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _logoRotation;
+  late final Animation<double> _logoOpacity;
+  late final Animation<double> _textSize;
+  late final Animation<double> _textOpacity;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const LanguageScreen()),
+      );
+    });
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    )..forward();
+    _logoScale = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    );
+    _logoRotation = Tween<double>(begin: 0.25, end: 0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    );
+    _logoOpacity = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
+    _textSize = Tween<double>(begin: 1, end: 34).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    );
+    _textOpacity = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.45, 1, curve: Curves.easeIn),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      body: Center(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Opacity(
+                opacity: _logoOpacity.value,
+                child: Transform.rotate(
+                  angle: _logoRotation.value * 2 * 3.141592653589793,
+                  child: Transform.scale(
+                    scale: _logoScale.value,
+                    child: Image.asset(
+                      'assets/images/LogoMasterDocumentReader.png',
+                      width: 140,
+                      height: 140,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              Opacity(
+                opacity: _textOpacity.value,
+                child: Text(
+                  'Master\nDocument Reader',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: _textSize.value,
+                    fontWeight: FontWeight.bold,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

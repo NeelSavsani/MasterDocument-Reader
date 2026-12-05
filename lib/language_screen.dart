@@ -1,0 +1,324 @@
+import 'package:flutter/material.dart';
+
+import 'theme/app_colors.dart';
+
+/// Lets the user choose one language. The language code is intentionally not
+/// shown in the list.
+class LanguageScreen extends StatefulWidget {
+  const LanguageScreen({super.key, this.onLanguageConfirmed});
+
+  final ValueChanged<String>? onLanguageConfirmed;
+
+  @override
+  State<LanguageScreen> createState() => _LanguageScreenState();
+}
+
+class _LanguageScreenState extends State<LanguageScreen> {
+  String _selectedLanguage = 'Default';
+
+  static const List<String> _languages = [
+    "Abkhazian",
+    "Afar",
+    "Afrikaans",
+    "Akan",
+    "Albanian",
+    "Amharic",
+    "Arabic",
+    "Aragonese",
+    "Armenian",
+    "Assamese",
+    "Avaric",
+    "Avestan",
+    "Aymara",
+    "Azerbaijani",
+    "Bambara",
+    "Bashkir",
+    "Basque",
+    "Belarusian",
+    "Bengali",
+    "Bislama",
+    "Bosnian",
+    "Breton",
+    "Bulgarian",
+    "Burmese",
+    "Catalan",
+    "Chamorro",
+    "Chechen",
+    "Chichewa",
+    "Chinese",
+    "Church Slavic",
+    "Chuvash",
+    "Cornish",
+    "Corsican",
+    "Cree",
+    "Croatian",
+    "Czech",
+    "Danish",
+    "Divehi",
+    "Dutch",
+    "Dzongkha",
+    "English",
+    "Esperanto",
+    "Estonian",
+    "Ewe",
+    "Faroese",
+    "Fijian",
+    "Finnish",
+    "French",
+    "Western Frisian",
+    "Fulah",
+    "Gaelic",
+    "Galician",
+    "Ganda",
+    "Georgian",
+    "German",
+    "Greek",
+    "Kalaallisut",
+    "Guarani",
+    "Gujarati",
+    "Haitian",
+    "Hausa",
+    "Hebrew",
+    "Herero",
+    "Hindi",
+    "Hiri Motu",
+    "Hungarian",
+    "Icelandic",
+    "Ido",
+    "Igbo",
+    "Indonesian",
+    "Interlingua",
+    "Interlingue",
+    "Inuktitut",
+    "Inupiaq",
+    "Irish",
+    "Italian",
+    "Japanese",
+    "Javanese",
+    "Kannada",
+    "Kanuri",
+    "Kashmiri",
+    "Kazakh",
+    "Central Khmer",
+    "Kikuyu",
+    "Kinyarwanda",
+    "Kirghiz",
+    "Komi",
+    "Kongo",
+    "Korean",
+    "Kuanyama",
+    "Kurdish",
+    "Lao",
+    "Latin",
+    "Latvian",
+    "Limburgan",
+    "Lingala",
+    "Lithuanian",
+    "Luba-Katanga",
+    "Luxembourgish",
+    "Macedonian",
+    "Malagasy",
+    "Malay",
+    "Malayalam",
+    "Maltese",
+    "Manx",
+    "Maori",
+    "Marathi",
+    "Marshallese",
+    "Mongolian",
+    "Nauru",
+    "Navajo",
+    "North Ndebele",
+    "South Ndebele",
+    "Ndonga",
+    "Nepali",
+    "Norwegian",
+    "Norwegian Bokmål",
+    "Norwegian Nynorsk",
+    "Sichuan Yi",
+    "Occitan",
+    "Ojibwa",
+    "Oriya",
+    "Oromo",
+    "Ossetian",
+    "Pali",
+    "Pashto",
+    "Persian",
+    "Polish",
+    "Portuguese",
+    "Punjabi",
+    "Quechua",
+    "Romanian",
+    "Romansh",
+    "Rundi",
+    "Russian",
+    "Northern Sami",
+    "Samoan",
+    "Sango",
+    "Sanskrit",
+    "Sardinian",
+    "Serbian",
+    "Shona",
+    "Sindhi",
+    "Sinhala",
+    "Slovak",
+    "Slovenian",
+    "Somali",
+    "Southern Sotho",
+    "Spanish",
+    "Sundanese",
+    "Swahili",
+    "Swati",
+    "Swedish",
+    "Tagalog",
+    "Tahitian",
+    "Tajik",
+    "Tamil",
+    "Tatar",
+    "Telugu",
+    "Thai",
+    "Tibetan",
+    "Tigrinya",
+    "Tonga",
+    "Tsonga",
+    "Tswana",
+    "Turkish",
+    "Turkmen",
+    "Twi",
+    "Uighur",
+    "Ukrainian",
+    "Urdu",
+    "Uzbek",
+    "Venda",
+    "Vietnamese",
+    "Volapük",
+    "Walloon",
+    "Welsh",
+    "Wolof",
+    "Xhosa",
+    "Yiddish",
+    "Yoruba",
+    "Zhuang",
+    "Zulu",
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final options = ['Default', ..._languages];
+
+    return Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Language',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Confirm language',
+                      onPressed: () =>
+                          widget.onLanguageConfirmed?.call(_selectedLanguage),
+                      icon: const Icon(Icons.check, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                itemCount: options.length,
+                itemBuilder: (context, index) {
+                  final language = options[index];
+                  final selected = language == _selectedLanguage;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Semantics(
+                      inMutuallyExclusiveGroup: true,
+                      checked: selected,
+                      label: language,
+                      child: Material(
+                        color: AppColors.cardBackground,
+                        borderRadius: BorderRadius.circular(8),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => setState(() => _selectedLanguage = language),
+                          child: SizedBox(
+                            height: 60,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 20, right: 20),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      language,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  _SelectionRadio(selected: selected),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectionRadio extends StatelessWidget {
+  const _SelectionRadio({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 25,
+      height: 25,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? AppColors.selectedBlue : AppColors.mainGrey,
+          width: selected ? 3 : 3,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: selected
+          ? Container(
+              width: 11,
+              height: 11,
+              decoration: const BoxDecoration(
+                color: AppColors.selectedBlue,
+                shape: BoxShape.circle,
+              ),
+            )
+          : null,
+    );
+  }
+}
