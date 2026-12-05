@@ -40,4 +40,17 @@ class FileAccessPermissionService {
     }
     return Permission.storage.isGranted;
   }
+
+  /// Opens Android's all-files access request again when the user asks for it.
+  static Future<bool> requestFileAccess() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+
+    final androidInfo = await DeviceInfoPlugin().androidInfo;
+    if (androidInfo.version.sdkInt >= 30) {
+      await Permission.manageExternalStorage.request();
+    } else {
+      await Permission.storage.request();
+    }
+    return hasFileAccess();
+  }
 }

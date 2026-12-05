@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'services/document_scanner_service.dart';
+import 'services/file_access_permission_service.dart';
 import 'theme/app_colors.dart';
 import 'theme/bottom_menu_bar.dart';
 
@@ -10,18 +12,74 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   int _selectedSection = 0;
+  bool _isLoadingCounts = true;
+  bool _hasStorageAccess = false;
+  bool _isRequestingAccess = false;
+  Map<String, int> _fileCounts = const {};
 
   static const _categories = [
-    _DocumentCategory('All', 'all.png'),
-    _DocumentCategory('PDF', 'pdf.png'),
-    _DocumentCategory('Word', 'word.png'),
-    _DocumentCategory('Excel', 'excel.png'),
-    _DocumentCategory('PPT', 'ppt.png'),
-    _DocumentCategory('TXT', 'txt.png'),
-    _DocumentCategory('Image', 'img.png'),
+    _DocumentCategory('All', 'all.png', 'all'),
+    _DocumentCategory('PDF', 'pdf.png', 'pdf'),
+    _DocumentCategory('Word', 'word.png', 'word'),
+    _DocumentCategory('Excel', 'excel.png', 'excel'),
+    _DocumentCategory('PPT', 'ppt.png', 'ppt'),
+    _DocumentCategory('TXT', 'txt.png', 'txt'),
+    _DocumentCategory('Image', 'img.png', 'image'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadFileCounts();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_isLoadingCounts &&
+        !_isRequestingAccess) {
+      _loadFileCounts();
+    }
+  }
+
+  Future<void> _loadFileCounts() async {
+    if (_isLoadingCounts && _fileCounts.isNotEmpty) return;
+    setState(() => _isLoadingCounts = true);
+    var hasAccess = false;
+    var counts = const <String, int>{};
+    try {
+      hasAccess = await FileAccessPermissionService.hasFileAccess();
+      if (hasAccess) {
+        counts = await DocumentScannerService.countSupportedDocuments();
+      }
+    } catch (error) {
+      debugPrint('Could not load device file counts: $error');
+    }
+    if (!mounted) return;
+    setState(() {
+      _hasStorageAccess = hasAccess;
+      _fileCounts = counts;
+      _isLoadingCounts = false;
+    });
+  }
+
+  Future<void> _requestStorageAccess() async {
+    setState(() => _isRequestingAccess = true);
+    await FileAccessPermissionService.requestFileAccess();
+    if (!mounted) return;
+    setState(() => _isRequestingAccess = false);
+    await _loadFileCounts();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,9 +127,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 mainAxisExtent: 88,
               ),
               itemCount: _categories.length,
-              itemBuilder: (context, index) =>
-                  _CategoryTile(category: _categories[index]),
+              itemBuilder: (context, index) {
+                final category = _categories[index];
+                return _CategoryTile(
+                  category: category,
+                  fileCount: _fileCounts[category.countKey] ?? 0,
+                  isLoading: _isLoadingCounts,
+                  hasStorageAccess: _hasStorageAccess,
+                );
+              },
             ),
+            if (!_isLoadingCounts && !_hasStorageAccess)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TextButton.icon(
+                  onPressed: _isRequestingAccess ? null : _requestStorageAccess,
+                  icon: const Icon(Icons.folder_open, size: 18),
+                  label: Text(
+                    _isRequestingAccess
+                        ? 'Waiting for storage access…'
+                        : 'Allow storage access to count files',
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.selectedBlue,
+                  ),
+                ),
+              ),
             const Divider(height: 1, thickness: 1, color: Color(0xFF252A33)),
             Padding(
               padding: const EdgeInsets.fromLTRB(19, 13, 19, 0),
@@ -100,16 +181,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _DocumentCategory {
-  const _DocumentCategory(this.label, this.iconFile);
+  const _DocumentCategory(this.label, this.iconFile, this.countKey);
 
   final String label;
   final String iconFile;
+  final String countKey;
 }
 
 class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category});
+  const _CategoryTile({
+    required this.category,
+    required this.fileCount,
+    required this.isLoading,
+    required this.hasStorageAccess,
+  });
 
   final _DocumentCategory category;
+  final int fileCount;
+  final bool isLoading;
+  final bool hasStorageAccess;
 
   @override
   Widget build(BuildContext context) {
@@ -133,9 +223,13 @@ class _CategoryTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        const Text(
-          '4,256 files',
-          style: TextStyle(
+        Text(
+          isLoading
+              ? 'Scanning…'
+              : !hasStorageAccess
+                  ? 'Access needed'
+                  : '${_formatCount(fileCount)} files',
+          style: const TextStyle(
             color: AppColors.mainGrey,
             fontSize: 8,
             fontWeight: FontWeight.w600,
@@ -145,6 +239,13 @@ class _CategoryTile extends StatelessWidget {
       ],
     );
   }
+}
+
+String _formatCount(int count) {
+  return count.toString().replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+(?!\d))'),
+        (_) => ',',
+      );
 }
 
 class _SectionLabel extends StatelessWidget {
