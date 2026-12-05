@@ -87,7 +87,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   void _onBottomTabSelected(int index) {
     if (index == 1) return;
     setState(() => _selectedBottomTab = index);
-    if (index == 0) _openAllFiles();
   }
 
   void _openAllFiles({String title = 'All Files', String categoryKey = 'all'}) {
