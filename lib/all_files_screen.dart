@@ -5,7 +5,14 @@ import 'services/file_access_permission_service.dart';
 import 'theme/app_colors.dart';
 
 class AllFilesScreen extends StatefulWidget {
-  const AllFilesScreen({super.key});
+  const AllFilesScreen({
+    super.key,
+    this.title = 'All Files',
+    this.categoryKey = 'all',
+  });
+
+  final String title;
+  final String categoryKey;
 
   @override
   State<AllFilesScreen> createState() => _AllFilesScreenState();
@@ -57,7 +64,10 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
 
   List<SupportedDocument> get _visibleDocuments {
     final filtered = _documents
-        .where((document) => document.name.toLowerCase().contains(_query.toLowerCase()))
+        .where((document) =>
+            (widget.categoryKey == 'all' ||
+                document.category == widget.categoryKey) &&
+            document.name.toLowerCase().contains(_query.toLowerCase()))
         .toList();
     filtered.sort((a, b) => _sortNewestFirst
         ? b.modified.compareTo(a.modified)
@@ -98,9 +108,9 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                         ),
                       )
                     else
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'All Files',
+                          widget.title,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -152,7 +162,9 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                       : documents.isEmpty
                           ? Center(
                               child: Text(
-                                _query.isEmpty ? 'No files found' : 'No matching files',
+                                _query.isEmpty
+                                    ? 'No ${widget.title.toLowerCase()} files found'
+                                    : 'No matching files',
                                 style: const TextStyle(
                                   color: AppColors.mainGrey,
                                   fontSize: 14,

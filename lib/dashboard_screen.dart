@@ -90,9 +90,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (index == 0) _openAllFiles();
   }
 
-  void _openAllFiles() {
+  void _openAllFiles({String title = 'All Files', String categoryKey = 'all'}) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const AllFilesScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => AllFilesScreen(title: title, categoryKey: categoryKey),
+      ),
     );
   }
 
@@ -154,7 +156,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   fileCount: _fileCounts[category.countKey] ?? 0,
                   isLoading: _isLoadingCounts,
                   hasStorageAccess: _hasStorageAccess,
-                  onTap: category.countKey == 'all' ? _openAllFiles : null,
+                  onTap: () => _openAllFiles(
+                    title: category.countKey == 'all'
+                        ? 'All Files'
+                        : category.label,
+                    categoryKey: category.countKey,
+                  ),
                 );
               },
             ),
@@ -244,6 +251,7 @@ class _CategoryTile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
+        const SizedBox(height: 10),
         Image.asset(
           'assets/images/icons/${category.iconFile}',
           width: 27,
