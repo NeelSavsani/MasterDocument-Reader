@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
+import 'settings_screen.dart';
 import 'theme/app_colors.dart';
 import 'theme/bottom_menu_bar.dart';
 
@@ -15,6 +16,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   int _selectedSection = 0;
+  int _selectedBottomTab = 0;
   bool _isLoadingCounts = true;
   bool _hasStorageAccess = false;
   bool _isRequestingAccess = false;
@@ -81,12 +83,22 @@ class _DashboardScreenState extends State<DashboardScreen>
     await _loadFileCounts();
   }
 
+  void _onBottomTabSelected(int index) {
+    if (index == 1) return;
+    setState(() => _selectedBottomTab = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
-      bottomNavigationBar: const BottomMenuBar(),
-      body: SafeArea(
+      bottomNavigationBar: BottomMenuBar(
+        selectedIndex: _selectedBottomTab,
+        onItemTap: _onBottomTabSelected,
+      ),
+      body: _selectedBottomTab == 2
+          ? const SettingsScreen()
+          : SafeArea(
         child: Column(
           children: [
             Padding(

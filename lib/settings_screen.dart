@@ -1,0 +1,154 @@
+import 'package:flutter/material.dart';
+
+import 'theme/app_colors.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Settings',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {},
+                    tooltip: 'Search',
+                    icon: const Icon(
+                      Icons.search,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: _SettingsSectionLabel('General'),
+          ),
+          const _SettingsItem(
+            icon: Icons.settings_suggest_outlined,
+            title: 'App Theme',
+            subtitle: 'System default',
+          ),
+          const _SettingsItem(
+            icon: Icons.language,
+            title: 'App Language',
+            subtitle: 'English',
+          ),
+          const _SettingsItem(icon: Icons.star_border, title: 'Rate Us'),
+          const _SettingsItem(
+            icon: Icons.feedback_outlined,
+            title: 'Feedback or Suggestions',
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 20, 14, 12),
+            child: _SettingsSectionLabel('Others'),
+          ),
+          const _SettingsItem(
+            icon: Icons.explore_outlined,
+            title: 'More Apps',
+          ),
+          const _SettingsItem(
+            icon: Icons.policy_outlined,
+            title: 'Privacy and Policy',
+          ),
+          const _SettingsItem(icon: Icons.share_outlined, title: 'Share App'),
+          const Expanded(child: SizedBox()),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsSectionLabel extends StatelessWidget {
+  const _SettingsSectionLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: const TextStyle(
+        color: AppColors.mainGrey,
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+  }
+}
+
+class _SettingsItem extends StatelessWidget {
+  const _SettingsItem({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: subtitle == null ? 52 : 54,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 22),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        color: AppColors.mainGrey,
+                        fontSize: 12,
+                        height: 1,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.mainGrey, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+}

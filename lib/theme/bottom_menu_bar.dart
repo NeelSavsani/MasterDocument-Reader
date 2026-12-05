@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Static bottom menu artwork. Items are intentionally not interactive yet.
 class BottomMenuBar extends StatelessWidget {
-  const BottomMenuBar({super.key});
+  const BottomMenuBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onItemTap,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onItemTap;
 
   @override
   Widget build(BuildContext context) {
@@ -17,31 +23,24 @@ class BottomMenuBar extends StatelessWidget {
         top: false,
         child: SizedBox(
           height: 60,
-          child: const Row(
+          child: Row(
             children: [
-              Expanded(
-                child: _BottomMenuItem(
-                  icon: Icons.file_copy_rounded,
-                  label: 'All Files',
-                  selected: true,
-                ),
-              ),
-              Expanded(
-                child: _BottomMenuItem(
-                  icon: Icons.folder,
-                  label: 'Directories',
-                ),
-              ),
-              Expanded(
-                child: _BottomMenuItem(
-                  icon: Icons.tune,
-                  label: 'Settings',
-                ),
-              ),
+              Expanded(child: _item(0, Icons.file_copy_rounded, 'All Files')),
+              Expanded(child: _item(1, Icons.folder, 'Directories')),
+              Expanded(child: _item(2, Icons.tune, 'Settings')),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _item(int index, IconData icon, String label) {
+    return _BottomMenuItem(
+      icon: icon,
+      label: label,
+      selected: selectedIndex == index,
+      onTap: index == 1 ? null : () => onItemTap(index),
     );
   }
 }
@@ -50,32 +49,37 @@ class _BottomMenuItem extends StatelessWidget {
   const _BottomMenuItem({
     required this.icon,
     required this.label,
+    required this.onTap,
     this.selected = false,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final color = selected ? AppColors.selectedBlue : AppColors.mainGrey;
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            height: 1.1,
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              height: 1.1,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
