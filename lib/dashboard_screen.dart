@@ -138,6 +138,7 @@ class _CategoryTile extends StatelessWidget {
           style: TextStyle(
             color: AppColors.mainGrey,
             fontSize: 8,
+            fontWeight: FontWeight.w600,
             height: 1,
           ),
         ),

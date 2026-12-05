@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/file_access_permission_service.dart';
 import 'language_screen.dart';
 import '../theme/app_colors.dart';
 
@@ -22,7 +23,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(seconds: 2), () {
+    Future<void>.delayed(const Duration(seconds: 2), () async {
+      await FileAccessPermissionService.requestOnFirstLaunch();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const LanguageScreen()),
