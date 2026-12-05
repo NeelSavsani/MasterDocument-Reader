@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'splash_screen.dart';
+import 'onboard/splash_screen.dart';
 import 'theme/app_colors.dart';
 
 void main() {

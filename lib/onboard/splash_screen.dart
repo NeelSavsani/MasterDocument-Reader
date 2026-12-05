@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'language_screen.dart';
-import 'theme/app_colors.dart';
+import '../theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

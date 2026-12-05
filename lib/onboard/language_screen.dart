@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'theme/app_colors.dart';
+import 'onboard_screen1.dart';
+import '../theme/app_colors.dart';
 
 /// Lets the user choose one language. The language code is intentionally not
 /// shown in the list.
@@ -229,8 +230,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
                     ),
                     IconButton(
                       tooltip: 'Confirm language',
-                      onPressed: () =>
-                          widget.onLanguageConfirmed?.call(_selectedLanguage),
+                      onPressed: () {
+                        widget.onLanguageConfirmed?.call(_selectedLanguage);
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const OnBoardScreen1(),
+                          ),
+                        );
+                      },
                       icon: const Icon(Icons.check, color: Colors.white),
                     ),
                   ],
