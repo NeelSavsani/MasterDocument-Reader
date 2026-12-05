@@ -184,7 +184,20 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ],
               ),
             ),
-            Expanded(child: Container()),
+            Expanded(
+              child: Center(
+                child: Text(
+                  _selectedSection == 0
+                      ? 'No recent files'
+                      : 'No bookmarked files',
+                  style: const TextStyle(
+                    color: AppColors.mainGrey,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -279,7 +292,7 @@ class _SectionLabel extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 7),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
               label,
