@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../dashboard_screen.dart';
 import 'onboard_screen2.dart';
 import 'onboard_screen3.dart';
 import '../theme/app_colors.dart';
@@ -19,8 +20,12 @@ class _OnBoardScreen1State extends State<OnBoardScreen1> {
   void _advance() {
     if (_currentPage < 2) {
       setState(() => _currentPage++);
+    } else if (widget.onStart != null) {
+      widget.onStart!.call();
     } else {
-      widget.onStart?.call();
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const DashboardScreen()),
+      );
     }
   }
 
