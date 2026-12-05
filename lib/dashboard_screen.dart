@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'all_files_screen.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'settings_screen.dart';
@@ -86,6 +87,13 @@ class _DashboardScreenState extends State<DashboardScreen>
   void _onBottomTabSelected(int index) {
     if (index == 1) return;
     setState(() => _selectedBottomTab = index);
+    if (index == 0) _openAllFiles();
+  }
+
+  void _openAllFiles() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const AllFilesScreen()),
+    );
   }
 
   @override
@@ -146,6 +154,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   fileCount: _fileCounts[category.countKey] ?? 0,
                   isLoading: _isLoadingCounts,
                   hasStorageAccess: _hasStorageAccess,
+                  onTap: category.countKey == 'all' ? _openAllFiles : null,
                 );
               },
             ),
@@ -219,18 +228,22 @@ class _CategoryTile extends StatelessWidget {
     required this.fileCount,
     required this.isLoading,
     required this.hasStorageAccess,
+    this.onTap,
   });
 
   final _DocumentCategory category;
   final int fileCount;
   final bool isLoading;
   final bool hasStorageAccess;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      children: [
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
         Image.asset(
           'assets/images/icons/${category.iconFile}',
           width: 27,
@@ -261,7 +274,8 @@ class _CategoryTile extends StatelessWidget {
             height: 1,
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 }
