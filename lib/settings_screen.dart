@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'theme/app_colors.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -44,10 +45,13 @@ class SettingsScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(14, 10, 14, 12),
             child: _SettingsSectionLabel('General'),
           ),
-          const _SettingsItem(
+          _SettingsItem(
             icon: Icons.settings_suggest_outlined,
             title: 'App Theme',
             subtitle: 'System default',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AppThemeScreen()),
+            ),
           ),
           const _SettingsItem(
             icon: Icons.language,
@@ -102,51 +106,61 @@ class _SettingsItem extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: subtitle == null ? 52 : 54,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Row(
-          children: [
-            Icon(icon, color: Colors.white, size: 22),
-            const SizedBox(width: 18),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: subtitle == null ? 52 : 54,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 22),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      subtitle!,
+                      title,
                       style: const TextStyle(
-                        color: AppColors.mainGrey,
-                        fontSize: 12,
-                        height: 1,
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        style: const TextStyle(
+                          color: AppColors.mainGrey,
+                          fontSize: 12,
+                          height: 1,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, color: AppColors.mainGrey, size: 22),
-          ],
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.mainGrey,
+                size: 22,
+              ),
+            ],
+          ),
         ),
       ),
     );
