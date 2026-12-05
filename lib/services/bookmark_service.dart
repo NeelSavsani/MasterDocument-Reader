@@ -1,0 +1,61 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'document_scanner_service.dart';
+
+class BookmarkService {
+  BookmarkService._();
+
+  static const _storageKey = 'bookmarked_documents_v1';
+
+  static Future<List<SupportedDocument>> getBookmarks() async {
+    final preferences = SharedPreferencesAsync();
+    final encoded = await preferences.getString(_storageKey);
+    if (encoded == null || encoded.isEmpty) return [];
+
+    try {
+      final entries = jsonDecode(encoded) as List<dynamic>;
+      return entries.map((entry) {
+        final data = Map<String, dynamic>.from(entry as Map);
+        return SupportedDocument(
+          path: data['path'] as String,
+          name: data['name'] as String,
+          category: data['category'] as String,
+          sizeBytes: data['sizeBytes'] as int,
+          modified: DateTime.fromMillisecondsSinceEpoch(
+            data['modifiedMillis'] as int,
+          ),
+        );
+      }).toList();
+    } on FormatException {
+      return [];
+    } on TypeError {
+      return [];
+    }
+  }
+
+  static Future<void> setBookmarked(
+    SupportedDocument document, {
+    required bool bookmarked,
+  }) async {
+    final documents = await getBookmarks();
+    documents.removeWhere((item) => item.path == document.path);
+    if (bookmarked) documents.add(document);
+
+    final encoded = jsonEncode(
+      documents
+          .map(
+            (item) => {
+              'path': item.path,
+              'name': item.name,
+              'category': item.category,
+              'sizeBytes': item.sizeBytes,
+              'modifiedMillis': item.modified.millisecondsSinceEpoch,
+            },
+          )
+          .toList(),
+    );
+    await SharedPreferencesAsync().setString(_storageKey, encoded);
+  }
+}

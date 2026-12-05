@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'all_files_screen.dart';
+import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'settings_screen.dart';
@@ -22,6 +23,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _hasStorageAccess = false;
   bool _isRequestingAccess = false;
   Map<String, int> _fileCounts = const {};
+  List<SupportedDocument> _bookmarkedDocuments = const [];
 
   static const _categories = [
     _DocumentCategory('All', 'all.png', 'all'),
@@ -38,6 +40,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadFileCounts();
+    _loadBookmarks();
   }
 
   @override
@@ -89,12 +92,27 @@ class _DashboardScreenState extends State<DashboardScreen>
     setState(() => _selectedBottomTab = index);
   }
 
-  void _openAllFiles({String title = 'All Files', String categoryKey = 'all'}) {
-    Navigator.of(context).push(
+  Future<void> _loadBookmarks() async {
+    final bookmarks = await BookmarkService.getBookmarks();
+    if (!mounted) return;
+    setState(() => _bookmarkedDocuments = bookmarks);
+  }
+
+  Future<void> _removeBookmark(SupportedDocument document) async {
+    await BookmarkService.setBookmarked(document, bookmarked: false);
+    await _loadBookmarks();
+  }
+
+  Future<void> _openAllFiles({
+    String title = 'All Files',
+    String categoryKey = 'all',
+  }) async {
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => AllFilesScreen(title: title, categoryKey: categoryKey),
       ),
     );
+    await _loadBookmarks();
   }
 
   @override
@@ -199,23 +217,50 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ],
               ),
             ),
-            Expanded(
-              child: Center(
-                child: Text(
-                  _selectedSection == 0
-                      ? 'No recent files'
-                      : 'No bookmarked files',
-                  style: const TextStyle(
-                    color: AppColors.mainGrey,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
+            Expanded(child: _buildFileSection()),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildFileSection() {
+    if (_selectedSection == 0) {
+      return const Center(
+        child: Text(
+          'No recent files',
+          style: TextStyle(
+            color: AppColors.mainGrey,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+    }
+
+    if (_bookmarkedDocuments.isEmpty) {
+      return const Center(
+        child: Text(
+          'No bookmarked files',
+          style: TextStyle(
+            color: AppColors.mainGrey,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      itemCount: _bookmarkedDocuments.length,
+      itemBuilder: (context, index) {
+        final document = _bookmarkedDocuments[index];
+        return DocumentListTile(
+          document: document,
+          bookmarked: true,
+          onBookmarkTap: () => _removeBookmark(document),
+        );
+      },
     );
   }
 }

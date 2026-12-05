@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'services/document_scanner_service.dart';
+import 'services/bookmark_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'theme/app_colors.dart';
 
@@ -32,6 +33,29 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   void initState() {
     super.initState();
     _loadDocuments();
+    _loadBookmarks();
+  }
+
+  Future<void> _loadBookmarks() async {
+    final bookmarks = await BookmarkService.getBookmarks();
+    if (!mounted) return;
+    setState(() {
+      _bookmarkedPaths
+        ..clear()
+        ..addAll(bookmarks.map((document) => document.path));
+    });
+  }
+
+  Future<void> _toggleBookmark(SupportedDocument document) async {
+    final bookmarked = !_bookmarkedPaths.contains(document.path);
+    setState(() {
+      if (bookmarked) {
+        _bookmarkedPaths.add(document.path);
+      } else {
+        _bookmarkedPaths.remove(document.path);
+      }
+    });
+    await BookmarkService.setBookmarked(document, bookmarked: bookmarked);
   }
 
   Future<void> _loadDocuments() async {
@@ -175,14 +199,10 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                               itemCount: documents.length,
                               itemBuilder: (context, index) {
                                 final document = documents[index];
-                                return _DocumentRow(
+                                return DocumentListTile(
                                   document: document,
                                   bookmarked: _bookmarkedPaths.contains(document.path),
-                                  onBookmarkTap: () => setState(() {
-                                    if (!_bookmarkedPaths.add(document.path)) {
-                                      _bookmarkedPaths.remove(document.path);
-                                    }
-                                  }),
+                                  onBookmarkTap: () => _toggleBookmark(document),
                                 );
                               },
                             ),
@@ -194,8 +214,8 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   }
 }
 
-class _DocumentRow extends StatelessWidget {
-  const _DocumentRow({
+class DocumentListTile extends StatelessWidget {
+  const DocumentListTile({
     required this.document,
     required this.bookmarked,
     required this.onBookmarkTap,
