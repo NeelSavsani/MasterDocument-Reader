@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'onboard/language_screen.dart';
 import 'theme/app_colors.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -53,10 +54,15 @@ class SettingsScreen extends StatelessWidget {
               MaterialPageRoute<void>(builder: (_) => const AppThemeScreen()),
             ),
           ),
-          const _SettingsItem(
+          _SettingsItem(
             icon: Icons.language,
             title: 'App Language',
             subtitle: 'English',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LanguageScreen(openedFromSettings: true),
+              ),
+            ),
           ),
           const _SettingsItem(icon: Icons.star_border, title: 'Rate Us'),
           const _SettingsItem(

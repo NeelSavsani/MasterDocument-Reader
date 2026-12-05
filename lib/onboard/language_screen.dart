@@ -6,9 +6,14 @@ import '../theme/app_colors.dart';
 /// Lets the user choose one language. The language code is intentionally not
 /// shown in the list.
 class LanguageScreen extends StatefulWidget {
-  const LanguageScreen({super.key, this.onLanguageConfirmed});
+  const LanguageScreen({
+    super.key,
+    this.onLanguageConfirmed,
+    this.openedFromSettings = false,
+  });
 
   final ValueChanged<String>? onLanguageConfirmed;
+  final bool openedFromSettings;
 
   @override
   State<LanguageScreen> createState() => _LanguageScreenState();
@@ -213,12 +218,23 @@ class _LanguageScreenState extends State<LanguageScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+              padding: EdgeInsets.fromLTRB(
+                widget.openedFromSettings ? 2 : 14,
+                8,
+                widget.openedFromSettings ? 6 : 10,
+                8,
+              ),
               child: SizedBox(
                 height: 48,
                 child: Row(
                   children: [
-                    const Expanded(
+                    if (widget.openedFromSettings)
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                        color: Colors.white,
+                      ),
+                    Expanded(
                       child: Text(
                         'Language',
                         style: TextStyle(
@@ -228,10 +244,20 @@ class _LanguageScreenState extends State<LanguageScreen> {
                         ),
                       ),
                     ),
+                    if (widget.openedFromSettings)
+                      IconButton(
+                        onPressed: () {},
+                        tooltip: 'Search languages',
+                        icon: const Icon(Icons.search, color: Colors.white),
+                      ),
                     IconButton(
                       tooltip: 'Confirm language',
                       onPressed: () {
                         widget.onLanguageConfirmed?.call(_selectedLanguage);
+                        if (widget.openedFromSettings) {
+                          Navigator.of(context).pop(_selectedLanguage);
+                          return;
+                        }
                         Navigator.of(context).pushReplacement(
                           MaterialPageRoute<void>(
                             builder: (_) => const OnBoardScreen1(),
@@ -246,7 +272,12 @@ class _LanguageScreenState extends State<LanguageScreen> {
             ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                padding: EdgeInsets.fromLTRB(
+                  widget.openedFromSettings ? 11 : 14,
+                  12,
+                  widget.openedFromSettings ? 11 : 14,
+                  10,
+                ),
                 itemCount: options.length,
                 itemBuilder: (context, index) {
                   final language = options[index];

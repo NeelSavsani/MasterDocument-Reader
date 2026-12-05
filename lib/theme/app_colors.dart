@@ -8,4 +8,6 @@ abstract final class AppColors {
   static const Color cardBackground = Color(0xFF212630);
   static const Color selectedBlue = Color(0xFF1895FF);
   static const Color mainGrey = Color(0xFF767A7F);
+  static const Color textWhite = Color(0xFFFFFFFF);
+  static const Color textBlack = Color(0xFF000000);
 }
