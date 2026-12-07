@@ -44,11 +44,25 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     _textSearcher.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     super.dispose();
   }
 
   void _onPdfSearchChanged() {
     if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleScreenOrientation() async {
+    final isPortrait =
+        MediaQuery.orientationOf(context) == Orientation.portrait;
+    await SystemChrome.setPreferredOrientations(
+      isPortrait
+          ? const [
+              DeviceOrientation.landscapeLeft,
+              DeviceOrientation.landscapeRight,
+            ]
+          : const [DeviceOrientation.portraitUp],
+    );
   }
 
   void _openPdfSearch() {
@@ -345,6 +359,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 child: _PdfActionButton(
                   icon: Icons.crop_rotate,
                   label: 'Rotate',
+                  onTap: _toggleScreenOrientation,
                 ),
               ),
               Expanded(
