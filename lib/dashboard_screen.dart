@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'all_files_screen.dart';
 import 'directories_screen.dart';
+import 'pdf_viewer_screen.dart';
 import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
@@ -126,103 +127,110 @@ class _DashboardScreenState extends State<DashboardScreen>
       body: _selectedBottomTab == 2
           ? const SettingsScreen()
           : _selectedBottomTab == 1
-              ? const DirectoriesScreen()
-              : SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(19, 4, 14, 8),
-              child: SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Master Document Reader',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w600,
+          ? const DirectoriesScreen()
+          : SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(19, 4, 14, 8),
+                    child: SizedBox(
+                      height: 48,
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Master Document Reader',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {},
+                            tooltip: 'Search',
+                            icon: const Icon(
+                              Icons.search,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          mainAxisExtent: 88,
+                        ),
+                    itemCount: _categories.length,
+                    itemBuilder: (context, index) {
+                      final category = _categories[index];
+                      return _CategoryTile(
+                        category: category,
+                        fileCount: _fileCounts[category.countKey] ?? 0,
+                        isLoading: _isLoadingCounts,
+                        hasStorageAccess: _hasStorageAccess,
+                        onTap: () => _openAllFiles(
+                          title: category.countKey == 'all'
+                              ? 'All Files'
+                              : category.label,
+                          categoryKey: category.countKey,
+                        ),
+                      );
+                    },
+                  ),
+                  if (!_isLoadingCounts && !_hasStorageAccess)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: TextButton.icon(
+                        onPressed: _isRequestingAccess
+                            ? null
+                            : _requestStorageAccess,
+                        icon: const Icon(Icons.folder_open, size: 18),
+                        label: Text(
+                          _isRequestingAccess
+                              ? 'Waiting for storage access…'
+                              : 'Allow storage access to count files',
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.selectedBlue,
                         ),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () {},
-                      tooltip: 'Search',
-                      icon: const Icon(
-                        Icons.search,
-                        color: Colors.white,
-                        size: 26,
-                      ),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0xFF252A33),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(19, 13, 19, 0),
+                    child: Row(
+                      children: [
+                        _SectionLabel(
+                          label: 'Recent',
+                          selected: _selectedSection == 0,
+                          onTap: () => setState(() => _selectedSection = 0),
+                        ),
+                        const SizedBox(width: 24),
+                        _SectionLabel(
+                          label: 'Bookmarks',
+                          selected: _selectedSection == 1,
+                          onTap: () => setState(() => _selectedSection = 1),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            ),
-            GridView.builder(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisExtent: 88,
-              ),
-              itemCount: _categories.length,
-              itemBuilder: (context, index) {
-                final category = _categories[index];
-                return _CategoryTile(
-                  category: category,
-                  fileCount: _fileCounts[category.countKey] ?? 0,
-                  isLoading: _isLoadingCounts,
-                  hasStorageAccess: _hasStorageAccess,
-                  onTap: () => _openAllFiles(
-                    title: category.countKey == 'all'
-                        ? 'All Files'
-                        : category.label,
-                    categoryKey: category.countKey,
                   ),
-                );
-              },
-            ),
-            if (!_isLoadingCounts && !_hasStorageAccess)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextButton.icon(
-                  onPressed: _isRequestingAccess ? null : _requestStorageAccess,
-                  icon: const Icon(Icons.folder_open, size: 18),
-                  label: Text(
-                    _isRequestingAccess
-                        ? 'Waiting for storage access…'
-                        : 'Allow storage access to count files',
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.selectedBlue,
-                  ),
-                ),
-              ),
-            const Divider(height: 1, thickness: 1, color: Color(0xFF252A33)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(19, 13, 19, 0),
-              child: Row(
-                children: [
-                  _SectionLabel(
-                    label: 'Recent',
-                    selected: _selectedSection == 0,
-                    onTap: () => setState(() => _selectedSection = 0),
-                  ),
-                  const SizedBox(width: 24),
-                  _SectionLabel(
-                    label: 'Bookmarks',
-                    selected: _selectedSection == 1,
-                    onTap: () => setState(() => _selectedSection = 1),
-                  ),
+                  Expanded(child: _buildFileSection()),
                 ],
               ),
             ),
-            Expanded(child: _buildFileSection()),
-          ],
-        ),
-      ),
     );
   }
 
@@ -261,6 +269,16 @@ class _DashboardScreenState extends State<DashboardScreen>
           document: document,
           bookmarked: true,
           onBookmarkTap: () => _removeBookmark(document),
+          onTap: document.category == 'pdf'
+              ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PdfViewerScreen(
+                      filePath: document.path,
+                      fileName: document.name,
+                    ),
+                  ),
+                )
+              : null,
         );
       },
     );
@@ -297,37 +315,37 @@ class _CategoryTile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-        const SizedBox(height: 10),
-        Image.asset(
-          'assets/images/icons/${category.iconFile}',
-          width: 27,
-          height: 38,
-          fit: BoxFit.contain,
-        ),
-        const SizedBox(height: 5),
-        Text(
-          category.label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            height: 1.1,
+          const SizedBox(height: 10),
+          Image.asset(
+            'assets/images/icons/${category.iconFile}',
+            width: 27,
+            height: 38,
+            fit: BoxFit.contain,
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          isLoading
-              ? 'Scanning…'
-              : !hasStorageAccess
-                  ? 'Access needed'
-                  : '${_formatCount(fileCount)} files',
-          style: const TextStyle(
-            color: AppColors.mainGrey,
-            fontSize: 8,
-            fontWeight: FontWeight.w600,
-            height: 1,
+          const SizedBox(height: 5),
+          Text(
+            category.label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              height: 1.1,
+            ),
           ),
-        ),
+          const SizedBox(height: 3),
+          Text(
+            isLoading
+                ? 'Scanning…'
+                : !hasStorageAccess
+                ? 'Access needed'
+                : '${_formatCount(fileCount)} files',
+            style: const TextStyle(
+              color: AppColors.mainGrey,
+              fontSize: 8,
+              fontWeight: FontWeight.w600,
+              height: 1,
+            ),
+          ),
         ],
       ),
     );
@@ -336,9 +354,9 @@ class _CategoryTile extends StatelessWidget {
 
 String _formatCount(int count) {
   return count.toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => ',',
-      );
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
 }
 
 class _SectionLabel extends StatelessWidget {

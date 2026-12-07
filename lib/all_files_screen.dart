@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'services/document_scanner_service.dart';
 import 'services/bookmark_service.dart';
 import 'services/file_access_permission_service.dart';
+import 'pdf_viewer_screen.dart';
 import 'theme/app_colors.dart';
 
 class AllFilesScreen extends StatefulWidget {
@@ -88,14 +89,18 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
 
   List<SupportedDocument> get _visibleDocuments {
     final filtered = _documents
-        .where((document) =>
-            (widget.categoryKey == 'all' ||
-                document.category == widget.categoryKey) &&
-            document.name.toLowerCase().contains(_query.toLowerCase()))
+        .where(
+          (document) =>
+              (widget.categoryKey == 'all' ||
+                  document.category == widget.categoryKey) &&
+              document.name.toLowerCase().contains(_query.toLowerCase()),
+        )
         .toList();
-    filtered.sort((a, b) => _sortNewestFirst
-        ? b.modified.compareTo(a.modified)
-        : a.modified.compareTo(b.modified));
+    filtered.sort(
+      (a, b) => _sortNewestFirst
+          ? b.modified.compareTo(a.modified)
+          : a.modified.compareTo(b.modified),
+    );
     return filtered;
   }
 
@@ -192,7 +197,9 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                           buttonLabel: _isRequestingAccess
                               ? 'Waiting for access…'
                               : 'Allow storage access',
-                          onPressed: _isRequestingAccess ? null : _requestAccess,
+                          onPressed: _isRequestingAccess
+                              ? null
+                              : _requestAccess,
                         ),
                       )
                     else if (documents.isEmpty)
@@ -212,18 +219,26 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                       )
                     else
                       SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final document = documents[index];
-                            return DocumentListTile(
-                              document: document,
-                              bookmarked:
-                                  _bookmarkedPaths.contains(document.path),
-                              onBookmarkTap: () => _toggleBookmark(document),
-                            );
-                          },
-                          childCount: documents.length,
-                        ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final document = documents[index];
+                          return DocumentListTile(
+                            document: document,
+                            bookmarked: _bookmarkedPaths.contains(
+                              document.path,
+                            ),
+                            onBookmarkTap: () => _toggleBookmark(document),
+                            onTap: document.category == 'pdf'
+                                ? () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => PdfViewerScreen(
+                                        filePath: document.path,
+                                        fileName: document.name,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                          );
+                        }, childCount: documents.length),
                       ),
                   ],
                 ),
@@ -238,79 +253,85 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
 
 class DocumentListTile extends StatelessWidget {
   const DocumentListTile({
+    super.key,
     required this.document,
     required this.bookmarked,
     required this.onBookmarkTap,
+    this.onTap,
   });
 
   final SupportedDocument document;
   final bool bookmarked;
   final VoidCallback onBookmarkTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 63,
-      child: Row(
-        children: [
-          const SizedBox(width: 10),
-          Image.asset(
-            'assets/images/icons/${_iconForCategory(document.category)}',
-            width: 27,
-            height: 38,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  document.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 63,
+        child: Row(
+          children: [
+            const SizedBox(width: 10),
+            Image.asset(
+              'assets/images/icons/${_iconForCategory(document.category)}',
+              width: 27,
+              height: 38,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    document.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${_relativeTime(document.modified)} · ${_formatBytes(document.sizeBytes)}',
-                  style: const TextStyle(
-                    color: AppColors.mainGrey,
-                    fontSize: 12,
+                  const SizedBox(height: 3),
+                  Text(
+                    '${_relativeTime(document.modified)} · ${_formatBytes(document.sizeBytes)}',
+                    style: const TextStyle(
+                      color: AppColors.mainGrey,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: onBookmarkTap,
-            tooltip: bookmarked ? 'Remove bookmark' : 'Bookmark',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 36, height: 48),
-            icon: Icon(
-              bookmarked ? Icons.bookmark : Icons.bookmark_border,
-              color: bookmarked ? Colors.white : AppColors.mainGrey,
-              size: 21,
+            IconButton(
+              onPressed: onBookmarkTap,
+              tooltip: bookmarked ? 'Remove bookmark' : 'Bookmark',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 36, height: 48),
+              icon: Icon(
+                bookmarked ? Icons.bookmark : Icons.bookmark_border,
+                color: bookmarked ? Colors.white : AppColors.mainGrey,
+                size: 21,
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: () {},
-            tooltip: 'More options',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 29, height: 48),
-            icon: const Icon(
-              Icons.more_vert,
-              color: AppColors.mainGrey,
-              size: 21,
+            IconButton(
+              onPressed: () {},
+              tooltip: 'More options',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 29, height: 48),
+              icon: const Icon(
+                Icons.more_vert,
+                color: AppColors.mainGrey,
+                size: 21,
+              ),
             ),
-          ),
-          const SizedBox(width: 7),
-        ],
+            const SizedBox(width: 7),
+          ],
+        ),
       ),
     );
   }
@@ -346,13 +367,13 @@ class _EmptyFileState extends StatelessWidget {
 }
 
 String _iconForCategory(String category) => switch (category) {
-      'pdf' => 'pdf.png',
-      'word' => 'word.png',
-      'excel' => 'excel.png',
-      'ppt' => 'ppt.png',
-      'txt' => 'txt.png',
-      _ => 'img.png',
-    };
+  'pdf' => 'pdf.png',
+  'word' => 'word.png',
+  'excel' => 'excel.png',
+  'ppt' => 'ppt.png',
+  'txt' => 'txt.png',
+  _ => 'img.png',
+};
 
 String _relativeTime(DateTime modified) {
   final difference = DateTime.now().difference(modified);
