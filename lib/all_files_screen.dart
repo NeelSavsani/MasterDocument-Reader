@@ -28,7 +28,8 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   bool _isLoading = true;
   bool _hasAccess = false;
   bool _isRequestingAccess = false;
-  bool _sortNewestFirst = true;
+  String _sortBy = 'date';
+  bool _sortAscending = false;
 
   @override
   void initState() {
@@ -101,16 +102,51 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   List<SupportedDocument> get _visibleDocuments {
     final filtered = _documents
         .where(
-          (document) => widget.categoryKey == 'all' ||
+          (document) =>
+              widget.categoryKey == 'all' ||
               document.category == widget.categoryKey,
         )
         .toList();
-    filtered.sort(
-      (a, b) => _sortNewestFirst
-          ? b.modified.compareTo(a.modified)
-          : a.modified.compareTo(b.modified),
-    );
+    filtered.sort((a, b) {
+      final comparison = switch (_sortBy) {
+        'name' => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        'fileSize' => a.sizeBytes.compareTo(b.sizeBytes),
+        'fileType' => a.category.compareTo(b.category),
+        _ => a.modified.compareTo(b.modified),
+      };
+      if (_sortBy == 'fileType' && comparison == 0) {
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      }
+      return _sortAscending ? comparison : -comparison;
+    });
     return filtered;
+  }
+
+  Future<void> _showSortOptions() async {
+    var selectedSort = _sortBy;
+    var sortAscending = _sortAscending;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => _SortOptionsSheet(
+          selectedSort: selectedSort,
+          ascending: sortAscending,
+          showFileType: widget.categoryKey == 'all',
+          onSortChanged: (value) => setSheetState(() => selectedSort = value),
+          onOrderChanged: (value) => setSheetState(() => sortAscending = value),
+          onApply: () {
+            setState(() {
+              _sortBy = selectedSort;
+              _sortAscending = sortAscending;
+            });
+            Navigator.of(sheetContext).pop();
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -133,15 +169,15 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                       color: Colors.white,
                     ),
                     Expanded(
-                        child: Text(
-                          widget.title,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      child: Text(
+                        widget.title,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                    ),
                     IconButton(
                       onPressed: () => Navigator.of(context).push<void>(
                         MaterialPageRoute<void>(
@@ -158,8 +194,7 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                       ),
                     ),
                     IconButton(
-                      onPressed: () =>
-                          setState(() => _sortNewestFirst = !_sortNewestFirst),
+                      onPressed: _showSortOptions,
                       tooltip: 'Sort files',
                       icon: const Icon(
                         Icons.sort,
@@ -230,6 +265,205 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                         }, childCount: documents.length),
                       ),
                   ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SortOptionsSheet extends StatelessWidget {
+  const _SortOptionsSheet({
+    required this.selectedSort,
+    required this.ascending,
+    required this.showFileType,
+    required this.onSortChanged,
+    required this.onOrderChanged,
+    required this.onApply,
+  });
+
+  final String selectedSort;
+  final bool ascending;
+  final bool showFileType;
+  final ValueChanged<String> onSortChanged;
+  final ValueChanged<bool> onOrderChanged;
+  final VoidCallback onApply;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.mainBackground,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 20,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.mainGrey,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Filter by',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _SortChoice(
+                    label: 'Name',
+                    selected: selectedSort == 'name',
+                    onTap: () => onSortChanged('name'),
+                  ),
+                ),
+                Expanded(
+                  child: _SortChoice(
+                    label: 'Date',
+                    selected: selectedSort == 'date',
+                    onTap: () => onSortChanged('date'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _SortChoice(
+                    label: 'File Size',
+                    selected: selectedSort == 'fileSize',
+                    onTap: () => onSortChanged('fileSize'),
+                  ),
+                ),
+                Expanded(
+                  child: showFileType
+                      ? _SortChoice(
+                          label: 'File Type',
+                          selected: selectedSort == 'fileType',
+                          onTap: () => onSortChanged('fileType'),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 14, bottom: 10),
+              child: Divider(color: AppColors.cardBackground, height: 1),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: _SortChoice(
+                    label: 'Ascending',
+                    selected: ascending,
+                    onTap: () => onOrderChanged(true),
+                  ),
+                ),
+                Expanded(
+                  child: _SortChoice(
+                    label: 'Descending',
+                    selected: !ascending,
+                    onTap: () => onOrderChanged(false),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton(
+                onPressed: onApply,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.selectedBlue,
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                ),
+                child: const Text(
+                  'Apply Filter',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SortChoice extends StatelessWidget {
+  const _SortChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.selectedBlue : AppColors.mainGrey;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(
+        height: 34,
+        child: Row(
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: color, width: 3),
+              ),
+              child: selected
+                  ? Center(
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? AppColors.selectedBlue : Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
