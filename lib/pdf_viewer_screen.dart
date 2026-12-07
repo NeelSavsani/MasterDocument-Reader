@@ -23,9 +23,128 @@ class PdfViewerScreen extends StatefulWidget {
 
 class _PdfViewerScreenState extends State<PdfViewerScreen> {
   final PdfViewerController _controller = PdfViewerController();
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  late final PdfTextSearcher _textSearcher;
+  bool _isPdfSearchOpen = false;
   static const _sharingChannel = MethodChannel(
     'master_document_reader/sharing',
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _textSearcher = PdfTextSearcher(_controller);
+    _textSearcher.addListener(_onPdfSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _textSearcher.removeListener(_onPdfSearchChanged);
+    _textSearcher.dispose();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _onPdfSearchChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _openPdfSearch() {
+    setState(() => _isPdfSearchOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  void _closePdfSearch() {
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+    _textSearcher.resetTextSearch();
+    setState(() => _isPdfSearchOpen = false);
+  }
+
+  void _searchPdf(String query) {
+    final value = query.trim();
+    if (value.isEmpty) {
+      _textSearcher.resetTextSearch();
+    } else {
+      _textSearcher.startTextSearch(value, caseInsensitive: true);
+    }
+  }
+
+  Widget _buildPdfSearchBar() {
+    final matches = _textSearcher.matches;
+    final currentIndex = _textSearcher.currentIndex;
+    final counter = matches.isEmpty
+        ? (_textSearcher.isSearching ? '…' : '0/0')
+        : '${(currentIndex ?? 0) + 1}/${matches.length}';
+
+    return SizedBox(
+      height: 52,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 38,
+                child: TextField(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  onChanged: _searchPdf,
+                  textAlignVertical: TextAlignVertical.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  cursorColor: AppColors.selectedBlue,
+                  decoration: InputDecoration(
+                    hintText: 'Search in document',
+                    hintStyle: const TextStyle(color: AppColors.mainGrey),
+                    filled: true,
+                    fillColor: AppColors.cardBackground,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 13),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 38,
+              child: Center(
+                child: Text(
+                  counter,
+                  maxLines: 1,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
+              ),
+            ),
+            _PdfSearchButton(
+              icon: Icons.chevron_left,
+              onPressed: matches.isEmpty ? null : _textSearcher.goToPrevMatch,
+            ),
+            const SizedBox(width: 4),
+            _PdfSearchButton(
+              icon: Icons.chevron_right,
+              onPressed: matches.isEmpty ? null : _textSearcher.goToNextMatch,
+            ),
+            const SizedBox(width: 4),
+            _PdfSearchButton(icon: Icons.close, onPressed: _closePdfSearch),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _sharePdf() async {
     try {
@@ -120,43 +239,46 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 2, 4, 0),
-              child: SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                      color: Colors.white,
-                    ),
-                    Expanded(
-                      child: Text(
-                        widget.fileName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+            if (_isPdfSearchOpen)
+              _buildPdfSearchBar()
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 2, 4, 0),
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                        color: Colors.white,
+                      ),
+                      Expanded(
+                        child: Text(
+                          widget.fileName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () {},
-                      tooltip: 'Search in PDF',
-                      icon: const Icon(Icons.search, color: Colors.white),
-                    ),
-                    IconButton(
-                      onPressed: _showMoreOptions,
-                      tooltip: 'More options',
-                      icon: const Icon(Icons.more_vert, color: Colors.white),
-                    ),
-                  ],
+                      IconButton(
+                        onPressed: _openPdfSearch,
+                        tooltip: 'Search in PDF',
+                        icon: const Icon(Icons.search, color: Colors.white),
+                      ),
+                      IconButton(
+                        onPressed: _showMoreOptions,
+                        tooltip: 'More options',
+                        icon: const Icon(Icons.more_vert, color: Colors.white),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
             Expanded(
               child: PdfViewer.file(
                 widget.filePath,
@@ -164,6 +286,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 params: PdfViewerParams(
                   backgroundColor: AppColors.mainBackground,
                   scrollPhysics: const BouncingScrollPhysics(),
+                  pagePaintCallbacks: [
+                    _textSearcher.pageTextMatchPaintCallback,
+                  ],
                   viewerOverlayBuilder: (context, size, handleLinkTap) => [
                     PdfViewerScrollThumb(
                       controller: _controller,
@@ -735,6 +860,34 @@ class _PdfActionButton extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PdfSearchButton extends StatelessWidget {
+  const _PdfSearchButton({required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 38,
+      height: 38,
+      child: IconButton(
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        iconSize: 24,
+        color: Colors.white,
+        disabledColor: AppColors.mainGrey,
+        style: IconButton.styleFrom(
+          shape: const CircleBorder(),
+          side: const BorderSide(color: Color(0xFF30343D)),
+        ),
+        icon: Icon(icon),
       ),
     );
   }
