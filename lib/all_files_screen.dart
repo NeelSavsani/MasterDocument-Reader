@@ -58,8 +58,8 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
     await BookmarkService.setBookmarked(document, bookmarked: bookmarked);
   }
 
-  Future<void> _loadDocuments() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadDocuments({bool showLoading = true}) async {
+    if (showLoading) setState(() => _isLoading = true);
     var hasAccess = false;
     var documents = const <SupportedDocument>[];
     try {
@@ -169,43 +169,65 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
               ),
             ),
             Expanded(
-              child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.selectedBlue,
-                      ),
-                    )
-                  : !_hasAccess
-                      ? _EmptyFileState(
+              child: RefreshIndicator(
+                color: AppColors.selectedBlue,
+                onRefresh: () => _loadDocuments(showLoading: false),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    if (_isLoading)
+                      const SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.selectedBlue,
+                          ),
+                        ),
+                      )
+                    else if (!_hasAccess)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: _EmptyFileState(
                           message: 'Storage access is needed to show files',
                           buttonLabel: _isRequestingAccess
                               ? 'Waiting for access…'
                               : 'Allow storage access',
                           onPressed: _isRequestingAccess ? null : _requestAccess,
-                        )
-                      : documents.isEmpty
-                          ? Center(
-                              child: Text(
-                                _query.isEmpty
-                                    ? 'No ${widget.title.toLowerCase()} files found'
-                                    : 'No matching files',
-                                style: const TextStyle(
-                                  color: AppColors.mainGrey,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: documents.length,
-                              itemBuilder: (context, index) {
-                                final document = documents[index];
-                                return DocumentListTile(
-                                  document: document,
-                                  bookmarked: _bookmarkedPaths.contains(document.path),
-                                  onBookmarkTap: () => _toggleBookmark(document),
-                                );
-                              },
+                        ),
+                      )
+                    else if (documents.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: Text(
+                            _query.isEmpty
+                                ? 'No ${widget.title.toLowerCase()} files found'
+                                : 'No matching files',
+                            style: const TextStyle(
+                              color: AppColors.mainGrey,
+                              fontSize: 14,
                             ),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final document = documents[index];
+                            return DocumentListTile(
+                              document: document,
+                              bookmarked:
+                                  _bookmarkedPaths.contains(document.path),
+                              onBookmarkTap: () => _toggleBookmark(document),
+                            );
+                          },
+                          childCount: documents.length,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

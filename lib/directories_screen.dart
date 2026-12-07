@@ -28,8 +28,8 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
     _loadDirectories();
   }
 
-  Future<void> _loadDirectories() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadDirectories({bool showLoading = true}) async {
+    if (showLoading) setState(() => _isLoading = true);
     var hasAccess = false;
     var directories = const <StorageDirectory>[];
     try {
@@ -162,38 +162,58 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
             ),
           ),
           Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.selectedBlue,
-                    ),
-                  )
-                : !_hasAccess
-                    ? _DirectoryEmptyState(
+            child: RefreshIndicator(
+              color: AppColors.selectedBlue,
+              onRefresh: () => _loadDirectories(showLoading: false),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  if (_isLoading)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.selectedBlue,
+                        ),
+                      ),
+                    )
+                  else if (!_hasAccess)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _DirectoryEmptyState(
                         message: 'Storage access is needed to show directories',
                         buttonLabel: _isRequestingAccess
                             ? 'Waiting for access…'
                             : 'Allow storage access',
-                        onPressed:
-                            _isRequestingAccess ? null : _requestAccess,
-                      )
-                    : directories.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'No directories found',
-                              style: TextStyle(color: AppColors.mainGrey),
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: directories.length,
-                            itemBuilder: (context, index) {
-                              final directory = directories[index];
-                              return _DirectoryRow(
-                                directory: directory,
-                                onTap: () => _openDirectory(directory),
-                              );
-                            },
-                          ),
+                        onPressed: _isRequestingAccess ? null : _requestAccess,
+                      ),
+                    )
+                  else if (directories.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Text(
+                          'No directories found',
+                          style: TextStyle(color: AppColors.mainGrey),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final directory = directories[index];
+                          return _DirectoryRow(
+                            directory: directory,
+                            onTap: () => _openDirectory(directory),
+                          );
+                        },
+                        childCount: directories.length,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
