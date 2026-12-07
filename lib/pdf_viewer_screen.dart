@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'services/recent_files_service.dart';
 import 'theme/app_colors.dart';
 
 class PdfViewerScreen extends StatefulWidget {
@@ -19,6 +22,37 @@ class PdfViewerScreen extends StatefulWidget {
 
 class _PdfViewerScreenState extends State<PdfViewerScreen> {
   final PdfViewerController _controller = PdfViewerController();
+
+  void _showMoreOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (context) => _PdfMoreOptionsSheet(
+        fileName: widget.fileName,
+        filePath: widget.filePath,
+        onFileInfoTap: () {
+          Navigator.of(context).pop();
+          Future<void>.delayed(Duration.zero, _showFileInfo);
+        },
+      ),
+    );
+  }
+
+  void _showFileInfo() {
+    if (!mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (_) => _PdfFileInfoSheet(
+        fileName: widget.fileName,
+        filePath: widget.filePath,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +90,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                       icon: const Icon(Icons.search, color: Colors.white),
                     ),
                     IconButton(
-                      onPressed: () {},
+                      onPressed: _showMoreOptions,
                       tooltip: 'More options',
                       icon: const Icon(Icons.more_vert, color: Colors.white),
                     ),
@@ -139,6 +173,328 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 }
 
+class _PdfMoreOptionsSheet extends StatelessWidget {
+  const _PdfMoreOptionsSheet({
+    required this.fileName,
+    required this.filePath,
+    required this.onFileInfoTap,
+  });
+
+  final String fileName;
+  final String filePath;
+  final VoidCallback onFileInfoTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 10, 14, 18),
+        decoration: const BoxDecoration(
+          color: AppColors.mainBackground,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 20,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.mainGrey,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: onFileInfoTap,
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/images/icons/pdf.png',
+                    width: 28,
+                    height: 40,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fileName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          filePath,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.mainGrey,
+                            fontSize: 12,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.mainGrey,
+                    size: 24,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.cardBackground,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _PdfMoreOption(icon: Icons.share, label: 'Share'),
+                  _PdfMoreOption(
+                    icon: Icons.pageview_outlined,
+                    label: 'Go to Page',
+                  ),
+                  _PdfMoreOption(
+                    icon: Icons.bookmark_border,
+                    label: 'BookMark',
+                  ),
+                  _PdfMoreOption(icon: Icons.print_outlined, label: 'Print'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PdfFileInfoSheet extends StatefulWidget {
+  const _PdfFileInfoSheet({required this.fileName, required this.filePath});
+
+  final String fileName;
+  final String filePath;
+
+  @override
+  State<_PdfFileInfoSheet> createState() => _PdfFileInfoSheetState();
+}
+
+class _PdfFileInfoSheetState extends State<_PdfFileInfoSheet> {
+  int? _sizeBytes;
+  DateTime? _modifiedAt;
+  DateTime? _lastViewedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFileInfo();
+  }
+
+  Future<void> _loadFileInfo() async {
+    try {
+      final stat = await File(widget.filePath).stat();
+      final recent = await RecentFilesService.getRecentDocuments();
+      if (!mounted) return;
+      setState(() {
+        _sizeBytes = stat.size;
+        _modifiedAt = stat.modified;
+        for (final entry in recent) {
+          if (entry.document.path == widget.filePath) {
+            _lastViewedAt = entry.openedAt;
+            break;
+          }
+        }
+      });
+    } on FileSystemException {
+      // Keep the sheet usable if the file was moved after it was opened.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          color: AppColors.mainBackground,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 20,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.mainGrey,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Center(
+                  child: Image.asset(
+                    'assets/images/icons/pdf.png',
+                    width: 28,
+                    height: 40,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Center(
+                  child: Text(
+                    widget.fileName,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Center(
+                  child: Text(
+                    _sizeBytes == null ? '—' : _formatFileSize(_sizeBytes!),
+                    style: const TextStyle(
+                      color: AppColors.mainGrey,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Divider(color: AppColors.mainGrey, height: 1),
+                ),
+                _FileInfoField(label: 'Storage path', value: widget.filePath),
+                const SizedBox(height: 10),
+                _FileInfoField(
+                  label: 'Last Modified',
+                  value: _modifiedAt == null
+                      ? '—'
+                      : _formatFileDate(_modifiedAt!),
+                ),
+                const SizedBox(height: 10),
+                _FileInfoField(
+                  label: 'Last Viewed',
+                  value: _lastViewedAt == null
+                      ? '—'
+                      : _formatFileDate(_lastViewedAt!),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FileInfoField extends StatelessWidget {
+  const _FileInfoField({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(color: AppColors.mainGrey, fontSize: 12),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        value,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ],
+  );
+}
+
+String _formatFileSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+}
+
+String _formatFileDate(DateTime date) {
+  final hour = date.hour.toString().padLeft(2, '0');
+  final minute = date.minute.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  return '$hour:$minute $day/$month/${date.year}';
+}
+
+class _PdfMoreOption extends StatelessWidget {
+  const _PdfMoreOption({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 43,
+      child: InkWell(
+        onTap: () {},
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(icon, color: Colors.white, size: 22),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PdfActionButton extends StatelessWidget {
   const _PdfActionButton({required this.icon, required this.label});
 
@@ -151,12 +507,12 @@ class _PdfActionButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(icon, color: Colors.white, size: 22),
-        const SizedBox(height: 2),
+        const SizedBox(height: 8),
         Text(
           label,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 14,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             height: 1.05,
           ),
