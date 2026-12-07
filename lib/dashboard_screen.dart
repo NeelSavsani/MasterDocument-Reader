@@ -123,6 +123,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             PdfViewerScreen(filePath: document.path, fileName: document.name),
       ),
     );
+    await _loadBookmarks();
     await _loadRecentFiles();
   }
 

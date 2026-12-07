@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'services/bookmark_service.dart';
+import 'services/document_scanner_service.dart';
 import 'services/recent_files_service.dart';
 import 'theme/app_colors.dart';
 
@@ -30,6 +32,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   bool _isPdfSearchOpen = false;
   bool _viewerChromeVisible = true;
   bool _isGoToPageDialogOpen = false;
+  bool _isBookmarked = false;
   Timer? _fitWidthTimer;
   static const _sharingChannel = MethodChannel(
     'master_document_reader/sharing',
@@ -38,6 +41,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   @override
   void initState() {
     super.initState();
+    _loadBookmarkStatus();
     _textSearcher = PdfTextSearcher(
       _controller,
       onNavigateToMatch: (controller, match) async {
@@ -58,6 +62,66 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       },
     );
     _textSearcher.addListener(_onPdfSearchChanged);
+  }
+
+  Future<void> _loadBookmarkStatus() async {
+    final bookmarks = await BookmarkService.getBookmarks();
+    if (!mounted) return;
+    setState(() {
+      _isBookmarked = bookmarks.any(
+        (document) => document.path == widget.filePath,
+      );
+    });
+  }
+
+  Future<void> _toggleBookmark() async {
+    final nextValue = !_isBookmarked;
+    setState(() => _isBookmarked = nextValue);
+    try {
+      final file = File(widget.filePath);
+      final stat = await file.stat();
+      final document = SupportedDocument(
+        path: widget.filePath,
+        name: widget.fileName,
+        category: 'pdf',
+        sizeBytes: stat.size,
+        modified: stat.modified,
+      );
+      await BookmarkService.setBookmarked(document, bookmarked: nextValue);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              nextValue ? 'Added to Bookmark' : 'Removed from bookmark',
+              textAlign: TextAlign.center,
+            ),
+            width: 250,
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(milliseconds: 1800),
+            backgroundColor: AppColors.cardBackground,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+        );
+    } on FileSystemException catch (error) {
+      if (mounted) {
+        setState(() => _isBookmarked = !nextValue);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Unable to update bookmark: ${error.message}'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isBookmarked = !nextValue);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to update this bookmark.')),
+      );
+    }
   }
 
   @override
@@ -277,31 +341,49 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   Future<void> _showMoreOptions() async {
+    await _loadBookmarkStatus();
+    if (!mounted) return;
     var shouldOpenPageDialog = false;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
       isScrollControlled: true,
-      builder: (sheetContext) => _PdfMoreOptionsSheet(
-        fileName: widget.fileName,
-        filePath: widget.filePath,
-        onGoToPage: () {
-          shouldOpenPageDialog = true;
-          Navigator.of(sheetContext).pop();
-        },
-        onShare: _sharePdf,
-        onPrint: () {
-          // Dismiss the Flutter route before asking Android to present its
-          // system print UI. This avoids the bottom sheet remaining above it.
-          Navigator.of(sheetContext).pop();
-          Future<void>.delayed(const Duration(milliseconds: 250), _printPdf);
-        },
-        onFileInfoTap: () {
-          Navigator.of(context).pop();
-          Future<void>.delayed(Duration.zero, _showFileInfo);
-        },
-      ),
+      builder: (sheetContext) {
+        var isBookmarked = _isBookmarked;
+        return StatefulBuilder(
+          builder: (context, setSheetState) => _PdfMoreOptionsSheet(
+            fileName: widget.fileName,
+            filePath: widget.filePath,
+            isBookmarked: isBookmarked,
+            onToggleBookmark: () async {
+              setSheetState(() => isBookmarked = !isBookmarked);
+              await _toggleBookmark();
+              if (context.mounted) {
+                setSheetState(() => isBookmarked = _isBookmarked);
+              }
+            },
+            onGoToPage: () {
+              shouldOpenPageDialog = true;
+              Navigator.of(sheetContext).pop();
+            },
+            onShare: _sharePdf,
+            onPrint: () {
+              // Dismiss the Flutter route before asking Android to present its
+              // system print UI. This avoids the bottom sheet remaining above it.
+              Navigator.of(sheetContext).pop();
+              Future<void>.delayed(
+                const Duration(milliseconds: 250),
+                _printPdf,
+              );
+            },
+            onFileInfoTap: () {
+              Navigator.of(context).pop();
+              Future<void>.delayed(Duration.zero, _showFileInfo);
+            },
+          ),
+        );
+      },
     );
     if (shouldOpenPageDialog && mounted) {
       _showGoToPageDialog();
@@ -357,96 +439,102 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           children: [
             Column(
               children: [
-            if (!_viewerChromeVisible)
-              const SizedBox.shrink()
-            else if (_isPdfSearchOpen)
-              _buildPdfSearchBar()
-            else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(2, 2, 4, 0),
-                child: SizedBox(
-                  height: 48,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                        color: Colors.white,
-                      ),
-                      Expanded(
-                        child: Text(
-                          widget.fileName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                if (!_viewerChromeVisible)
+                  const SizedBox.shrink()
+                else if (_isPdfSearchOpen)
+                  _buildPdfSearchBar()
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 2, 4, 0),
+                    child: SizedBox(
+                      height: 48,
+                      child: Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new,
+                              size: 18,
+                            ),
                             color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
                           ),
+                          Expanded(
+                            child: Text(
+                              widget.fileName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: _openPdfSearch,
+                            tooltip: 'Search in PDF',
+                            icon: const Icon(Icons.search, color: Colors.white),
+                          ),
+                          IconButton(
+                            onPressed: _showMoreOptions,
+                            tooltip: 'More options',
+                            icon: const Icon(
+                              Icons.more_vert,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: PdfViewer.file(
+                    widget.filePath,
+                    controller: _controller,
+                    params: PdfViewerParams(
+                      backgroundColor: AppColors.mainBackground,
+                      scrollPhysics: const BouncingScrollPhysics(),
+                      onGeneralTap: _handlePdfTap,
+                      onInteractionUpdate: _handlePdfInteraction,
+                      onViewSizeChanged: _fitPageWidthAfterRotation,
+                      pagePaintCallbacks: [
+                        _textSearcher.pageTextMatchPaintCallback,
+                      ],
+                      viewerOverlayBuilder: (context, size, handleLinkTap) => [
+                        PdfViewerScrollThumb(
+                          controller: _controller,
+                          orientation: ScrollbarOrientation.right,
+                          thumbSize: const Size(18, 30),
+                          thumbBuilder:
+                              (context, thumbSize, pageNumber, controller) {
+                                return Container(
+                                  width: thumbSize.width,
+                                  height: thumbSize.height,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF10141B),
+                                    borderRadius: BorderRadius.circular(3),
+                                    border: Border.all(
+                                      color: Colors.black,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: const Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      _ScrollThumbLine(),
+                                      SizedBox(height: 2),
+                                      _ScrollThumbLine(),
+                                      SizedBox(height: 2),
+                                      _ScrollThumbLine(),
+                                    ],
+                                  ),
+                                );
+                              },
                         ),
-                      ),
-                      IconButton(
-                        onPressed: _openPdfSearch,
-                        tooltip: 'Search in PDF',
-                        icon: const Icon(Icons.search, color: Colors.white),
-                      ),
-                      IconButton(
-                        onPressed: _showMoreOptions,
-                        tooltip: 'More options',
-                        icon: const Icon(Icons.more_vert, color: Colors.white),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            Expanded(
-              child: PdfViewer.file(
-                widget.filePath,
-                controller: _controller,
-                params: PdfViewerParams(
-                  backgroundColor: AppColors.mainBackground,
-                  scrollPhysics: const BouncingScrollPhysics(),
-                  onGeneralTap: _handlePdfTap,
-                  onInteractionUpdate: _handlePdfInteraction,
-                  onViewSizeChanged: _fitPageWidthAfterRotation,
-                  pagePaintCallbacks: [
-                    _textSearcher.pageTextMatchPaintCallback,
-                  ],
-                  viewerOverlayBuilder: (context, size, handleLinkTap) => [
-                    PdfViewerScrollThumb(
-                      controller: _controller,
-                      orientation: ScrollbarOrientation.right,
-                      thumbSize: const Size(18, 30),
-                      thumbBuilder:
-                          (context, thumbSize, pageNumber, controller) {
-                            return Container(
-                              width: thumbSize.width,
-                              height: thumbSize.height,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF10141B),
-                                borderRadius: BorderRadius.circular(3),
-                                border: Border.all(
-                                  color: Colors.black,
-                                  width: 1,
-                                ),
-                              ),
-                              child: const Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _ScrollThumbLine(),
-                                  SizedBox(height: 2),
-                                  _ScrollThumbLine(),
-                                  SizedBox(height: 2),
-                                  _ScrollThumbLine(),
-                                ],
-                              ),
-                            );
-                          },
-                    ),
-                  ],
-                ),
-              ),
-            ),
               ],
             ),
             if (_isGoToPageDialogOpen)
@@ -454,8 +542,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 child: _GoToPageDialogOverlay(
                   pageCount: _controller.pageCount,
                   initialPage: _controller.pageNumber ?? 1,
-                  onCancel: () =>
-                      setState(() => _isGoToPageDialogOpen = false),
+                  onCancel: () => setState(() => _isGoToPageDialogOpen = false),
                   onGoToPage: _goToRequestedPage,
                 ),
               ),
@@ -541,7 +628,8 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final isValid = _pageNumber != null &&
+    final isValid =
+        _pageNumber != null &&
         _pageNumber! >= 1 &&
         _pageNumber! <= widget.pageCount;
 
@@ -659,6 +747,8 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
   const _PdfMoreOptionsSheet({
     required this.fileName,
     required this.filePath,
+    required this.isBookmarked,
+    required this.onToggleBookmark,
     required this.onGoToPage,
     required this.onShare,
     required this.onPrint,
@@ -667,6 +757,8 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
 
   final String fileName;
   final String filePath;
+  final bool isBookmarked;
+  final VoidCallback onToggleBookmark;
   final VoidCallback onGoToPage;
   final VoidCallback onShare;
   final VoidCallback onPrint;
@@ -764,8 +856,9 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                     onTap: onGoToPage,
                   ),
                   _PdfMoreOption(
-                    icon: Icons.bookmark_border,
-                    label: 'BookMark',
+                    icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                    label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                    onTap: onToggleBookmark,
                   ),
                   _PdfMoreOption(
                     icon: Icons.print_outlined,
