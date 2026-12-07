@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'services/recent_files_service.dart';
@@ -22,6 +23,28 @@ class PdfViewerScreen extends StatefulWidget {
 
 class _PdfViewerScreenState extends State<PdfViewerScreen> {
   final PdfViewerController _controller = PdfViewerController();
+  static const _sharingChannel = MethodChannel(
+    'master_document_reader/sharing',
+  );
+
+  Future<void> _sharePdf() async {
+    try {
+      await _sharingChannel.invokeMethod<void>('sharePdf', {
+        'path': widget.filePath,
+        'fileName': widget.fileName,
+      });
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'Unable to share this PDF.')),
+      );
+    } on MissingPluginException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('PDF sharing is available on Android.')),
+      );
+    }
+  }
 
   void _showMoreOptions() {
     showModalBottomSheet<void>(
@@ -32,6 +55,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       builder: (context) => _PdfMoreOptionsSheet(
         fileName: widget.fileName,
         filePath: widget.filePath,
+        onShare: _sharePdf,
         onFileInfoTap: () {
           Navigator.of(context).pop();
           Future<void>.delayed(Duration.zero, _showFileInfo);
@@ -188,11 +212,13 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
   const _PdfMoreOptionsSheet({
     required this.fileName,
     required this.filePath,
+    required this.onShare,
     required this.onFileInfoTap,
   });
 
   final String fileName;
   final String filePath;
+  final VoidCallback onShare;
   final VoidCallback onFileInfoTap;
 
   @override
@@ -273,10 +299,14 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                 color: AppColors.cardBackground,
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: const Column(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _PdfMoreOption(icon: Icons.share, label: 'Share'),
+                  _PdfMoreOption(
+                    icon: Icons.share,
+                    label: 'Share',
+                    onTap: onShare,
+                  ),
                   _PdfMoreOption(
                     icon: Icons.pageview_outlined,
                     label: 'Go to Page',
@@ -609,17 +639,18 @@ String _formatFileDate(DateTime date) {
 }
 
 class _PdfMoreOption extends StatelessWidget {
-  const _PdfMoreOption({required this.icon, required this.label});
+  const _PdfMoreOption({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 43,
       child: InkWell(
-        onTap: () {},
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
