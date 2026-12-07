@@ -6,11 +6,74 @@ import 'more_apps_screen.dart';
 import 'onboard/language_screen.dart';
 import 'theme/app_colors.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
   @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  bool _isSearching = false;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final generalItems = <_SettingsEntry>[
+      _SettingsEntry(
+        icon: Icons.settings_suggest_outlined,
+        title: 'App Theme',
+        subtitle: 'System default',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const AppThemeScreen()),
+        ),
+      ),
+      _SettingsEntry(
+        icon: Icons.language,
+        title: 'App Language',
+        subtitle: 'English',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const LanguageScreen(openedFromSettings: true),
+          ),
+        ),
+      ),
+      const _SettingsEntry(icon: Icons.star_border, title: 'Rate Us'),
+      _SettingsEntry(
+        icon: Icons.feedback_outlined,
+        title: 'Feedback or Suggestions',
+        onTap: () => _openFeedbackEmail(context),
+      ),
+    ];
+    final otherItems = <_SettingsEntry>[
+      _SettingsEntry(
+        icon: Icons.explore_outlined,
+        title: 'More Apps',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const MoreAppsScreen()),
+        ),
+      ),
+      const _SettingsEntry(
+        icon: Icons.policy_outlined,
+        title: 'Privacy and Policy',
+      ),
+      const _SettingsEntry(icon: Icons.share_outlined, title: 'Share App'),
+    ];
+    final query = _query.trim().toLowerCase();
+    bool matches(_SettingsEntry item) =>
+        query.isEmpty ||
+        item.title.toLowerCase().contains(query) ||
+        (item.subtitle?.toLowerCase().contains(query) ?? false);
+    final visibleGeneral = generalItems.where(matches).toList();
+    final visibleOthers = otherItems.where(matches).toList();
+
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -21,21 +84,48 @@ class SettingsScreen extends StatelessWidget {
               height: 48,
               child: Row(
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Settings',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
+                  if (_isSearching)
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        onChanged: (value) => setState(() => _query = value),
+                        textAlignVertical: TextAlignVertical.center,
+                        style: const TextStyle(color: Colors.white),
+                        cursorColor: AppColors.selectedBlue,
+                        decoration: const InputDecoration(
+                          hintText: 'Search settings...',
+                          hintStyle: TextStyle(color: AppColors.mainGrey),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    )
+                  else
+                    const Expanded(
+                      child: Text(
+                        'Settings',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
                   IconButton(
-                    onPressed: () {},
-                    tooltip: 'Search',
-                    icon: const Icon(
-                      Icons.search,
+                    onPressed: () {
+                      if (_isSearching) {
+                        _searchController.clear();
+                        setState(() {
+                          _query = '';
+                          _isSearching = false;
+                        });
+                      } else {
+                        setState(() => _isSearching = true);
+                      }
+                    },
+                    tooltip: _isSearching ? 'Close search' : 'Search settings',
+                    icon: Icon(
+                      _isSearching ? Icons.close : Icons.search,
                       color: Colors.white,
                       size: 26,
                     ),
@@ -44,57 +134,54 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 10, 14, 12),
-            child: _SettingsSectionLabel('General'),
-          ),
-          _SettingsItem(
-            icon: Icons.settings_suggest_outlined,
-            title: 'App Theme',
-            subtitle: 'System default',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AppThemeScreen()),
+          if (visibleGeneral.isNotEmpty) ...[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(14, 10, 14, 12),
+              child: _SettingsSectionLabel('General'),
             ),
-          ),
-          _SettingsItem(
-            icon: Icons.language,
-            title: 'App Language',
-            subtitle: 'English',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const LanguageScreen(openedFromSettings: true),
+            for (final item in visibleGeneral) _SettingsItem.fromEntry(item),
+          ],
+          if (visibleOthers.isNotEmpty) ...[
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                14,
+                visibleGeneral.isEmpty ? 10 : 20,
+                14,
+                12,
               ),
+              child: const _SettingsSectionLabel('Others'),
             ),
-          ),
-          const _SettingsItem(icon: Icons.star_border, title: 'Rate Us'),
-          _SettingsItem(
-            icon: Icons.feedback_outlined,
-            title: 'Feedback or Suggestions',
-            onTap: () => _openFeedbackEmail(context),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 20, 14, 12),
-            child: _SettingsSectionLabel('Others'),
-          ),
-          _SettingsItem(
-            icon: Icons.explore_outlined,
-            title: 'More Apps',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const MoreAppsScreen(),
+            for (final item in visibleOthers) _SettingsItem.fromEntry(item),
+          ],
+          if (query.isNotEmpty && visibleGeneral.isEmpty && visibleOthers.isEmpty)
+            const Expanded(
+              child: Center(
+                child: Text(
+                  'No matching settings',
+                  style: TextStyle(color: AppColors.mainGrey),
+                ),
               ),
-            ),
-          ),
-          const _SettingsItem(
-            icon: Icons.policy_outlined,
-            title: 'Privacy and Policy',
-          ),
-          const _SettingsItem(icon: Icons.share_outlined, title: 'Share App'),
-          const Expanded(child: SizedBox()),
+            )
+          else
+            const Expanded(child: SizedBox()),
         ],
       ),
     );
   }
+}
+
+class _SettingsEntry {
+  const _SettingsEntry({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
 }
 
 
@@ -151,6 +238,12 @@ class _SettingsSectionLabel extends StatelessWidget {
 }
 
 class _SettingsItem extends StatelessWidget {
+  _SettingsItem.fromEntry(_SettingsEntry entry)
+    : icon = entry.icon,
+      title = entry.title,
+      subtitle = entry.subtitle,
+      onTap = entry.onTap;
+
   const _SettingsItem({
     required this.icon,
     required this.title,
