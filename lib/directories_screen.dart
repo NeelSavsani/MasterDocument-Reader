@@ -256,7 +256,7 @@ class _DirectoryRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${directory.fileCount} files',
+                      '${directory.itemCount}',
                       style: const TextStyle(
                         color: AppColors.mainGrey,
                         fontSize: 12,

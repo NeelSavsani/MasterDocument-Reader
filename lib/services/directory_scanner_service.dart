@@ -6,12 +6,12 @@ class StorageDirectory {
   const StorageDirectory({
     required this.path,
     required this.name,
-    required this.fileCount,
+    required this.itemCount,
   });
 
   final String path;
   final String name;
-  final int fileCount;
+  final int itemCount;
 }
 
 class DirectoryScannerService {
@@ -24,7 +24,7 @@ class DirectoryScannerService {
           (entry) => StorageDirectory(
             path: entry['path']! as String,
             name: entry['name']! as String,
-            fileCount: entry['fileCount']! as int,
+            itemCount: entry['itemCount']! as int,
           ),
         )
         .toList();
@@ -46,7 +46,7 @@ Future<List<Map<String, Object>>> _scanDirectories(String path) async {
       directories.add({
         'path': entity.path,
         'name': name,
-        'fileCount': await _countDirectFiles(entity),
+        'itemCount': await _countDirectItems(entity),
       });
     }
   } on FileSystemException {
@@ -62,12 +62,12 @@ Future<List<Map<String, Object>>> _scanDirectories(String path) async {
   return directories;
 }
 
-Future<int> _countDirectFiles(Directory directory) async {
+Future<int> _countDirectItems(Directory directory) async {
   var count = 0;
   try {
     await for (final entity
         in directory.list(followLinks: false, recursive: false)) {
-      if (entity is File) count++;
+      if (entity is File || entity is Directory) count++;
     }
   } on FileSystemException {
     // Unreadable folders remain visible with a count of zero.
