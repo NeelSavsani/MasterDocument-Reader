@@ -29,6 +29,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   late final PdfTextSearcher _textSearcher;
   bool _isPdfSearchOpen = false;
   bool _viewerChromeVisible = true;
+  bool _isGoToPageDialogOpen = false;
   Timer? _fitWidthTimer;
   static const _sharingChannel = MethodChannel(
     'master_document_reader/sharing',
@@ -275,8 +276,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
   }
 
-  void _showMoreOptions() {
-    showModalBottomSheet<void>(
+  Future<void> _showMoreOptions() async {
+    var shouldOpenPageDialog = false;
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
@@ -284,6 +286,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       builder: (sheetContext) => _PdfMoreOptionsSheet(
         fileName: widget.fileName,
         filePath: widget.filePath,
+        onGoToPage: () {
+          shouldOpenPageDialog = true;
+          Navigator.of(sheetContext).pop();
+        },
         onShare: _sharePdf,
         onPrint: () {
           // Dismiss the Flutter route before asking Android to present its
@@ -296,6 +302,25 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           Future<void>.delayed(Duration.zero, _showFileInfo);
         },
       ),
+    );
+    if (shouldOpenPageDialog && mounted) {
+      _showGoToPageDialog();
+    }
+  }
+
+  void _showGoToPageDialog() {
+    if (!mounted || !_controller.isReady) return;
+    setState(() => _isGoToPageDialogOpen = true);
+  }
+
+  Future<void> _goToRequestedPage(int pageNumber) async {
+    if (!mounted || !_controller.isReady) return;
+    setState(() => _isGoToPageDialogOpen = false);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_controller.isReady) return;
+    await _controller.goToPage(
+      pageNumber: pageNumber,
+      anchor: PdfPageAnchor.center,
     );
   }
 
@@ -328,8 +353,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
+            Column(
+              children: [
             if (!_viewerChromeVisible)
               const SizedBox.shrink()
             else if (_isPdfSearchOpen)
@@ -420,6 +447,18 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 ),
               ),
             ),
+              ],
+            ),
+            if (_isGoToPageDialogOpen)
+              Positioned.fill(
+                child: _GoToPageDialogOverlay(
+                  pageCount: _controller.pageCount,
+                  initialPage: _controller.pageNumber ?? 1,
+                  onCancel: () =>
+                      setState(() => _isGoToPageDialogOpen = false),
+                  onGoToPage: _goToRequestedPage,
+                ),
+              ),
           ],
         ),
       ),
@@ -466,10 +505,161 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 }
 
+class _GoToPageDialogOverlay extends StatefulWidget {
+  const _GoToPageDialogOverlay({
+    required this.pageCount,
+    required this.initialPage,
+    required this.onCancel,
+    required this.onGoToPage,
+  });
+
+  final int pageCount;
+  final int initialPage;
+  final VoidCallback onCancel;
+  final ValueChanged<int> onGoToPage;
+
+  @override
+  State<_GoToPageDialogOverlay> createState() => _GoToPageDialogOverlayState();
+}
+
+class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
+  late final TextEditingController _pageController;
+  int? _pageNumber;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = TextEditingController(text: '${widget.initialPage}');
+    _pageNumber = widget.initialPage;
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isValid = _pageNumber != null &&
+        _pageNumber! >= 1 &&
+        _pageNumber! <= widget.pageCount;
+
+    return Material(
+      color: Colors.black54,
+      child: AnimatedPadding(
+        duration: const Duration(milliseconds: 150),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Center(
+          child: AlertDialog(
+            backgroundColor: AppColors.mainBackground,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+            contentPadding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+            title: const Text(
+              'Enter Page Number to Jump',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Enter the page number (1 to ${widget.pageCount}):',
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 54,
+                  child: TextField(
+                    controller: _pageController,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    textAlignVertical: TextAlignVertical.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    cursorColor: AppColors.selectedBlue,
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: AppColors.mainGrey),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: AppColors.selectedBlue,
+                        ),
+                      ),
+                    ),
+                    onChanged: (value) => setState(() {
+                      _pageNumber = int.tryParse(value);
+                    }),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 40,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            backgroundColor: AppColors.cardBackground,
+                            foregroundColor: Colors.white,
+                            shape: const StadiumBorder(),
+                          ),
+                          onPressed: widget.onCancel,
+                          child: const Text('Cancel'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: SizedBox(
+                        height: 40,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            backgroundColor: isValid
+                                ? AppColors.selectedBlue
+                                : AppColors.cardBackground,
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: AppColors.mainGrey,
+                            shape: const StadiumBorder(),
+                          ),
+                          onPressed: isValid
+                              ? () => widget.onGoToPage(_pageNumber!)
+                              : null,
+                          child: const Text('Ok'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PdfMoreOptionsSheet extends StatelessWidget {
   const _PdfMoreOptionsSheet({
     required this.fileName,
     required this.filePath,
+    required this.onGoToPage,
     required this.onShare,
     required this.onPrint,
     required this.onFileInfoTap,
@@ -477,6 +667,7 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
 
   final String fileName;
   final String filePath;
+  final VoidCallback onGoToPage;
   final VoidCallback onShare;
   final VoidCallback onPrint;
   final VoidCallback onFileInfoTap;
@@ -570,6 +761,7 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                   _PdfMoreOption(
                     icon: Icons.pageview_outlined,
                     label: 'Go to Page',
+                    onTap: onGoToPage,
                   ),
                   _PdfMoreOption(
                     icon: Icons.bookmark_border,
