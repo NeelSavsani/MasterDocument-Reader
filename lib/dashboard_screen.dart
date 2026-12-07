@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'all_files_screen.dart';
+import 'directories_screen.dart';
 import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
@@ -88,7 +89,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _onBottomTabSelected(int index) {
-    if (index == 1) return;
     setState(() => _selectedBottomTab = index);
   }
 
@@ -125,7 +125,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
       body: _selectedBottomTab == 2
           ? const SettingsScreen()
-          : SafeArea(
+          : _selectedBottomTab == 1
+              ? const DirectoriesScreen()
+              : SafeArea(
         child: Column(
           children: [
             Padding(

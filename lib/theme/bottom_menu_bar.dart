@@ -40,7 +40,7 @@ class BottomMenuBar extends StatelessWidget {
       icon: icon,
       label: label,
       selected: selectedIndex == index,
-      onTap: index == 1 ? null : () => onItemTap(index),
+      onTap: () => onItemTap(index),
     );
   }
 }
