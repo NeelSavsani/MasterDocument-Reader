@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'app_theme.dart';
 import 'onboard/language_screen.dart';
@@ -65,9 +66,10 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const _SettingsItem(icon: Icons.star_border, title: 'Rate Us'),
-          const _SettingsItem(
+          _SettingsItem(
             icon: Icons.feedback_outlined,
             title: 'Feedback or Suggestions',
+            onTap: () => _openFeedbackEmail(context),
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(14, 20, 14, 12),
@@ -88,6 +90,41 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 }
+
+
+Future<void> _openFeedbackEmail(BuildContext context) async {
+  final subject = Uri.encodeComponent(
+    'Feedback or Suggestions - Master Document Reader',
+  );
+
+  final emailUri = Uri.parse(
+    'mailto:neelsavsani7@gmail.com?subject=$subject',
+  );
+
+  try {
+    final opened = await launchUrl(
+      emailUri,
+      mode: LaunchMode.externalApplication,
+    );
+
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No email app is available on this device.'),
+        ),
+      );
+    }
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to open email application.'),
+        ),
+      );
+    }
+  }
+}
+
 
 class _SettingsSectionLabel extends StatelessWidget {
   const _SettingsSectionLabel(this.label);
