@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'services/document_scanner_service.dart';
 import 'services/bookmark_service.dart';
 import 'services/file_access_permission_service.dart';
+import 'services/recent_files_service.dart';
 import 'pdf_viewer_screen.dart';
 import 'theme/app_colors.dart';
 
@@ -57,6 +58,17 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
       }
     });
     await BookmarkService.setBookmarked(document, bookmarked: bookmarked);
+  }
+
+  Future<void> _openPdf(SupportedDocument document) async {
+    await RecentFilesService.recordOpened(document);
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PdfViewerScreen(filePath: document.path, fileName: document.name),
+      ),
+    );
   }
 
   Future<void> _loadDocuments({bool showLoading = true}) async {
@@ -228,14 +240,7 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                             ),
                             onBookmarkTap: () => _toggleBookmark(document),
                             onTap: document.category == 'pdf'
-                                ? () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => PdfViewerScreen(
-                                        filePath: document.path,
-                                        fileName: document.name,
-                                      ),
-                                    ),
-                                  )
+                                ? () => _openPdf(document)
                                 : null,
                           );
                         }, childCount: documents.length),
@@ -258,12 +263,14 @@ class DocumentListTile extends StatelessWidget {
     required this.bookmarked,
     required this.onBookmarkTap,
     this.onTap,
+    this.accessedAt,
   });
 
   final SupportedDocument document;
   final bool bookmarked;
   final VoidCallback onBookmarkTap;
   final VoidCallback? onTap;
+  final DateTime? accessedAt;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +305,7 @@ class DocumentListTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${_relativeTime(document.modified)} · ${_formatBytes(document.sizeBytes)}',
+                    '${_relativeTime(accessedAt ?? document.modified)} · ${_formatBytes(document.sizeBytes)}',
                     style: const TextStyle(
                       color: AppColors.mainGrey,
                       fontSize: 12,

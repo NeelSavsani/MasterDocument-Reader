@@ -6,6 +6,7 @@ import 'pdf_viewer_screen.dart';
 import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
+import 'services/recent_files_service.dart';
 import 'settings_screen.dart';
 import 'theme/app_colors.dart';
 import 'theme/bottom_menu_bar.dart';
@@ -26,6 +27,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _isRequestingAccess = false;
   Map<String, int> _fileCounts = const {};
   List<SupportedDocument> _bookmarkedDocuments = const [];
+  List<RecentDocument> _recentDocuments = const [];
 
   static const _categories = [
     _DocumentCategory('All', 'all.png', 'all'),
@@ -43,6 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     WidgetsBinding.instance.addObserver(this);
     _loadFileCounts();
     _loadBookmarks();
+    _loadRecentFiles();
   }
 
   @override
@@ -99,9 +102,27 @@ class _DashboardScreenState extends State<DashboardScreen>
     setState(() => _bookmarkedDocuments = bookmarks);
   }
 
+  Future<void> _loadRecentFiles() async {
+    final recent = await RecentFilesService.getRecentDocuments();
+    if (!mounted) return;
+    setState(() => _recentDocuments = recent);
+  }
+
   Future<void> _removeBookmark(SupportedDocument document) async {
     await BookmarkService.setBookmarked(document, bookmarked: false);
     await _loadBookmarks();
+  }
+
+  Future<void> _openPdf(SupportedDocument document) async {
+    await RecentFilesService.recordOpened(document);
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PdfViewerScreen(filePath: document.path, fileName: document.name),
+      ),
+    );
+    await _loadRecentFiles();
   }
 
   Future<void> _openAllFiles({
@@ -114,6 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
     await _loadBookmarks();
+    await _loadRecentFiles();
   }
 
   @override
@@ -236,15 +258,35 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Widget _buildFileSection() {
     if (_selectedSection == 0) {
-      return const Center(
-        child: Text(
-          'No recent files',
-          style: TextStyle(
-            color: AppColors.mainGrey,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
+      if (_recentDocuments.isEmpty) {
+        return const Center(
+          child: Text(
+            'No recent files',
+            style: TextStyle(
+              color: AppColors.mainGrey,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-        ),
+        );
+      }
+
+      return ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        itemCount: _recentDocuments.length,
+        itemBuilder: (context, index) {
+          final entry = _recentDocuments[index];
+          final document = entry.document;
+          return DocumentListTile(
+            document: document,
+            bookmarked: _bookmarkedDocuments.any(
+              (bookmark) => bookmark.path == document.path,
+            ),
+            accessedAt: entry.openedAt,
+            onBookmarkTap: () => _toggleBookmarkFromRecent(document),
+            onTap: document.category == 'pdf' ? () => _openPdf(document) : null,
+          );
+        },
       );
     }
 
@@ -269,19 +311,18 @@ class _DashboardScreenState extends State<DashboardScreen>
           document: document,
           bookmarked: true,
           onBookmarkTap: () => _removeBookmark(document),
-          onTap: document.category == 'pdf'
-              ? () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PdfViewerScreen(
-                      filePath: document.path,
-                      fileName: document.name,
-                    ),
-                  ),
-                )
-              : null,
+          onTap: document.category == 'pdf' ? () => _openPdf(document) : null,
         );
       },
     );
+  }
+
+  Future<void> _toggleBookmarkFromRecent(SupportedDocument document) async {
+    final isBookmarked = _bookmarkedDocuments.any(
+      (bookmark) => bookmark.path == document.path,
+    );
+    await BookmarkService.setBookmarked(document, bookmarked: !isBookmarked);
+    await _loadBookmarks();
   }
 }
 
