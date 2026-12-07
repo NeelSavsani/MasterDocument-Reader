@@ -46,16 +46,41 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
   }
 
+  Future<void> _printPdf() async {
+    try {
+      await _sharingChannel.invokeMethod<void>('printPdf', {
+        'path': widget.filePath,
+        'fileName': widget.fileName,
+      });
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'Unable to print this PDF.')),
+      );
+    } on MissingPluginException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('PDF printing is available on Android.')),
+      );
+    }
+  }
+
   void _showMoreOptions() {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
       isScrollControlled: true,
-      builder: (context) => _PdfMoreOptionsSheet(
+      builder: (sheetContext) => _PdfMoreOptionsSheet(
         fileName: widget.fileName,
         filePath: widget.filePath,
         onShare: _sharePdf,
+        onPrint: () {
+          // Dismiss the Flutter route before asking Android to present its
+          // system print UI. This avoids the bottom sheet remaining above it.
+          Navigator.of(sheetContext).pop();
+          Future<void>.delayed(const Duration(milliseconds: 250), _printPdf);
+        },
         onFileInfoTap: () {
           Navigator.of(context).pop();
           Future<void>.delayed(Duration.zero, _showFileInfo);
@@ -217,12 +242,14 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
     required this.fileName,
     required this.filePath,
     required this.onShare,
+    required this.onPrint,
     required this.onFileInfoTap,
   });
 
   final String fileName;
   final String filePath;
   final VoidCallback onShare;
+  final VoidCallback onPrint;
   final VoidCallback onFileInfoTap;
 
   @override
@@ -319,7 +346,11 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                     icon: Icons.bookmark_border,
                     label: 'BookMark',
                   ),
-                  _PdfMoreOption(icon: Icons.print_outlined, label: 'Print'),
+                  _PdfMoreOption(
+                    icon: Icons.print_outlined,
+                    label: 'Print',
+                    onTap: onPrint,
+                  ),
                 ],
               ),
             ),
