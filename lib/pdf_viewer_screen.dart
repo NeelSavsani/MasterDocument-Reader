@@ -54,6 +54,16 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
+  void _showViewOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (_) => const _PdfViewOptionsSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -148,12 +158,13 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         child: Container(
           height: 60,
           color: AppColors.cardBackground,
-          child: const Row(
+          child: Row(
             children: [
               Expanded(
                 child: _PdfActionButton(
                   icon: Icons.grid_view_rounded,
                   label: 'View Options',
+                  onTap: _showViewOptions,
                 ),
               ),
               Expanded(
@@ -277,6 +288,143 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                   _PdfMoreOption(icon: Icons.print_outlined, label: 'Print'),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PdfViewOptionsSheet extends StatelessWidget {
+  const _PdfViewOptionsSheet();
+
+  static const _options = [
+    'Page By Page - Horizontal',
+    'Page By Page - Vertical',
+    'Continuous - Horizontal',
+    'Continuous - Vertical',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+        decoration: const BoxDecoration(
+          color: AppColors.mainBackground,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 20,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.mainGrey,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'View Options',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Reading layout and Appearance',
+                        style: TextStyle(
+                          color: AppColors.mainGrey,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () {},
+                  tooltip: 'Confirm',
+                  icon: const Icon(Icons.check, color: Colors.white, size: 24),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (var index = 0; index < _options.length; index++) ...[
+              if (index > 0) const SizedBox(height: 10),
+              _PdfViewOptionRow(label: _options[index], selected: index == 3),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PdfViewOptionRow extends StatelessWidget {
+  const _PdfViewOptionRow({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () {},
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 60,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: AppColors.cardBackground,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Container(
+              width: 25,
+              height: 25,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? AppColors.selectedBlue : AppColors.mainGrey,
+                  width: selected ? 3 : 2.5,
+                ),
+              ),
+              child: selected
+                  ? Center(
+                      child: Container(
+                        width: 13,
+                        height: 13,
+                        decoration: const BoxDecoration(
+                          color: AppColors.selectedBlue,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    )
+                  : null,
             ),
           ],
         ),
@@ -496,28 +644,32 @@ class _PdfMoreOption extends StatelessWidget {
 }
 
 class _PdfActionButton extends StatelessWidget {
-  const _PdfActionButton({required this.icon, required this.label});
+  const _PdfActionButton({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, color: Colors.white, size: 22),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            height: 1.05,
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: Colors.white, size: 22),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              height: 1.05,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
