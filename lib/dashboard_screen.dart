@@ -8,6 +8,7 @@ import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'services/recent_files_service.dart';
 import 'settings_screen.dart';
+import 'search_screen.dart';
 import 'theme/app_colors.dart';
 import 'theme/bottom_menu_bar.dart';
 
@@ -170,7 +171,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                             ),
                           ),
                           IconButton(
-                            onPressed: () {},
+                            onPressed: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const SearchScreen(),
+                              ),
+                            ),
                             tooltip: 'Search',
                             icon: const Icon(
                               Icons.search,

@@ -5,6 +5,7 @@ import 'services/bookmark_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'services/recent_files_service.dart';
 import 'pdf_viewer_screen.dart';
+import 'search_screen.dart';
 import 'theme/app_colors.dart';
 
 class AllFilesScreen extends StatefulWidget {
@@ -27,9 +28,7 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   bool _isLoading = true;
   bool _hasAccess = false;
   bool _isRequestingAccess = false;
-  bool _isSearching = false;
   bool _sortNewestFirst = true;
-  String _query = '';
 
   @override
   void initState() {
@@ -102,10 +101,8 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   List<SupportedDocument> get _visibleDocuments {
     final filtered = _documents
         .where(
-          (document) =>
-              (widget.categoryKey == 'all' ||
-                  document.category == widget.categoryKey) &&
-              document.name.toLowerCase().contains(_query.toLowerCase()),
+          (document) => widget.categoryKey == 'all' ||
+              document.category == widget.categoryKey,
         )
         .toList();
     filtered.sort(
@@ -135,21 +132,7 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                       icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                       color: Colors.white,
                     ),
-                    if (_isSearching)
-                      Expanded(
-                        child: TextField(
-                          autofocus: true,
-                          onChanged: (value) => setState(() => _query = value),
-                          style: const TextStyle(color: Colors.white),
-                          decoration: const InputDecoration(
-                            hintText: 'Search files',
-                            hintStyle: TextStyle(color: AppColors.mainGrey),
-                            border: InputBorder.none,
-                          ),
-                        ),
-                      )
-                    else
-                      Expanded(
+                    Expanded(
                         child: Text(
                           widget.title,
                           style: TextStyle(
@@ -160,13 +143,16 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                         ),
                       ),
                     IconButton(
-                      onPressed: () => setState(() {
-                        _isSearching = !_isSearching;
-                        if (!_isSearching) _query = '';
-                      }),
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SearchScreen(
+                            initialCategoryKey: widget.categoryKey,
+                          ),
+                        ),
+                      ),
                       tooltip: 'Search',
-                      icon: Icon(
-                        _isSearching ? Icons.close : Icons.search,
+                      icon: const Icon(
+                        Icons.search,
                         color: Colors.white,
                         size: 24,
                       ),
@@ -219,9 +205,7 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                         hasScrollBody: false,
                         child: Center(
                           child: Text(
-                            _query.isEmpty
-                                ? 'No ${widget.title.toLowerCase()} files found'
-                                : 'No matching files',
+                            'No ${widget.title.toLowerCase()} files found',
                             style: const TextStyle(
                               color: AppColors.mainGrey,
                               fontSize: 14,
