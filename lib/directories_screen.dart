@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'services/directory_scanner_service.dart';
+import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
+import 'services/recent_files_service.dart';
+import 'pdf_viewer_screen.dart';
 import 'theme/app_colors.dart';
 
 class DirectoriesScreen extends StatefulWidget {
@@ -16,11 +21,15 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
 
   String _currentPath = _storageRoot;
   List<StorageDirectory> _directories = const [];
+  List<SupportedDocument> _files = const [];
   bool _isLoading = true;
   bool _hasAccess = false;
   bool _isRequestingAccess = false;
   bool _isSearching = false;
   String _query = '';
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -28,22 +37,44 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
     _loadDirectories();
   }
 
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadDirectories({bool showLoading = true}) async {
+    final generation = ++_loadGeneration;
+    final query = _query.trim();
     if (showLoading) setState(() => _isLoading = true);
     var hasAccess = false;
     var directories = const <StorageDirectory>[];
+    var files = const <SupportedDocument>[];
     try {
       hasAccess = await FileAccessPermissionService.hasFileAccess();
       if (hasAccess) {
-        directories = await DirectoryScannerService.listDirectories(_currentPath);
+        if (query.isEmpty) {
+          directories = await DirectoryScannerService.listDirectories(
+            _currentPath,
+          );
+        } else {
+          final results = await DirectoryScannerService.searchStorage(
+            _storageRoot,
+            query,
+          );
+          directories = results.directories;
+          files = results.files;
+        }
       }
     } catch (error) {
       debugPrint('Could not load storage directories: $error');
     }
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
       _hasAccess = hasAccess;
       _directories = directories;
+      _files = files;
       _isLoading = false;
     });
   }
@@ -57,29 +88,89 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
   }
 
   Future<void> _openDirectory(StorageDirectory directory) async {
-    setState(() => _currentPath = directory.path);
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {
+      _currentPath = directory.path;
+      _query = '';
+      _isSearching = false;
+    });
     await _loadDirectories();
   }
 
   Future<void> _openStorageRoot() async {
-    setState(() => _currentPath = _storageRoot);
+    await _openPath(_storageRoot);
+  }
+
+  Future<void> _openPath(String path) async {
+    setState(() => _currentPath = path);
     await _loadDirectories();
+  }
+
+  Future<void> _openFile(SupportedDocument document) async {
+    if (document.category != 'pdf') return;
+    await RecentFilesService.recordOpened(document);
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PdfViewerScreen(filePath: document.path, fileName: document.name),
+      ),
+    );
   }
 
   List<StorageDirectory> get _visibleDirectories => _directories
       .where((directory) => directory.name.toLowerCase().contains(_query.toLowerCase()))
       .toList();
 
-  String get _currentDirectoryName => _currentPath
-      .replaceAll('\\', '/')
-      .split('/')
-      .where((segment) => segment.isNotEmpty)
-      .last;
+  List<SupportedDocument> get _visibleFiles => _files
+      .where((file) => file.name.toLowerCase().contains(_query.toLowerCase()))
+      .toList();
+
+  void _onDirectorySearchChanged(String value) {
+    setState(() => _query = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _loadDirectories(showLoading: false);
+    });
+  }
+
+  void _toggleSearch() {
+    _searchDebounce?.cancel();
+    if (_isSearching) {
+      _searchController.clear();
+      setState(() {
+        _isSearching = false;
+        _query = '';
+      });
+      _loadDirectories(showLoading: false);
+    } else {
+      setState(() => _isSearching = true);
+    }
+  }
+
+  List<(String, String)> get _breadcrumbSegments {
+    final normalizedPath = _currentPath.replaceAll('\\', '/');
+    final normalizedRoot = _storageRoot.replaceAll('\\', '/');
+    final relativePath = normalizedPath.startsWith(normalizedRoot)
+        ? normalizedPath.substring(normalizedRoot.length)
+        : '';
+    final names = relativePath.split('/').where((part) => part.isNotEmpty);
+    var path = _storageRoot;
+    final segments = <(String, String)>[];
+    for (final name in names) {
+      path = '$path/$name';
+      segments.add((name, path));
+    }
+    return segments;
+  }
 
   @override
   Widget build(BuildContext context) {
     final directories = _visibleDirectories;
+    final files = _visibleFiles;
     final atRoot = _currentPath == _storageRoot;
+    final breadcrumbSegments = _breadcrumbSegments;
 
     return SafeArea(
       child: Column(
@@ -94,7 +185,8 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
                     Expanded(
                       child: TextField(
                         autofocus: true,
-                        onChanged: (value) => setState(() => _query = value),
+                        controller: _searchController,
+                        onChanged: _onDirectorySearchChanged,
                         style: const TextStyle(color: Colors.white),
                         decoration: const InputDecoration(
                           hintText: 'Search folders',
@@ -115,10 +207,7 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
                       ),
                     ),
                   IconButton(
-                    onPressed: () => setState(() {
-                      _isSearching = !_isSearching;
-                      if (!_isSearching) _query = '';
-                    }),
+                    onPressed: _toggleSearch,
                     tooltip: 'Search folders',
                     icon: Icon(
                       _isSearching ? Icons.close : Icons.search,
@@ -132,33 +221,55 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(19, 4, 16, 8),
-            child: Row(
-              children: [
-                InkWell(
-                  onTap: atRoot ? null : _openStorageRoot,
-                  child: Text(
-                    'Internal Storage',
-                    style: TextStyle(
-                      color: atRoot ? AppColors.mainGrey : Colors.white,
-                      fontSize: 14,
-                    ),
+            child: SizedBox(
+              height: 24,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        onTap: atRoot ? null : _openStorageRoot,
+                        child: Text(
+                          'Internal Storage',
+                          style: TextStyle(
+                            color: atRoot ? AppColors.mainGrey : Colors.white,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      for (
+                        var index = 0;
+                        index < breadcrumbSegments.length;
+                        index++
+                      ) ...[
+                        const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.mainGrey,
+                          size: 20,
+                        ),
+                        InkWell(
+                          onTap: index == breadcrumbSegments.length - 1
+                              ? null
+                              : () => _openPath(breadcrumbSegments[index].$2),
+                          child: Text(
+                            breadcrumbSegments[index].$1,
+                            style: TextStyle(
+                              color: index == breadcrumbSegments.length - 1
+                                  ? AppColors.mainGrey
+                                  : Colors.white,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  color: AppColors.mainGrey,
-                  size: 20,
-                ),
-                if (!atRoot)
-                  Expanded(
-                    child: Text(
-                      _currentDirectoryName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.mainGrey, fontSize: 14),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
           Expanded(
@@ -188,13 +299,15 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
                         onPressed: _isRequestingAccess ? null : _requestAccess,
                       ),
                     )
-                  else if (directories.isEmpty)
-                    const SliverFillRemaining(
+                  else if (directories.isEmpty && files.isEmpty)
+                    SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
                         child: Text(
-                          'No directories found',
-                          style: TextStyle(color: AppColors.mainGrey),
+                          _query.isEmpty
+                              ? 'No directories found'
+                              : 'No matching folders or files found',
+                          style: const TextStyle(color: AppColors.mainGrey),
                         ),
                       ),
                     )
@@ -202,13 +315,20 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
                     SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
-                          final directory = directories[index];
-                          return _DirectoryRow(
-                            directory: directory,
-                            onTap: () => _openDirectory(directory),
+                          if (index < directories.length) {
+                            final directory = directories[index];
+                            return _DirectoryRow(
+                              directory: directory,
+                              onTap: () => _openDirectory(directory),
+                            );
+                          }
+                          final file = files[index - directories.length];
+                          return _DirectorySearchFileRow(
+                            document: file,
+                            onTap: () => _openFile(file),
                           );
                         },
-                        childCount: directories.length,
+                        childCount: directories.length + files.length,
                       ),
                     ),
                 ],
@@ -273,6 +393,89 @@ class _DirectoryRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DirectorySearchFileRow extends StatelessWidget {
+  const _DirectorySearchFileRow({required this.document, required this.onTap});
+
+  final SupportedDocument document;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 58,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 19),
+          child: Row(
+            children: [
+              Image.asset(
+                'assets/images/icons/${_iconForCategory(document.category)}',
+                width: 28,
+                height: 40,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      document.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${_formatDate(document.modified)} · ${_formatBytes(document.sizeBytes)}',
+                      style: const TextStyle(
+                        color: AppColors.mainGrey,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.mainGrey,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _iconForCategory(String category) => switch (category) {
+  'pdf' => 'pdf.png',
+  'word' => 'word.png',
+  'excel' => 'excel.png',
+  'ppt' => 'ppt.png',
+  'txt' => 'txt.png',
+  _ => 'img.png',
+};
+
+String _formatDate(DateTime date) =>
+    '${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year}';
+
+String _formatBytes(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
 }
 
 class _DirectoryEmptyState extends StatelessWidget {

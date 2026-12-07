@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'document_scanner_service.dart';
+
 class StorageDirectory {
   const StorageDirectory({
     required this.path,
@@ -14,11 +16,53 @@ class StorageDirectory {
   final int itemCount;
 }
 
+class StorageSearchResults {
+  const StorageSearchResults({required this.directories, required this.files});
+
+  final List<StorageDirectory> directories;
+  final List<SupportedDocument> files;
+}
+
 class DirectoryScannerService {
   DirectoryScannerService._();
 
   static Future<List<StorageDirectory>> listDirectories(String path) async {
     final entries = await compute(_scanDirectories, path);
+    return _toStorageDirectories(entries);
+  }
+
+  static Future<StorageSearchResults> searchStorage(
+    String rootPath,
+    String query,
+  ) async {
+    final result = await compute(
+      _searchStorage,
+      <String, String>{'rootPath': rootPath, 'query': query},
+    );
+    final directoryEntries = result['directories']! as List;
+    final fileEntries = result['files']! as List;
+    return StorageSearchResults(
+      directories: _toStorageDirectories(
+        directoryEntries.cast<Map<String, Object>>(),
+      ),
+      files: fileEntries.map((entry) {
+        final file = Map<String, Object>.from(entry as Map);
+        return SupportedDocument(
+          path: file['path']! as String,
+          name: file['name']! as String,
+          category: file['category']! as String,
+          sizeBytes: file['sizeBytes']! as int,
+          modified: DateTime.fromMillisecondsSinceEpoch(
+            file['modifiedMillis']! as int,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  static List<StorageDirectory> _toStorageDirectories(
+    List<Map<String, Object>> entries,
+  ) {
     return entries
         .map(
           (entry) => StorageDirectory(
@@ -60,6 +104,92 @@ Future<List<Map<String, Object>>> _scanDirectories(String path) async {
         ),
   );
   return directories;
+}
+
+Future<Map<String, Object>> _searchStorage(
+  Map<String, String> arguments,
+) async {
+  final rootPath = arguments['rootPath']!;
+  final query = arguments['query']!.toLowerCase();
+  final directoryMatches = <Map<String, Object>>[];
+  final fileMatches = <Map<String, Object>>[];
+  final pendingDirectories = <Directory>[Directory(rootPath)];
+
+  while (pendingDirectories.isNotEmpty) {
+    final parent = pendingDirectories.removeLast();
+    try {
+      await for (final entity in parent.list(followLinks: false)) {
+        if (entity is Directory) {
+          final normalizedPath = entity.path.replaceAll('\\', '/');
+          if (normalizedPath.endsWith('/Android/data') ||
+              normalizedPath.endsWith('/Android/obb')) {
+            continue;
+          }
+
+          pendingDirectories.add(entity);
+          final segments = normalizedPath
+              .split('/')
+              .where((segment) => segment.isNotEmpty)
+              .toList();
+          final name = segments.isEmpty ? entity.path : segments.last;
+          if (name.toLowerCase().contains(query)) {
+            directoryMatches.add({
+              'path': entity.path,
+              'name': name,
+              'itemCount': await _countDirectItems(entity),
+            });
+          }
+        } else if (entity is File) {
+          final name = entity.uri.pathSegments.isEmpty
+              ? entity.path
+              : entity.uri.pathSegments.last;
+          final category = _documentCategoryForName(name);
+          if (category != null && name.toLowerCase().contains(query)) {
+            try {
+              final stat = await entity.stat();
+              fileMatches.add({
+                'path': entity.path,
+                'name': name,
+                'category': category,
+                'sizeBytes': stat.size,
+                'modifiedMillis': stat.modified.millisecondsSinceEpoch,
+              });
+            } on FileSystemException {
+              // Skip files that disappear or become inaccessible mid-scan.
+            }
+          }
+        }
+      }
+    } on FileSystemException {
+      // Keep searching other accessible directories.
+    }
+  }
+
+  directoryMatches.sort(
+    (a, b) => (a['name']! as String).toLowerCase().compareTo(
+      (b['name']! as String).toLowerCase(),
+    ),
+  );
+  fileMatches.sort(
+    (a, b) => (b['modifiedMillis']! as int).compareTo(
+      a['modifiedMillis']! as int,
+    ),
+  );
+  return {'directories': directoryMatches, 'files': fileMatches};
+}
+
+String? _documentCategoryForName(String name) {
+  final dot = name.lastIndexOf('.');
+  if (dot < 0 || dot == name.length - 1) return null;
+  return switch (name.substring(dot + 1).toLowerCase()) {
+    'pdf' => 'pdf',
+    'doc' || 'docx' => 'word',
+    'xls' || 'xlsx' || 'xlsm' || 'xlsb' => 'excel',
+    'ppt' || 'pptx' || 'pptm' || 'pps' || 'ppsx' => 'ppt',
+    'txt' => 'txt',
+    'jpg' || 'jpeg' || 'png' || 'ico' => 'image',
+    _ => null,
+  };
 }
 
 Future<int> _countDirectItems(Directory directory) async {
