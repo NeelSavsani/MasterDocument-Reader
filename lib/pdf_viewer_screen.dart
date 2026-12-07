@@ -198,7 +198,11 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 ),
               ),
               Expanded(
-                child: _PdfActionButton(icon: Icons.share, label: 'Share'),
+                child: _PdfActionButton(
+                  icon: Icons.share,
+                  label: 'Share',
+                  onTap: _sharePdf,
+                ),
               ),
             ],
           ),
