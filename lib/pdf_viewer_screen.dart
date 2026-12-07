@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
@@ -24,6 +26,26 @@ class PdfViewerScreen extends StatefulWidget {
   State<PdfViewerScreen> createState() => _PdfViewerScreenState();
 }
 
+enum _PdfReadingLayout {
+  pageByPageHorizontal,
+  pageByPageVertical,
+  continuousHorizontal,
+  continuousVertical;
+
+  bool get isHorizontal =>
+      this == pageByPageHorizontal || this == continuousHorizontal;
+
+  bool get isPageByPage =>
+      this == pageByPageHorizontal || this == pageByPageVertical;
+
+  String get label => switch (this) {
+    pageByPageHorizontal => 'Page By Page - Horizontal',
+    pageByPageVertical => 'Page By Page - Vertical',
+    continuousHorizontal => 'Continuous - Horizontal',
+    continuousVertical => 'Continuous - Vertical (default)',
+  };
+}
+
 class _PdfViewerScreenState extends State<PdfViewerScreen> {
   final PdfViewerController _controller = PdfViewerController();
   final TextEditingController _searchController = TextEditingController();
@@ -33,6 +55,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   bool _viewerChromeVisible = true;
   bool _isGoToPageDialogOpen = false;
   bool _isBookmarked = false;
+  _PdfReadingLayout _readingLayout = _PdfReadingLayout.continuousVertical;
+  bool _readingLayoutWasManuallySelected = false;
+  Offset _pageSwipeDistance = Offset.zero;
+  int _pageSwipeStart = 1;
+  bool _pageSwipeWasZooming = false;
+  static const _readingLayoutPreferenceKey = 'pdf_reading_layout_v1';
   Timer? _fitWidthTimer;
   static const _sharingChannel = MethodChannel(
     'master_document_reader/sharing',
@@ -42,6 +70,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   void initState() {
     super.initState();
     _loadBookmarkStatus();
+    _loadSavedReadingLayout();
     _textSearcher = PdfTextSearcher(
       _controller,
       onNavigateToMatch: (controller, match) async {
@@ -62,6 +91,104 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       },
     );
     _textSearcher.addListener(_onPdfSearchChanged);
+  }
+
+  Future<void> _loadSavedReadingLayout() async {
+    final index = await SharedPreferencesAsync().getInt(
+      _readingLayoutPreferenceKey,
+    );
+    if (!mounted ||
+        _readingLayoutWasManuallySelected ||
+        index == null ||
+        index < 0 ||
+        index >= _PdfReadingLayout.values.length) {
+      return;
+    }
+    setState(() => _readingLayout = _PdfReadingLayout.values[index]);
+    if (_controller.isReady) await _applyLayoutToViewer();
+  }
+
+  Future<void> _selectReadingLayout(_PdfReadingLayout layout) async {
+    _readingLayoutWasManuallySelected = true;
+    setState(() => _readingLayout = layout);
+    await SharedPreferencesAsync().setInt(
+      _readingLayoutPreferenceKey,
+      layout.index,
+    );
+    if (mounted && _controller.isReady) await _applyLayoutToViewer();
+  }
+
+  Future<void> _applyLayoutToViewer() async {
+    if (!mounted || !_controller.isReady) return;
+    final pageNumber = _controller.pageNumber ?? 1;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_controller.isReady) return;
+    _controller.invalidate();
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_controller.isReady) return;
+    await _controller.goToPage(
+      pageNumber: pageNumber.clamp(1, _controller.pageCount).toInt(),
+      anchor: PdfPageAnchor.center,
+      duration: Duration.zero,
+    );
+    if (_readingLayout.isPageByPage) {
+      await _fitPageToView(pageNumber.clamp(1, _controller.pageCount).toInt());
+    }
+  }
+
+  Future<void> _fitPageToView(int pageNumber) async {
+    if (!_controller.isReady) return;
+    final matrix = _controller.calcMatrixForFit(pageNumber: pageNumber);
+    if (matrix != null) {
+      await _controller.goTo(matrix, duration: Duration.zero);
+    }
+  }
+
+  void _handleViewerReady(
+    PdfDocument document,
+    PdfViewerController controller,
+  ) {
+    if (_readingLayout.isPageByPage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fitPageToView(controller.pageNumber ?? 1);
+      });
+    }
+  }
+
+  void _handlePdfInteractionStart(ScaleStartDetails details) {
+    _pageSwipeDistance = Offset.zero;
+    _pageSwipeStart = _controller.pageNumber ?? 1;
+    _pageSwipeWasZooming = false;
+  }
+
+  void _handlePdfInteractionEnd(ScaleEndDetails details) {
+    if (!_readingLayout.isPageByPage || _pageSwipeWasZooming) return;
+    final horizontal = _readingLayout.isHorizontal;
+    final distance = horizontal ? _pageSwipeDistance.dx : _pageSwipeDistance.dy;
+    final velocity = horizontal
+        ? details.velocity.pixelsPerSecond.dx
+        : details.velocity.pixelsPerSecond.dy;
+    final movement = distance.abs() >= 40
+        ? distance
+        : velocity.abs() >= 450
+        ? velocity
+        : 0.0;
+    if (movement == 0) return;
+
+    final targetPage = (_pageSwipeStart + (movement < 0 ? 1 : -1)).clamp(
+      1,
+      _controller.pageCount,
+    );
+    if (targetPage == _pageSwipeStart) return;
+
+    _controller.stopInteractiveViewerAnimation();
+    _controller
+        .goToPage(
+          pageNumber: targetPage,
+          anchor: PdfPageAnchor.center,
+          duration: const Duration(milliseconds: 220),
+        )
+        .then((_) => _fitPageToView(targetPage));
   }
 
   Future<void> _loadBookmarkStatus() async {
@@ -166,6 +293,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   void _handlePdfInteraction(ScaleUpdateDetails details) {
+    if (_readingLayout.isPageByPage) {
+      _pageSwipeDistance += details.focalPointDelta;
+      if ((details.scale - 1).abs() > 0.02) _pageSwipeWasZooming = true;
+    }
     if (details.focalPointDelta.dy.abs() < 1) return;
     final shouldShowChrome = details.focalPointDelta.dy > 0;
     if (_viewerChromeVisible != shouldShowChrome) {
@@ -420,14 +551,29 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
-  void _showViewOptions() {
-    showModalBottomSheet<void>(
+  Future<void> _showViewOptions() async {
+    var selectedLayout = _readingLayout;
+    _PdfReadingLayout? confirmedLayout;
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
       isScrollControlled: true,
-      builder: (_) => const _PdfViewOptionsSheet(),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => _PdfViewOptionsSheet(
+          selectedLayout: selectedLayout,
+          onSelectLayout: (layout) =>
+              setSheetState(() => selectedLayout = layout),
+          onConfirm: () {
+            confirmedLayout = selectedLayout;
+            Navigator.of(sheetContext).pop();
+          },
+        ),
+      ),
     );
+    if (confirmedLayout != null && mounted) {
+      await _selectReadingLayout(confirmedLayout!);
+    }
   }
 
   @override
@@ -494,6 +640,15 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     params: PdfViewerParams(
                       backgroundColor: AppColors.mainBackground,
                       scrollPhysics: const BouncingScrollPhysics(),
+                      panAxis: _readingLayout.isHorizontal
+                          ? PanAxis.horizontal
+                          : PanAxis.vertical,
+                      layoutPages: _readingLayout.isHorizontal
+                          ? _layoutPdfPagesHorizontally
+                          : null,
+                      onViewerReady: _handleViewerReady,
+                      onInteractionStart: _handlePdfInteractionStart,
+                      onInteractionEnd: _handlePdfInteractionEnd,
                       onGeneralTap: _handlePdfTap,
                       onInteractionUpdate: _handlePdfInteraction,
                       onViewSizeChanged: _fitPageWidthAfterRotation,
@@ -503,8 +658,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                       viewerOverlayBuilder: (context, size, handleLinkTap) => [
                         PdfViewerScrollThumb(
                           controller: _controller,
-                          orientation: ScrollbarOrientation.right,
-                          thumbSize: const Size(18, 30),
+                          orientation: _readingLayout.isHorizontal
+                              ? ScrollbarOrientation.bottom
+                              : ScrollbarOrientation.right,
+                          thumbSize: _readingLayout.isHorizontal
+                              ? const Size(30, 18)
+                              : const Size(18, 30),
                           thumbBuilder:
                               (context, thumbSize, pageNumber, controller) {
                                 return Container(
@@ -518,16 +677,29 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                                       width: 1,
                                     ),
                                   ),
-                                  child: const Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      _ScrollThumbLine(),
-                                      SizedBox(height: 2),
-                                      _ScrollThumbLine(),
-                                      SizedBox(height: 2),
-                                      _ScrollThumbLine(),
-                                    ],
-                                  ),
+                                  child: _readingLayout.isHorizontal
+                                      ? const Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            _ScrollThumbLine(),
+                                            SizedBox(width: 2),
+                                            _ScrollThumbLine(),
+                                            SizedBox(width: 2),
+                                            _ScrollThumbLine(),
+                                          ],
+                                        )
+                                      : const Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            _ScrollThumbLine(),
+                                            SizedBox(height: 2),
+                                            _ScrollThumbLine(),
+                                            SizedBox(height: 2),
+                                            _ScrollThumbLine(),
+                                          ],
+                                        ),
                                 );
                               },
                         ),
@@ -590,6 +762,23 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       ),
     );
   }
+}
+
+PdfPageLayout _layoutPdfPagesHorizontally(
+  List<PdfPage> pages,
+  PdfViewerParams params,
+) {
+  final height =
+      pages.fold<double>(0, (current, page) => math.max(current, page.height)) +
+      params.margin * 2;
+  final pageLayouts = <Rect>[];
+  var x = params.margin;
+  for (final page in pages) {
+    final y = (height - page.height) / 2;
+    pageLayouts.add(Rect.fromLTWH(x, y, page.width, page.height));
+    x += page.width + params.margin;
+  }
+  return PdfPageLayout(pageLayouts: pageLayouts, documentSize: Size(x, height));
 }
 
 class _GoToPageDialogOverlay extends StatefulWidget {
@@ -876,14 +1065,15 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
 }
 
 class _PdfViewOptionsSheet extends StatelessWidget {
-  const _PdfViewOptionsSheet();
+  const _PdfViewOptionsSheet({
+    required this.selectedLayout,
+    required this.onSelectLayout,
+    required this.onConfirm,
+  });
 
-  static const _options = [
-    'Page By Page - Horizontal',
-    'Page By Page - Vertical',
-    'Continuous - Horizontal',
-    'Continuous - Vertical',
-  ];
+  final _PdfReadingLayout selectedLayout;
+  final ValueChanged<_PdfReadingLayout> onSelectLayout;
+  final VoidCallback onConfirm;
 
   @override
   Widget build(BuildContext context) {
@@ -934,16 +1124,24 @@ class _PdfViewOptionsSheet extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  onPressed: () {},
+                  onPressed: onConfirm,
                   tooltip: 'Confirm',
                   icon: const Icon(Icons.check, color: Colors.white, size: 24),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            for (var index = 0; index < _options.length; index++) ...[
+            for (
+              var index = 0;
+              index < _PdfReadingLayout.values.length;
+              index++
+            ) ...[
               if (index > 0) const SizedBox(height: 10),
-              _PdfViewOptionRow(label: _options[index], selected: index == 3),
+              _PdfViewOptionRow(
+                layout: _PdfReadingLayout.values[index],
+                selected: selectedLayout == _PdfReadingLayout.values[index],
+                onTap: () => onSelectLayout(_PdfReadingLayout.values[index]),
+              ),
             ],
           ],
         ),
@@ -953,15 +1151,20 @@ class _PdfViewOptionsSheet extends StatelessWidget {
 }
 
 class _PdfViewOptionRow extends StatelessWidget {
-  const _PdfViewOptionRow({required this.label, required this.selected});
+  const _PdfViewOptionRow({
+    required this.layout,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final String label;
+  final _PdfReadingLayout layout;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         height: 60,
@@ -974,7 +1177,7 @@ class _PdfViewOptionRow extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                label,
+                layout.label,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
