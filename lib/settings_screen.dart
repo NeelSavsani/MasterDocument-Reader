@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_theme.dart';
+import 'more_apps_screen.dart';
 import 'onboard/language_screen.dart';
 import 'theme/app_colors.dart';
 
@@ -75,9 +76,14 @@ class SettingsScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(14, 20, 14, 12),
             child: _SettingsSectionLabel('Others'),
           ),
-          const _SettingsItem(
+          _SettingsItem(
             icon: Icons.explore_outlined,
             title: 'More Apps',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const MoreAppsScreen(),
+              ),
+            ),
           ),
           const _SettingsItem(
             icon: Icons.policy_outlined,
