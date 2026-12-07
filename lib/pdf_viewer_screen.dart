@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -27,6 +28,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   final FocusNode _searchFocusNode = FocusNode();
   late final PdfTextSearcher _textSearcher;
   bool _isPdfSearchOpen = false;
+  bool _viewerChromeVisible = true;
+  Timer? _fitWidthTimer;
   static const _sharingChannel = MethodChannel(
     'master_document_reader/sharing',
   );
@@ -34,7 +37,25 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   @override
   void initState() {
     super.initState();
-    _textSearcher = PdfTextSearcher(_controller);
+    _textSearcher = PdfTextSearcher(
+      _controller,
+      onNavigateToMatch: (controller, match) async {
+        // Center the page first, then reveal the matched text. This avoids
+        // landing in the gap between pages when the match is on a later page.
+        await controller.goToPage(
+          pageNumber: match.pageNumber,
+          anchor: PdfPageAnchor.center,
+          duration: Duration.zero,
+        );
+        await controller.ensureVisible(
+          controller.calcRectForRectInsidePage(
+            pageNumber: match.pageNumber,
+            rect: match.bounds,
+          ),
+          margin: 40,
+        );
+      },
+    );
     _textSearcher.addListener(_onPdfSearchChanged);
   }
 
@@ -44,12 +65,68 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     _textSearcher.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _fitWidthTimer?.cancel();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     super.dispose();
   }
 
   void _onPdfSearchChanged() {
     if (mounted) setState(() {});
+  }
+
+  bool _handlePdfTap(
+    BuildContext context,
+    PdfViewerController controller,
+    PdfViewerGeneralTapHandlerDetails details,
+  ) {
+    if (details.type == PdfViewerGeneralTapType.doubleTap) {
+      _toggleZoomAt(details);
+      return true;
+    }
+    if (details.type == PdfViewerGeneralTapType.tap) {
+      setState(() => _viewerChromeVisible = !_viewerChromeVisible);
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _toggleZoomAt(PdfViewerGeneralTapHandlerDetails details) async {
+    if (!_controller.isReady) return;
+    final baseZoom = _controller.minScale;
+    final isZoomed = _controller.currentZoom > baseZoom * 1.05;
+    final targetZoom = isZoomed
+        ? baseZoom
+        : (baseZoom * 2.5).clamp(baseZoom, _controller.maxScale).toDouble();
+    await _controller.setZoom(details.documentPosition, targetZoom);
+  }
+
+  void _handlePdfInteraction(ScaleUpdateDetails details) {
+    if (details.focalPointDelta.dy.abs() < 1) return;
+    final shouldShowChrome = details.focalPointDelta.dy > 0;
+    if (_viewerChromeVisible != shouldShowChrome) {
+      setState(() => _viewerChromeVisible = shouldShowChrome);
+    }
+  }
+
+  void _fitPageWidthAfterRotation(
+    Size viewSize,
+    Size? oldViewSize,
+    PdfViewerController controller,
+  ) {
+    if (oldViewSize == null ||
+        (viewSize.width > viewSize.height) ==
+            (oldViewSize.width > oldViewSize.height)) {
+      return;
+    }
+    _fitWidthTimer?.cancel();
+    _fitWidthTimer = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted || !controller.isReady) return;
+      final pageNumber = controller.pageNumber ?? 1;
+      final matrix = controller.calcMatrixFitWidthForPage(
+        pageNumber: pageNumber,
+      );
+      if (matrix != null) controller.goTo(matrix);
+    });
   }
 
   Future<void> _toggleScreenOrientation() async {
@@ -253,7 +330,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (_isPdfSearchOpen)
+            if (!_viewerChromeVisible)
+              const SizedBox.shrink()
+            else if (_isPdfSearchOpen)
               _buildPdfSearchBar()
             else
               Padding(
@@ -300,6 +379,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 params: PdfViewerParams(
                   backgroundColor: AppColors.mainBackground,
                   scrollPhysics: const BouncingScrollPhysics(),
+                  onGeneralTap: _handlePdfTap,
+                  onInteractionUpdate: _handlePdfInteraction,
+                  onViewSizeChanged: _fitPageWidthAfterRotation,
                   pagePaintCallbacks: [
                     _textSearcher.pageTextMatchPaintCallback,
                   ],
@@ -343,33 +425,40 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: Container(
-          height: 60,
-          color: AppColors.cardBackground,
-          child: Row(
-            children: [
-              Expanded(
-                child: _PdfActionButton(
-                  icon: Icons.grid_view_rounded,
-                  label: 'View Options',
-                  onTap: _showViewOptions,
-                ),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          height: _viewerChromeVisible ? 60 : 0,
+          child: IgnorePointer(
+            ignoring: !_viewerChromeVisible,
+            child: Container(
+              color: AppColors.cardBackground,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _PdfActionButton(
+                      icon: Icons.grid_view_rounded,
+                      label: 'View Options',
+                      onTap: _showViewOptions,
+                    ),
+                  ),
+                  Expanded(
+                    child: _PdfActionButton(
+                      icon: Icons.crop_rotate,
+                      label: 'Rotate',
+                      onTap: _toggleScreenOrientation,
+                    ),
+                  ),
+                  Expanded(
+                    child: _PdfActionButton(
+                      icon: Icons.share,
+                      label: 'Share',
+                      onTap: _sharePdf,
+                    ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: _PdfActionButton(
-                  icon: Icons.crop_rotate,
-                  label: 'Rotate',
-                  onTap: _toggleScreenOrientation,
-                ),
-              ),
-              Expanded(
-                child: _PdfActionButton(
-                  icon: Icons.share,
-                  label: 'Share',
-                  onTap: _sharePdf,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
