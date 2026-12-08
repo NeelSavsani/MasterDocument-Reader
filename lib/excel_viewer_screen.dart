@@ -34,7 +34,9 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
     _controller = OfficeDocumentController(
       viewOptions: const OfficeViewOptions(
         scrollbarsEnabled: true,
-        pagesScrollMode: OfficeScrollMode.continuousVertical,
+        sheetsScrollMode: OfficeScrollMode.singlePart,
+        sheetHeaders: true,
+        directionalPanLock: false,
       ),
     );
     unawaited(_controller.load(DocumentSource.file(widget.document.path)));
@@ -226,6 +228,7 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
                 ],
               ),
             ),
+          _buildSheetTabs(),
           Expanded(
             child: OfficeDocumentView(
               controller: _controller,
@@ -267,6 +270,65 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
         ),
       ),
     ),
+  );
+
+  Widget _buildSheetTabs() => ValueListenableBuilder<List<PartInfo>>(
+    valueListenable: _controller.partsListenable,
+    builder: (context, parts, _) {
+      final sheets = parts
+          .where((part) => part.kind == PartKind.sheet)
+          .toList();
+      if (sheets.isEmpty) return const SizedBox.shrink();
+      return SizedBox(
+        height: 48,
+        child: ValueListenableBuilder<int>(
+          valueListenable: _controller.currentPartListenable,
+          builder: (context, currentPart, _) => ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            scrollDirection: Axis.horizontal,
+            itemCount: sheets.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 4),
+            itemBuilder: (context, index) {
+              final sheet = sheets[index];
+              final selected = sheet.index == currentPart;
+              return InkWell(
+                onTap: () => _controller.goToPart(sheet.index),
+                borderRadius: BorderRadius.circular(6),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  constraints: const BoxConstraints(minWidth: 88),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? AppColors.dayCardBackground
+                        : AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: selected
+                          ? AppColors.selectedBlue
+                          : Colors.transparent,
+                    ),
+                  ),
+                  child: Text(
+                    sheet.name?.isNotEmpty == true
+                        ? sheet.name!
+                        : 'Sheet ${index + 1}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? AppColors.selectedBlue : Colors.white,
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    },
   );
 }
 
