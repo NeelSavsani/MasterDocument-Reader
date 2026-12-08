@@ -315,7 +315,7 @@ class MainActivity : FlutterActivity() {
             "doc", "docx", "rtf", "odt" -> "word"
             "xls", "xlsx", "xlsm", "xlsb" -> "excel"
             "ppt", "pptx", "pptm", "pps", "ppsx" -> "ppt"
-            "txt" -> "txt"
+            "txt", "md", "log" -> "txt"
             else -> null
         }
     }

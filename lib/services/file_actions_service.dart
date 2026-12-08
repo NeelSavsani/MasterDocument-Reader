@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../pdf_viewer_screen.dart';
+import '../txt_viewer_screen.dart';
 import '../word_viewer_screen.dart';
 import 'document_scanner_service.dart';
 import 'recent_files_service.dart';
@@ -11,16 +12,17 @@ class FileActionsService {
 
   static const _channel = MethodChannel('master_document_reader/sharing');
 
-  static Future<void> open(BuildContext context, SupportedDocument document) async {
+  static Future<void> open(
+    BuildContext context,
+    SupportedDocument document,
+  ) async {
     if (document.category == 'pdf') {
       await RecentFilesService.recordOpened(document);
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) => PdfViewerScreen(
-            filePath: document.path,
-            fileName: document.name,
-          ),
+          builder: (_) =>
+              PdfViewerScreen(filePath: document.path, fileName: document.name),
         ),
       );
       return;
@@ -37,6 +39,17 @@ class FileActionsService {
       return;
     }
 
+    if (document.category == 'txt') {
+      await RecentFilesService.recordOpened(document);
+      if (!context.mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => TxtViewerScreen(document: document),
+        ),
+      );
+      return;
+    }
+
     await _invokeFileAction(
       context,
       method: 'openFile',
@@ -45,15 +58,13 @@ class FileActionsService {
     );
   }
 
-  static Future<void> share(
-    BuildContext context,
-    SupportedDocument document,
-  ) => _invokeFileAction(
-    context,
-    method: 'shareFile',
-    document: document,
-    failureMessage: 'Unable to share this file.',
-  );
+  static Future<void> share(BuildContext context, SupportedDocument document) =>
+      _invokeFileAction(
+        context,
+        method: 'shareFile',
+        document: document,
+        failureMessage: 'Unable to share this file.',
+      );
 
   static Future<void> showDetails(
     BuildContext context,
@@ -78,14 +89,13 @@ class FileActionsService {
       });
     } on PlatformException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message ?? failureMessage)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message ?? failureMessage)));
     } on MissingPluginException {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failureMessage)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failureMessage)));
     }
   }
 }

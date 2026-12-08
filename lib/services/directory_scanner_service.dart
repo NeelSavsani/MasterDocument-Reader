@@ -217,9 +217,9 @@ String? _documentCategoryForName(String name) {
   return switch (name.substring(dot + 1).toLowerCase()) {
     'pdf' => 'pdf',
     'doc' || 'docx' || 'rtf' || 'odt' => 'word',
-    'xls' || 'xlsx' || 'xlsm' || 'xlsb' => 'excel',
-    'ppt' || 'pptx' || 'pptm' || 'pps' || 'ppsx' => 'ppt',
-    'txt' => 'txt',
+    'xls' || 'xlsx' || 'csv' || 'ods' => 'excel',
+    'ppt' || 'pptx' || 'pps' || 'ppsx' || 'odp' => 'ppt',
+    'txt' || 'md' || 'log' => 'txt',
     _ => null,
   };
 }
