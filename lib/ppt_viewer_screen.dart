@@ -1,0 +1,624 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:office_viewer/office_viewer.dart';
+
+import 'pdf_viewer_screen.dart' show showDocumentDetailsSheet;
+import 'services/bookmark_service.dart';
+import 'services/document_scanner_service.dart';
+import 'theme/app_colors.dart';
+
+class PptViewerScreen extends StatefulWidget {
+  const PptViewerScreen({super.key, required this.document});
+
+  final SupportedDocument document;
+
+  @override
+  State<PptViewerScreen> createState() => _PptViewerScreenState();
+}
+
+class _PptViewerScreenState extends State<PptViewerScreen> {
+  static const _sharingChannel = MethodChannel(
+    'master_document_reader/sharing',
+  );
+
+  late final OfficeDocumentController _controller;
+  bool _searchOpen = false;
+  bool _bookmarked = false;
+  bool _presenting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = OfficeDocumentController(
+      viewOptions: const OfficeViewOptions(
+        slidesScrollMode: OfficeScrollMode.pagedHorizontal,
+        initialZoom: ZoomLevel.fitPage,
+        directionalPanLock: false,
+      ),
+    );
+    unawaited(_controller.load(DocumentSource.file(widget.document.path)));
+    unawaited(_loadBookmarkStatus());
+  }
+
+  Future<void> _loadBookmarkStatus() async {
+    final bookmarks = await BookmarkService.getBookmarks();
+    if (!mounted) return;
+    setState(
+      () => _bookmarked = bookmarks.any(
+        (item) => item.path == widget.document.path,
+      ),
+    );
+  }
+
+  Future<void> _toggleBookmark() async {
+    final next = !_bookmarked;
+    await BookmarkService.setBookmarked(widget.document, bookmarked: next);
+    if (!mounted) return;
+    setState(() => _bookmarked = next);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            next ? 'Added to Bookmark' : 'Removed from bookmark',
+            textAlign: TextAlign.center,
+          ),
+          width: 210,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(milliseconds: 1800),
+          backgroundColor: AppColors.cardBackground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _shareFile() async {
+    try {
+      await _sharingChannel.invokeMethod<void>('shareFile', {
+        'path': widget.document.path,
+        'fileName': widget.document.name,
+      });
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'Unable to share this file.')),
+      );
+    } on MissingPluginException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sharing is not available on this device.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _printFile() async {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Printing PowerPoint files is not available yet.'),
+      ),
+    );
+  }
+
+  Future<void> _showMoreMenu() async {
+    var openPageDialog = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (sheetContext) => _PptMoreSheet(
+        document: widget.document,
+        isBookmarked: _bookmarked,
+        onInfo: () {
+          Navigator.pop(sheetContext);
+          Future<void>.delayed(Duration.zero, () {
+            if (!mounted) return;
+            showDocumentDetailsSheet(
+              context,
+              fileName: widget.document.name,
+              filePath: widget.document.path,
+              category: 'ppt',
+            );
+          });
+        },
+        onPresent: () {
+          Navigator.pop(sheetContext);
+          _enterPresentation();
+        },
+        onShare: () {
+          Navigator.pop(sheetContext);
+          _shareFile();
+        },
+        onGoToPage: () {
+          openPageDialog = true;
+          Navigator.pop(sheetContext);
+        },
+        onBookmark: () {
+          Navigator.pop(sheetContext);
+          _toggleBookmark();
+        },
+        onPrint: () {
+          Navigator.pop(sheetContext);
+          _printFile();
+        },
+      ),
+    );
+    if (openPageDialog && mounted) _showGoToSlideDialog();
+  }
+
+  void _showGoToSlideDialog() {
+    final slideCount = _controller.partsListenable.value.length;
+    if (slideCount == 0) return;
+    showDialog<void>(
+      context: context,
+      builder: (context) => _GoToSlideDialog(
+        slideCount: slideCount,
+        onConfirm: (slide) {
+          Navigator.pop(context);
+          _controller.goToPart(slide - 1);
+        },
+      ),
+    );
+  }
+
+  Future<void> _enterPresentation() async {
+    setState(() => _presenting = true);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    await SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  Future<void> _exitPresentation() async {
+    if (mounted) setState(() => _presenting = false);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    if (_presenting) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_presenting,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _presenting) unawaited(_exitPresentation());
+    },
+    child: Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      body: _buildReader(),
+    ),
+  );
+
+  Widget _buildReader() => SafeArea(
+    top: !_presenting,
+    bottom: !_presenting,
+    child: Column(
+      children: [
+        SizedBox(
+          height: _presenting ? 0 : 48,
+          child: _presenting
+              ? null
+              : Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                      color: Colors.white,
+                    ),
+                    Expanded(
+                      child: _searchOpen
+                          ? OfficeSearchBar(controller: _controller)
+                          : Text(
+                              widget.document.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        setState(() => _searchOpen = !_searchOpen);
+                        if (!_searchOpen) _controller.search.clear();
+                      },
+                      tooltip: 'Search in presentation',
+                      icon: Icon(
+                        _searchOpen ? Icons.close : Icons.search,
+                        color: Colors.white,
+                      ),
+                    ),
+                    if (!_searchOpen)
+                      IconButton(
+                        onPressed: _showMoreMenu,
+                        tooltip: 'More options',
+                        icon: const Icon(Icons.more_vert, color: Colors.white),
+                      ),
+                  ],
+                ),
+        ),
+        Expanded(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: OfficeDocumentView(
+                  controller: _controller,
+                  partDecoration: OfficePartDecoration.none,
+                  onFindRequested: () => setState(() => _searchOpen = true),
+                ),
+              ),
+              if (!_presenting)
+                Positioned(
+                  top: 14,
+                  right: 16,
+                  child: _SlideCounter(controller: _controller),
+                ),
+              if (_presenting) ...[
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton.filledTonal(
+                    onPressed: _exitPresentation,
+                    tooltip: 'Exit presentation',
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+                Positioned(
+                  bottom: 12,
+                  right: 16,
+                  child: _SlideCounter(controller: _controller),
+                ),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(
+          height: _presenting ? 0 : 94,
+          child: _SlideThumbnailStrip(controller: _controller),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SlideCounter extends StatelessWidget {
+  const _SlideCounter({required this.controller});
+
+  final OfficeDocumentController controller;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: controller.currentPartListenable,
+    builder: (context, index, _) => ValueListenableBuilder<List<PartInfo>>(
+      valueListenable: controller.partsListenable,
+      builder: (context, parts, _) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.mainGrey,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          '${parts.isEmpty ? 0 : index + 1}/${parts.length}',
+          style: const TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _SlideThumbnailStrip extends StatelessWidget {
+  const _SlideThumbnailStrip({required this.controller});
+
+  final OfficeDocumentController controller;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<PartInfo>>(
+    valueListenable: controller.partsListenable,
+    builder: (context, parts, _) => ValueListenableBuilder<int>(
+      valueListenable: controller.currentPartListenable,
+      builder: (context, selected, _) => ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        scrollDirection: Axis.horizontal,
+        itemCount: parts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 7),
+        itemBuilder: (context, index) => GestureDetector(
+          onTap: () => controller.goToPart(index),
+          child: Container(
+            width: 116,
+            height: 76,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                color: index == selected
+                    ? AppColors.selectedBlue
+                    : AppColors.mainGrey,
+                width: index == selected ? 2 : 1,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  OfficeThumbnail(
+                    controller: controller,
+                    part: index,
+                    width: 110,
+                    height: 70,
+                    decoration: const BoxDecoration(color: Colors.white),
+                    placeholder: (_) =>
+                        const ColoredBox(color: AppColors.cardBackground),
+                  ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.mainBackground.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '${index + 1}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _PptMoreSheet extends StatelessWidget {
+  const _PptMoreSheet({
+    required this.document,
+    required this.isBookmarked,
+    required this.onInfo,
+    required this.onPresent,
+    required this.onShare,
+    required this.onGoToPage,
+    required this.onBookmark,
+    required this.onPrint,
+  });
+
+  final SupportedDocument document;
+  final bool isBookmarked;
+  final VoidCallback onInfo;
+  final VoidCallback onPresent;
+  final VoidCallback onShare;
+  final VoidCallback onGoToPage;
+  final VoidCallback onBookmark;
+  final VoidCallback onPrint;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(20, 10, 14, 18),
+      decoration: const BoxDecoration(
+        color: AppColors.mainBackground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 20,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.mainGrey,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            onTap: onInfo,
+            leading: Image.asset(
+              'assets/images/icons/ppt.png',
+              width: 28,
+              height: 40,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.slideshow_outlined,
+                size: 30,
+                color: AppColors.selectedBlue,
+              ),
+            ),
+            title: Text(
+              document.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 14),
+            ),
+            subtitle: Text(
+              document.path,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.mainGrey, fontSize: 11),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppColors.mainGrey,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.cardBackground,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _PptMenuAction(
+                  icon: Icons.present_to_all,
+                  label: 'Present in fullscreen',
+                  onTap: onPresent,
+                ),
+                _PptMenuAction(
+                  icon: Icons.share,
+                  label: 'Share',
+                  onTap: onShare,
+                ),
+                _PptMenuAction(
+                  icon: Icons.pageview_outlined,
+                  label: 'Go to Page',
+                  onTap: onGoToPage,
+                ),
+                _PptMenuAction(
+                  icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                  label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                  onTap: onBookmark,
+                ),
+                _PptMenuAction(
+                  icon: Icons.print_outlined,
+                  label: 'Print',
+                  onTap: onPrint,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _PptMenuAction extends StatelessWidget {
+  const _PptMenuAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: SizedBox(
+      height: 43,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Icon(icon, color: Colors.white, size: 22),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _GoToSlideDialog extends StatefulWidget {
+  const _GoToSlideDialog({required this.slideCount, required this.onConfirm});
+
+  final int slideCount;
+  final ValueChanged<int> onConfirm;
+
+  @override
+  State<_GoToSlideDialog> createState() => _GoToSlideDialogState();
+}
+
+class _GoToSlideDialogState extends State<_GoToSlideDialog> {
+  final _textController = TextEditingController();
+
+  int? get _slide => int.tryParse(_textController.text.trim());
+  bool get _isValid => (_slide ?? 0) >= 1 && (_slide ?? 0) <= widget.slideCount;
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: AppColors.mainBackground,
+    title: const Text(
+      'Enter Slide Number to Jump',
+      style: TextStyle(color: Colors.white, fontSize: 16),
+    ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Enter the slide number (1 to ${widget.slideCount}):',
+          style: const TextStyle(color: Colors.white),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _textController,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) => setState(() {}),
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.mainGrey),
+            ),
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _isValid ? () => widget.onConfirm(_slide!) : null,
+        child: const Text('Ok'),
+      ),
+    ],
+  );
+}

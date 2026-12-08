@@ -232,6 +232,7 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
           Expanded(
             child: OfficeDocumentView(
               controller: _controller,
+              partDecoration: OfficePartDecoration.none,
               onFindRequested: _openSearch,
               onTap: _toggleChrome,
             ),

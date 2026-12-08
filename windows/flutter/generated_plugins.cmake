@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   office_viewer
   permission_handler_windows
+  sentry_flutter
   url_launcher_windows
 )
 

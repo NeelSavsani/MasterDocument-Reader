@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'onboard/splash_screen.dart';
 import 'pdf_viewer_screen.dart';
@@ -20,12 +21,32 @@ final _appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const sentryDsn = String.fromEnvironment('SENTRY_DSN');
+  const sentryTracesSampleRate = String.fromEnvironment(
+    'SENTRY_TRACES_SAMPLE_RATE',
+    defaultValue: '0.1',
+  );
+
+  if (sentryDsn.isEmpty) {
+    await _startApplication();
+    return;
+  }
+
+  await SentryFlutter.init((options) {
+    options.dsn = sentryDsn;
+    options.sendDefaultPii = false;
+    options.tracesSampleRate = (double.tryParse(sentryTracesSampleRate) ?? 0.1)
+        .clamp(0.0, 1.0)
+        .toDouble();
+  }, appRunner: () => _startApplication());
+}
+
+Future<void> _startApplication() async {
   DocumentScannerService.startWatchingForStorageChanges();
   Map<String, String>? initialPdf;
   try {
-    initialPdf = await _incomingPdfMethodChannel.invokeMapMethod<String, String>(
-      'getInitialPdf',
-    );
+    initialPdf = await _incomingPdfMethodChannel
+        .invokeMapMethod<String, String>('getInitialPdf');
   } on PlatformException catch (error) {
     debugPrint('Could not read the incoming PDF: ${error.message}');
   } on MissingPluginException {
@@ -40,7 +61,8 @@ class MasterDocumentReaderApp extends StatefulWidget {
   final Map<String, String>? initialPdf;
 
   @override
-  State<MasterDocumentReaderApp> createState() => _MasterDocumentReaderAppState();
+  State<MasterDocumentReaderApp> createState() =>
+      _MasterDocumentReaderAppState();
 }
 
 class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
@@ -51,9 +73,12 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
     super.initState();
     _incomingPdfSubscription = _incomingPdfEventChannel
         .receiveBroadcastStream()
-        .listen(_openIncomingPdf, onError: (Object error) {
-          debugPrint('Could not receive an incoming PDF: $error');
-        });
+        .listen(
+          _openIncomingPdf,
+          onError: (Object error) {
+            debugPrint('Could not receive an incoming PDF: $error');
+          },
+        );
     if (widget.initialPdf != null) {
       _recordIncomingPdf(widget.initialPdf!);
     }
@@ -127,6 +152,7 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
     final initialPdf = widget.initialPdf;
     return MaterialApp(
       navigatorKey: _appNavigatorKey,
+      navigatorObservers: [SentryNavigatorObserver()],
       title: 'Master Document Reader',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(

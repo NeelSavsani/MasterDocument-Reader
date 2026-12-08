@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../pdf_viewer_screen.dart';
+import '../ppt_viewer_screen.dart';
 import '../excel_viewer_screen.dart';
 import '../txt_viewer_screen.dart';
 import '../word_viewer_screen.dart';
@@ -57,6 +58,17 @@ class FileActionsService {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => TxtViewerScreen(document: document),
+        ),
+      );
+      return;
+    }
+
+    if (document.category == 'ppt') {
+      await RecentFilesService.recordOpened(document);
+      if (!context.mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PptViewerScreen(document: document),
         ),
       );
       return;
