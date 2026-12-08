@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../pdf_viewer_screen.dart';
+import '../word_viewer_screen.dart';
 import 'document_scanner_service.dart';
 import 'recent_files_service.dart';
 
@@ -20,6 +21,17 @@ class FileActionsService {
             filePath: document.path,
             fileName: document.name,
           ),
+        ),
+      );
+      return;
+    }
+
+    if (document.category == 'word') {
+      await RecentFilesService.recordOpened(document);
+      if (!context.mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => WordViewerScreen(document: document),
         ),
       );
       return;

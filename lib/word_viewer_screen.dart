@@ -1,0 +1,956 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:office_viewer/office_viewer.dart';
+
+import 'pdf_viewer_screen.dart' show showDocumentDetailsSheet;
+import 'services/bookmark_service.dart';
+import 'services/document_scanner_service.dart';
+import 'theme/app_colors.dart';
+
+enum _WordLayout { continuousVertical, pageVertical, pageHorizontal }
+
+class WordViewerScreen extends StatefulWidget {
+  const WordViewerScreen({super.key, required this.document});
+
+  final SupportedDocument document;
+
+  @override
+  State<WordViewerScreen> createState() => _WordViewerScreenState();
+}
+
+class _WordViewerScreenState extends State<WordViewerScreen> {
+  static const _sharingChannel = MethodChannel(
+    'master_document_reader/sharing',
+  );
+  static const _rtfExtensions = {'rtf'};
+
+  late OfficeDocumentController _controller;
+  final TextEditingController _rtfSearchController = TextEditingController();
+  final ScrollController _rtfScrollController = ScrollController();
+  final PageController _rtfPageController = PageController();
+  _WordLayout _layout = _WordLayout.continuousVertical;
+  bool _searchOpen = false;
+  bool _chromeVisible = true;
+  bool _bookmarked = false;
+  String? _rtfText;
+  String? _error;
+
+  bool get _isRtf => _rtfExtensions.contains(
+    widget.document.name.split('.').last.toLowerCase(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBookmarkStatus();
+    if (_isRtf) {
+      _loadRtf();
+    } else {
+      _controller = _createController(_layout);
+      unawaited(_controller.load(DocumentSource.file(widget.document.path)));
+    }
+  }
+
+  OfficeDocumentController _createController(_WordLayout layout) =>
+      OfficeDocumentController(
+        viewOptions: OfficeViewOptions(
+          pagesScrollMode: switch (layout) {
+            _WordLayout.continuousVertical =>
+              OfficeScrollMode.continuousVertical,
+            _WordLayout.pageVertical => OfficeScrollMode.pagedVertical,
+            _WordLayout.pageHorizontal => OfficeScrollMode.pagedHorizontal,
+          },
+        ),
+      );
+
+  Future<void> _loadRtf() async {
+    try {
+      final contents = await File(widget.document.path).readAsString();
+      final text = _rtfToPlainText(contents);
+      if (mounted) setState(() => _rtfText = text);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _error = 'Unable to read this RTF file: $error');
+      }
+    }
+  }
+
+  String _rtfToPlainText(String source) {
+    final output = StringBuffer();
+    var depth = 0;
+    var skipDestination = false;
+    var index = 0;
+    while (index < source.length) {
+      final char = source[index];
+      if (char == '{') {
+        depth++;
+        if (index + 1 < source.length && source[index + 1] == '*') {
+          skipDestination = true;
+        }
+        index++;
+        continue;
+      }
+      if (char == '}') {
+        depth--;
+        if (depth <= 1) skipDestination = false;
+        index++;
+        continue;
+      }
+      if (char != '\\') {
+        if (depth > 0 && !skipDestination && char != '\r' && char != '\n') {
+          output.write(char);
+        }
+        index++;
+        continue;
+      }
+
+      index++;
+      if (index >= source.length) break;
+      final next = source[index];
+      if (next == '\\' || next == '{' || next == '}') {
+        if (!skipDestination) output.write(next);
+        index++;
+        continue;
+      }
+      if (next == "'") {
+        if (index + 2 < source.length) {
+          final code = int.tryParse(
+            source.substring(index + 1, index + 3),
+            radix: 16,
+          );
+          if (code != null && !skipDestination) {
+            output.write(String.fromCharCode(code));
+          }
+          index += 3;
+        } else {
+          index = source.length;
+        }
+        continue;
+      }
+      if (!RegExp(r'[a-zA-Z]').hasMatch(next)) {
+        if (next == '~' && !skipDestination) output.write(' ');
+        index++;
+        continue;
+      }
+      final start = index;
+      while (index < source.length &&
+          RegExp(r'[a-zA-Z]').hasMatch(source[index])) {
+        index++;
+      }
+      final word = source.substring(start, index).toLowerCase();
+      final numberStart = index;
+      if (index < source.length && source[index] == '-') index++;
+      while (index < source.length && RegExp(r'\d').hasMatch(source[index])) {
+        index++;
+      }
+      final number = int.tryParse(source.substring(numberStart, index));
+      if (index < source.length && source[index] == ' ') index++;
+      if (!skipDestination) {
+        switch (word) {
+          case 'par':
+          case 'line':
+            output.writeln();
+            break;
+          case 'tab':
+            output.write('\t');
+            break;
+          case 'u':
+            if (number != null) {
+              output.write(String.fromCharCode(number & 0xffff));
+            }
+            break;
+        }
+      }
+    }
+    return output.toString().replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+  }
+
+  Future<void> _loadBookmarkStatus() async {
+    final documents = await BookmarkService.getBookmarks();
+    if (!mounted) return;
+    setState(
+      () => _bookmarked = documents.any(
+        (item) => item.path == widget.document.path,
+      ),
+    );
+  }
+
+  Future<void> _toggleBookmark() async {
+    final next = !_bookmarked;
+    final document = SupportedDocument(
+      path: widget.document.path,
+      name: widget.document.name,
+      category: 'word',
+      sizeBytes: widget.document.sizeBytes,
+      modified: widget.document.modified,
+    );
+    await BookmarkService.setBookmarked(document, bookmarked: next);
+    if (!mounted) return;
+    setState(() => _bookmarked = next);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            next ? 'Added to Bookmark' : 'Removed from bookmark',
+            textAlign: TextAlign.center,
+          ),
+          width: 250,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(milliseconds: 1800),
+          backgroundColor: AppColors.cardBackground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _shareFile() async {
+    try {
+      await _sharingChannel.invokeMethod<void>('shareFile', {
+        'path': widget.document.path,
+        'fileName': widget.document.name,
+      });
+    } on PlatformException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.message ?? 'Unable to share this file.'),
+          ),
+        );
+      }
+    } on MissingPluginException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sharing is not available on this device.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _changeLayout(_WordLayout next) async {
+    if (next == _layout) return;
+    if (_isRtf) {
+      setState(() => _layout = next);
+      return;
+    }
+    final currentPart = _controller.currentPartListenable.value;
+    final previous = _controller;
+    setState(() {
+      _layout = next;
+      _controller = _createController(next);
+    });
+    await _controller.load(DocumentSource.file(widget.document.path));
+    if (!mounted) {
+      previous.dispose();
+      return;
+    }
+    final count = _controller.partsListenable.value.length;
+    if (count > 0) {
+      _controller.goToPart(currentPart.clamp(0, count - 1).toInt());
+    }
+    previous.dispose();
+  }
+
+  void _openSearch() {
+    setState(() => _searchOpen = true);
+    if (_isRtf) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(_rtfSearchFocus);
+      });
+    }
+  }
+
+  final FocusNode _rtfSearchFocus = FocusNode();
+
+  Future<void> _showMoreMenu() async {
+    var openPage = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (sheetContext) => _WordMoreSheet(
+        document: widget.document,
+        isBookmarked: _bookmarked,
+        onInfo: () {
+          Navigator.pop(sheetContext);
+          Future<void>.delayed(Duration.zero, () {
+            if (!mounted) return;
+            showDocumentDetailsSheet(
+              context,
+              fileName: widget.document.name,
+              filePath: widget.document.path,
+              category: 'word',
+            );
+          });
+        },
+        onShare: () {
+          Navigator.pop(sheetContext);
+          _shareFile();
+        },
+        onBookmark: () {
+          Navigator.pop(sheetContext);
+          _toggleBookmark();
+        },
+        onGoToPage: () {
+          openPage = true;
+          Navigator.pop(sheetContext);
+        },
+        onPrint: () {
+          Navigator.pop(sheetContext);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Printing Word documents is not available yet.'),
+            ),
+          );
+        },
+      ),
+    );
+    if (openPage && mounted) _showGoToPageDialog();
+  }
+
+  void _showGoToPageDialog() {
+    final count = _isRtf
+        ? _splitRtfPages(_rtfText ?? '').length
+        : _controller.partsListenable.value.length;
+    if (count == 0) return;
+    showDialog<void>(
+      context: context,
+      builder: (context) => _GoToWordPageDialog(
+        pageCount: count,
+        onConfirm: (page) {
+          Navigator.pop(context);
+          if (_isRtf) {
+            if (_layout == _WordLayout.continuousVertical) {
+              _rtfScrollController.animateTo(
+                (page - 1) * 540,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+              );
+            } else {
+              _rtfPageController.jumpToPage(page - 1);
+            }
+          } else {
+            _controller.goToPart(page - 1);
+          }
+        },
+      ),
+    );
+  }
+
+  Future<void> _showViewOptions() async {
+    final selected = await showModalBottomSheet<_WordLayout>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (context) => _WordViewOptionsSheet(selected: _layout),
+    );
+    if (selected != null) await _changeLayout(selected);
+  }
+
+  Future<void> _rotate() async {
+    final landscape = MediaQuery.orientationOf(context) == Orientation.portrait;
+    await SystemChrome.setPreferredOrientations(
+      landscape
+          ? const [
+              DeviceOrientation.landscapeLeft,
+              DeviceOrientation.landscapeRight,
+            ]
+          : const [DeviceOrientation.portraitUp],
+    );
+  }
+
+  void _toggleViewerChrome() {
+    if (_searchOpen) return;
+    setState(() => _chromeVisible = !_chromeVisible);
+  }
+
+  @override
+  void dispose() {
+    if (!_isRtf) _controller.dispose();
+    _rtfSearchController.dispose();
+    _rtfSearchFocus.dispose();
+    _rtfScrollController.dispose();
+    _rtfPageController.dispose();
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (_chromeVisible)
+              SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Expanded(
+                      child: _searchOpen && !_isRtf
+                          ? OfficeSearchBar(controller: _controller)
+                          : _searchOpen
+                          ? TextField(
+                              controller: _rtfSearchController,
+                              focusNode: _rtfSearchFocus,
+                              autofocus: true,
+                              onChanged: (_) => setState(() {}),
+                              style: const TextStyle(color: Colors.white),
+                              decoration: const InputDecoration(
+                                hintText: 'Search in document',
+                                border: InputBorder.none,
+                                hintStyle: TextStyle(color: AppColors.mainGrey),
+                              ),
+                            )
+                          : Text(
+                              widget.document.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                    ),
+                    IconButton(
+                      onPressed: _searchOpen
+                          ? () {
+                              setState(() => _searchOpen = false);
+                              _rtfSearchController.clear();
+                              if (!_isRtf) _controller.search.clear();
+                            }
+                          : _openSearch,
+                      icon: Icon(
+                        _searchOpen ? Icons.close : Icons.search,
+                        color: Colors.white,
+                      ),
+                    ),
+                    if (!_searchOpen)
+                      IconButton(
+                        onPressed: _showMoreMenu,
+                        icon: const Icon(Icons.more_vert, color: Colors.white),
+                      ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: _error != null
+                  ? Center(
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    )
+                  : _isRtf
+                  ? _buildRtfBody()
+                  : OfficeDocumentView(
+                      controller: _controller,
+                      onFindRequested: _openSearch,
+                      onTap: _toggleViewerChrome,
+                    ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: _chromeVisible ? 60 : 0,
+          child: IgnorePointer(
+            ignoring: !_chromeVisible,
+            child: Container(
+              color: AppColors.cardBackground,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _WordActionButton(
+                      icon: Icons.grid_view_rounded,
+                      label: 'View Options',
+                      onTap: _showViewOptions,
+                    ),
+                  ),
+                  Expanded(
+                    child: _WordActionButton(
+                      icon: Icons.crop_rotate,
+                      label: 'Rotate',
+                      onTap: _rotate,
+                    ),
+                  ),
+                  Expanded(
+                    child: _WordActionButton(
+                      icon: Icons.share,
+                      label: 'Share',
+                      onTap: _shareFile,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRtfBody() {
+    final text = _rtfText;
+    if (text == null) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.selectedBlue),
+      );
+    }
+    final query = _rtfSearchController.text.trim();
+    final chunks = _splitRtfPages(text);
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: _toggleViewerChrome,
+      child: _layout == _WordLayout.continuousVertical
+          ? ListView.builder(
+              controller: _rtfScrollController,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              itemCount: chunks.length,
+              itemBuilder: (context, index) =>
+                  _RtfPage(text: chunks[index], query: query),
+            )
+          : PageView.builder(
+              controller: _rtfPageController,
+              scrollDirection: _layout == _WordLayout.pageHorizontal
+                  ? Axis.horizontal
+                  : Axis.vertical,
+              itemCount: chunks.length,
+              itemBuilder: (context, index) =>
+                  _RtfPage(text: chunks[index], query: query),
+            ),
+    );
+  }
+}
+
+List<String> _splitRtfPages(String text) {
+  final paragraphs = text.split(RegExp(r'\n\s*\n'));
+  final pages = <String>[];
+  var page = StringBuffer();
+  var length = 0;
+  for (final paragraph in paragraphs) {
+    if (length > 2400 && page.isNotEmpty) {
+      pages.add(page.toString());
+      page = StringBuffer();
+      length = 0;
+    }
+    page.writeln(paragraph);
+    length += paragraph.length;
+  }
+  if (page.isNotEmpty) pages.add(page.toString());
+  return pages.isEmpty ? [''] : pages;
+}
+
+class _RtfPage extends StatelessWidget {
+  const _RtfPage({required this.text, required this.query});
+  final String text;
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    final spans = <TextSpan>[];
+    if (query.isEmpty) {
+      spans.add(TextSpan(text: text));
+    } else {
+      final lower = text.toLowerCase();
+      final needle = query.toLowerCase();
+      var cursor = 0;
+      var match = lower.indexOf(needle);
+      while (match >= 0) {
+        if (match > cursor) {
+          spans.add(TextSpan(text: text.substring(cursor, match)));
+        }
+        spans.add(
+          TextSpan(
+            text: text.substring(match, match + needle.length),
+            style: const TextStyle(
+              backgroundColor: AppColors.selectedBlue,
+              color: Colors.white,
+            ),
+          ),
+        );
+        cursor = match + needle.length;
+        match = lower.indexOf(needle, cursor);
+      }
+      if (cursor < text.length) {
+        spans.add(TextSpan(text: text.substring(cursor)));
+      }
+    }
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.all(22),
+      constraints: const BoxConstraints(minHeight: 500),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)],
+      ),
+      child: SelectableText.rich(
+        TextSpan(
+          style: const TextStyle(
+            color: Colors.black87,
+            fontSize: 15,
+            height: 1.55,
+          ),
+          children: spans,
+        ),
+      ),
+    );
+  }
+}
+
+class _WordActionButton extends StatelessWidget {
+  const _WordActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: SizedBox.expand(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: Colors.white, size: 21),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _WordMoreSheet extends StatelessWidget {
+  const _WordMoreSheet({
+    required this.document,
+    required this.isBookmarked,
+    required this.onInfo,
+    required this.onShare,
+    required this.onBookmark,
+    required this.onGoToPage,
+    required this.onPrint,
+  });
+  final SupportedDocument document;
+  final bool isBookmarked;
+  final VoidCallback onInfo;
+  final VoidCallback onShare;
+  final VoidCallback onBookmark;
+  final VoidCallback onGoToPage;
+  final VoidCallback onPrint;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(20, 10, 14, 18),
+      decoration: const BoxDecoration(
+        color: AppColors.mainBackground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 20,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.mainGrey,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            onTap: onInfo,
+            leading: Image.asset(
+              'assets/images/icons/word.png',
+              width: 28,
+              height: 40,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.description,
+                color: AppColors.selectedBlue,
+                size: 30,
+              ),
+            ),
+            title: Text(
+              document.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 14),
+            ),
+            subtitle: Text(
+              document.path,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.mainGrey, fontSize: 11),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppColors.mainGrey,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.cardBackground,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _WordMenuAction(
+                  icon: Icons.share,
+                  label: 'Share',
+                  onTap: onShare,
+                ),
+                _WordMenuAction(
+                  icon: Icons.pageview_outlined,
+                  label: 'Go to Page',
+                  onTap: onGoToPage,
+                ),
+                _WordMenuAction(
+                  icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                  label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                  onTap: onBookmark,
+                ),
+                _WordMenuAction(
+                  icon: Icons.print_outlined,
+                  label: 'Print',
+                  onTap: onPrint,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _WordMenuAction extends StatelessWidget {
+  const _WordMenuAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: SizedBox(
+      height: 43,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Icon(icon, color: Colors.white, size: 21),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _WordViewOptionsSheet extends StatelessWidget {
+  const _WordViewOptionsSheet({required this.selected});
+  final _WordLayout selected;
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+      decoration: const BoxDecoration(
+        color: AppColors.mainBackground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 20,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.mainGrey,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'View Options',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Reading layout and appearance',
+              style: TextStyle(color: AppColors.mainGrey, fontSize: 12),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final item in _WordLayout.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                onTap: () => Navigator.pop(context, item),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  height: 54,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          switch (item) {
+                            _WordLayout.continuousVertical =>
+                              'Continuous - Vertical',
+                            _WordLayout.pageVertical =>
+                              'Page By Page - Vertical',
+                            _WordLayout.pageHorizontal =>
+                              'Page By Page - Horizontal',
+                          },
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        selected == item
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        color: selected == item
+                            ? AppColors.selectedBlue
+                            : AppColors.mainGrey,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _GoToWordPageDialog extends StatefulWidget {
+  const _GoToWordPageDialog({required this.pageCount, required this.onConfirm});
+  final int pageCount;
+  final ValueChanged<int> onConfirm;
+  @override
+  State<_GoToWordPageDialog> createState() => _GoToWordPageDialogState();
+}
+
+class _GoToWordPageDialogState extends State<_GoToWordPageDialog> {
+  final TextEditingController _pageController = TextEditingController();
+  int? _page;
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = _page != null && _page! >= 1 && _page! <= widget.pageCount;
+    return AlertDialog(
+      backgroundColor: AppColors.mainBackground,
+      title: const Text(
+        'Enter Page Number to Jump',
+        style: TextStyle(color: Colors.white, fontSize: 15),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Enter the page number (1 to ${widget.pageCount}):',
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _pageController,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(color: Colors.white),
+            onChanged: (value) => setState(() => _page = int.tryParse(value)),
+            decoration: const InputDecoration(
+              enabledBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: AppColors.mainGrey),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: AppColors.selectedBlue),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: valid ? () => widget.onConfirm(_page!) : null,
+          child: const Text('Ok'),
+        ),
+      ],
+    );
+  }
+}

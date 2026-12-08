@@ -216,7 +216,7 @@ String? _documentCategoryForName(String name) {
   if (dot < 0 || dot == name.length - 1) return null;
   return switch (name.substring(dot + 1).toLowerCase()) {
     'pdf' => 'pdf',
-    'doc' || 'docx' => 'word',
+    'doc' || 'docx' || 'rtf' || 'odt' => 'word',
     'xls' || 'xlsx' || 'xlsm' || 'xlsb' => 'excel',
     'ppt' || 'pptx' || 'pptm' || 'pps' || 'ppsx' => 'ppt',
     'txt' => 'txt',

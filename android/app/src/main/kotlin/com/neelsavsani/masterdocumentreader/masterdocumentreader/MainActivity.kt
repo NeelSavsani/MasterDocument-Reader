@@ -312,7 +312,7 @@ class MainActivity : FlutterActivity() {
     private fun documentCategory(fileName: String): String? {
         return when (fileName.substringAfterLast('.', "").lowercase()) {
             "pdf" -> "pdf"
-            "doc", "docx" -> "word"
+            "doc", "docx", "rtf", "odt" -> "word"
             "xls", "xlsx", "xlsm", "xlsb" -> "excel"
             "ppt", "pptx", "pptm", "pps", "ppsx" -> "ppt"
             "txt" -> "txt"
