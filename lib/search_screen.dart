@@ -24,7 +24,6 @@ class _SearchScreenState extends State<SearchScreen> {
     ('Excel', 'excel'),
     ('PPT', 'ppt'),
     ('TXT', 'txt'),
-    ('Image', 'image'),
   ];
 
   final _searchController = TextEditingController();
@@ -442,7 +441,7 @@ String _iconForCategory(String category) => switch (category) {
   'excel' => 'excel.png',
   'ppt' => 'ppt.png',
   'txt' => 'txt.png',
-  _ => 'img.png',
+  _ => 'all.png',
 };
 
 Color _categoryColor(String category) => switch (category) {

@@ -105,6 +105,7 @@ Future<Map<String, Object>> _scanDirectoryContents(String path) async {
         final name = entity.uri.pathSegments.isEmpty
             ? entity.path
             : entity.uri.pathSegments.last;
+        if (DocumentScannerService.isImageFileName(name)) continue;
         final category = _documentCategoryForName(name) ?? 'other';
         try {
           final stat = await entity.stat();
@@ -205,6 +206,7 @@ Future<Map<String, Object>> _searchStorage(
           final name = entity.uri.pathSegments.isEmpty
               ? entity.path
               : entity.uri.pathSegments.last;
+          if (DocumentScannerService.isImageFileName(name)) continue;
           final category = _documentCategoryForName(name) ?? 'other';
           if (name.toLowerCase().contains(query)) {
             try {
@@ -249,7 +251,6 @@ String? _documentCategoryForName(String name) {
     'xls' || 'xlsx' || 'xlsm' || 'xlsb' => 'excel',
     'ppt' || 'pptx' || 'pptm' || 'pps' || 'ppsx' => 'ppt',
     'txt' => 'txt',
-    'jpg' || 'jpeg' || 'png' || 'ico' => 'image',
     _ => null,
   };
 }
@@ -259,7 +260,11 @@ Future<int> _countDirectItems(Directory directory) async {
   try {
     await for (final entity
         in directory.list(followLinks: false, recursive: false)) {
-      if (entity is File || entity is Directory) count++;
+      if (entity is Directory ||
+          (entity is File &&
+              !DocumentScannerService.isImageFileName(entity.path))) {
+        count++;
+      }
     }
   } on FileSystemException {
     // Unreadable folders remain visible with a count of zero.

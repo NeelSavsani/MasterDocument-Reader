@@ -626,7 +626,7 @@ String _iconForCategory(String category) => switch (category) {
   'excel' => 'excel.png',
   'ppt' => 'ppt.png',
   'txt' => 'txt.png',
-  _ => 'img.png',
+  _ => 'all.png',
 };
 
 String _relativeTime(DateTime modified) {

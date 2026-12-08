@@ -22,7 +22,7 @@ class RecentFilesService {
 
     try {
       final entries = jsonDecode(encoded) as List<dynamic>;
-      return entries.map((entry) {
+      final recent = entries.map((entry) {
         final data = Map<String, dynamic>.from(entry as Map);
         return RecentDocument(
           document: SupportedDocument(
@@ -39,6 +39,13 @@ class RecentFilesService {
           ),
         );
       }).toList();
+      return recent
+          .where(
+            (entry) =>
+                entry.document.category != 'image' &&
+                !DocumentScannerService.isImageFileName(entry.document.name),
+          )
+          .toList();
     } on FormatException {
       return [];
     } on TypeError {

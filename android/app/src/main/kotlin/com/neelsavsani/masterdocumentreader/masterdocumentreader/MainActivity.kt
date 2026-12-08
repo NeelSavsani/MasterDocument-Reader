@@ -184,7 +184,7 @@ class MainActivity : FlutterActivity() {
     private fun queryIndexedDocuments(): List<Map<String, Any>> {
         val supportedExtensions = listOf(
             "pdf", "doc", "docx", "xls", "xlsx", "xlsm", "xlsb",
-            "ppt", "pptx", "pptm", "pps", "ppsx", "txt", "jpg", "jpeg", "png", "ico",
+            "ppt", "pptx", "pptm", "pps", "ppsx", "txt",
         )
         val selection = supportedExtensions.joinToString(" OR ") {
             "LOWER(${MediaStore.MediaColumns.DISPLAY_NAME}) LIKE ?"
@@ -255,7 +255,6 @@ class MainActivity : FlutterActivity() {
             "xls", "xlsx", "xlsm", "xlsb" -> "excel"
             "ppt", "pptx", "pptm", "pps", "ppsx" -> "ppt"
             "txt" -> "txt"
-            "jpg", "jpeg", "png", "ico" -> "image"
             else -> null
         }
     }

@@ -39,7 +39,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     _DocumentCategory('Excel', 'excel.png', 'excel'),
     _DocumentCategory('PPT', 'ppt.png', 'ppt'),
     _DocumentCategory('TXT', 'txt.png', 'txt'),
-    _DocumentCategory('Image', 'img.png', 'image'),
   ];
 
   @override

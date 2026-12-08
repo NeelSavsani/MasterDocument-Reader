@@ -18,9 +18,9 @@ class DocumentScannerService {
     'excel': 0,
     'ppt': 0,
     'txt': 0,
-    'image': 0,
   };
-  static const _cacheFileName = 'supported_documents_index.json';
+  // Do not reuse indexes written by versions that included image files.
+  static const _cacheFileName = 'supported_documents_index_v2.json';
   static const _refreshInterval = Duration(minutes: 5);
   static const _platformChannel = MethodChannel(
     'master_document_reader/sharing',
@@ -105,6 +105,14 @@ class DocumentScannerService {
       counts[document.category] = counts[document.category]! + 1;
     }
     return counts;
+  }
+
+  static bool isImageFileName(String fileName) {
+    final extension = _extensionOf(fileName);
+    return const {
+      'jpg', 'jpeg', 'png', 'ico', 'gif', 'bmp', 'webp', 'tif', 'tiff',
+      'heic', 'heif', 'avif', 'svg', 'raw', 'dng',
+    }.contains(extension);
   }
 
   static void _refreshInBackgroundIfStale({bool force = false}) {
@@ -341,7 +349,6 @@ String? _categoryForExtension(String extension) {
     'xls' || 'xlsx' || 'xlsm' || 'xlsb' => 'excel',
     'ppt' || 'pptx' || 'pptm' || 'pps' || 'ppsx' => 'ppt',
     'txt' => 'txt',
-    'jpg' || 'jpeg' || 'png' || 'ico' => 'image',
     _ => null,
   };
 }

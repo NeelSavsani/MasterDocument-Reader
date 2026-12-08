@@ -16,7 +16,7 @@ class BookmarkService {
 
     try {
       final entries = jsonDecode(encoded) as List<dynamic>;
-      return entries.map((entry) {
+      final documents = entries.map((entry) {
         final data = Map<String, dynamic>.from(entry as Map);
         return SupportedDocument(
           path: data['path'] as String,
@@ -28,6 +28,13 @@ class BookmarkService {
           ),
         );
       }).toList();
+      return documents
+          .where(
+            (document) =>
+                document.category != 'image' &&
+                !DocumentScannerService.isImageFileName(document.name),
+          )
+          .toList();
     } on FormatException {
       return [];
     } on TypeError {
