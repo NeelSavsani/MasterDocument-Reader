@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../pdf_viewer_screen.dart';
+import '../excel_viewer_screen.dart';
 import '../txt_viewer_screen.dart';
 import '../word_viewer_screen.dart';
 import 'document_scanner_service.dart';
@@ -34,6 +35,17 @@ class FileActionsService {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => WordViewerScreen(document: document),
+        ),
+      );
+      return;
+    }
+
+    if (document.category == 'excel') {
+      await RecentFilesService.recordOpened(document);
+      if (!context.mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ExcelViewerScreen(document: document),
         ),
       );
       return;

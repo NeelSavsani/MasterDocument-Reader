@@ -104,8 +104,9 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
           content: Text(
             next ? 'Added to Bookmark' : 'Removed from bookmark',
             textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white),
           ),
-          width: 250,
+          width: 200,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(milliseconds: 1800),
           backgroundColor: AppColors.cardBackground,
