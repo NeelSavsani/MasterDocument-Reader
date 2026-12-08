@@ -53,6 +53,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   late final PdfTextSearcher _textSearcher;
   bool _isPdfSearchOpen = false;
   bool _viewerChromeVisible = true;
+  bool _isZoomed = false;
   bool _isGoToPageDialogOpen = false;
   bool _isBookmarked = false;
   _PdfReadingLayout _readingLayout = _PdfReadingLayout.continuousVertical;
@@ -134,6 +135,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     if (_readingLayout.isPageByPage) {
       await _fitPageToView(pageNumber.clamp(1, _controller.pageCount).toInt());
     }
+    _syncZoomState();
   }
 
   Future<void> _fitPageToView(int pageNumber) async {
@@ -141,6 +143,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     final matrix = _controller.calcMatrixForFit(pageNumber: pageNumber);
     if (matrix != null) {
       await _controller.goTo(matrix, duration: Duration.zero);
+      _syncZoomState();
     }
   }
 
@@ -162,7 +165,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   void _handlePdfInteractionEnd(ScaleEndDetails details) {
-    if (!_readingLayout.isPageByPage || _pageSwipeWasZooming) return;
+    if (!_readingLayout.isPageByPage || _pageSwipeWasZooming || _isZoomed) {
+      return;
+    }
     final horizontal = _readingLayout.isHorizontal;
     final distance = horizontal ? _pageSwipeDistance.dx : _pageSwipeDistance.dy;
     final velocity = horizontal
@@ -290,9 +295,11 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         ? baseZoom
         : (baseZoom * 2.5).clamp(baseZoom, _controller.maxScale).toDouble();
     await _controller.setZoom(details.documentPosition, targetZoom);
+    _syncZoomState();
   }
 
   void _handlePdfInteraction(ScaleUpdateDetails details) {
+    _syncZoomState();
     if (_readingLayout.isPageByPage) {
       _pageSwipeDistance += details.focalPointDelta;
       if ((details.scale - 1).abs() > 0.02) _pageSwipeWasZooming = true;
@@ -301,6 +308,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     final shouldShowChrome = details.focalPointDelta.dy > 0;
     if (_viewerChromeVisible != shouldShowChrome) {
       setState(() => _viewerChromeVisible = shouldShowChrome);
+    }
+  }
+
+  void _syncZoomState() {
+    if (!_controller.isReady) return;
+    final zoomed = _controller.currentZoom > _controller.minScale * 1.05;
+    if (_isZoomed != zoomed && mounted) {
+      setState(() => _isZoomed = zoomed);
     }
   }
 
@@ -321,7 +336,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       final matrix = controller.calcMatrixFitWidthForPage(
         pageNumber: pageNumber,
       );
-      if (matrix != null) controller.goTo(matrix);
+      if (matrix != null) {
+        controller.goTo(matrix).then((_) => _syncZoomState());
+      }
     });
   }
 
@@ -640,7 +657,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     params: PdfViewerParams(
                       backgroundColor: AppColors.mainBackground,
                       scrollPhysics: const BouncingScrollPhysics(),
-                      panAxis: _readingLayout.isHorizontal
+                      panAxis: _isZoomed
+                          ? PanAxis.free
+                          : _readingLayout.isHorizontal
                           ? PanAxis.horizontal
                           : PanAxis.vertical,
                       layoutPages: _readingLayout.isHorizontal

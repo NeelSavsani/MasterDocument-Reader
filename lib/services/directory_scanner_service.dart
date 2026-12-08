@@ -27,8 +27,13 @@ class DirectoryScannerService {
   DirectoryScannerService._();
 
   static Future<List<StorageDirectory>> listDirectories(String path) async {
-    final entries = await compute(_scanDirectories, path);
-    return _toStorageDirectories(entries);
+    final contents = await listDirectoryContents(path);
+    return contents.directories;
+  }
+
+  static Future<StorageSearchResults> listDirectoryContents(String path) async {
+    final result = await compute(_scanDirectoryContents, path);
+    return _toSearchResults(result);
   }
 
   static Future<StorageSearchResults> searchStorage(
@@ -39,6 +44,10 @@ class DirectoryScannerService {
       _searchStorage,
       <String, String>{'rootPath': rootPath, 'query': query},
     );
+    return _toSearchResults(result);
+  }
+
+  static StorageSearchResults _toSearchResults(Map<String, Object> result) {
     final directoryEntries = result['directories']! as List;
     final fileEntries = result['files']! as List;
     return StorageSearchResults(
@@ -73,6 +82,59 @@ class DirectoryScannerService {
         )
         .toList();
   }
+}
+
+Future<Map<String, Object>> _scanDirectoryContents(String path) async {
+  final directories = <Map<String, Object>>[];
+  final files = <Map<String, Object>>[];
+  try {
+    await for (final entity
+        in Directory(path).list(followLinks: false, recursive: false)) {
+      if (entity is Directory) {
+        final segments = entity.path
+            .replaceAll('\\', '/')
+            .split('/')
+            .where((segment) => segment.isNotEmpty)
+            .toList();
+        directories.add({
+          'path': entity.path,
+          'name': segments.isEmpty ? entity.path : segments.last,
+          'itemCount': await _countDirectItems(entity),
+        });
+      } else if (entity is File) {
+        final name = entity.uri.pathSegments.isEmpty
+            ? entity.path
+            : entity.uri.pathSegments.last;
+        final category = _documentCategoryForName(name) ?? 'other';
+        try {
+          final stat = await entity.stat();
+          files.add({
+            'path': entity.path,
+            'name': name,
+            'category': category,
+            'sizeBytes': stat.size,
+            'modifiedMillis': stat.modified.millisecondsSinceEpoch,
+          });
+        } on FileSystemException {
+          // Skip files that disappear or become inaccessible during the read.
+        }
+      }
+    }
+  } on FileSystemException {
+    return {'directories': directories, 'files': files};
+  }
+
+  directories.sort(
+    (a, b) => (a['name']! as String).toLowerCase().compareTo(
+      (b['name']! as String).toLowerCase(),
+    ),
+  );
+  files.sort(
+    (a, b) => (b['modifiedMillis']! as int).compareTo(
+      a['modifiedMillis']! as int,
+    ),
+  );
+  return {'directories': directories, 'files': files};
 }
 
 Future<List<Map<String, Object>>> _scanDirectories(String path) async {
@@ -143,8 +205,8 @@ Future<Map<String, Object>> _searchStorage(
           final name = entity.uri.pathSegments.isEmpty
               ? entity.path
               : entity.uri.pathSegments.last;
-          final category = _documentCategoryForName(name);
-          if (category != null && name.toLowerCase().contains(query)) {
+          final category = _documentCategoryForName(name) ?? 'other';
+          if (name.toLowerCase().contains(query)) {
             try {
               final stat = await entity.stat();
               fileMatches.add({

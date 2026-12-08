@@ -55,9 +55,11 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
       hasAccess = await FileAccessPermissionService.hasFileAccess();
       if (hasAccess) {
         if (query.isEmpty) {
-          directories = await DirectoryScannerService.listDirectories(
+          final contents = await DirectoryScannerService.listDirectoryContents(
             _currentPath,
           );
+          directories = contents.directories;
+          files = contents.files;
         } else {
           final results = await DirectoryScannerService.searchStorage(
             _storageRoot,
@@ -411,12 +413,19 @@ class _DirectorySearchFileRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 19),
           child: Row(
             children: [
-              Image.asset(
-                'assets/images/icons/${_iconForCategory(document.category)}',
-                width: 28,
-                height: 40,
-                fit: BoxFit.contain,
-              ),
+              if (document.category == 'other')
+                const Icon(
+                  Icons.insert_drive_file_outlined,
+                  color: AppColors.mainGrey,
+                  size: 28,
+                )
+              else
+                Image.asset(
+                  'assets/images/icons/${_iconForCategory(document.category)}',
+                  width: 28,
+                  height: 40,
+                  fit: BoxFit.contain,
+                ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
