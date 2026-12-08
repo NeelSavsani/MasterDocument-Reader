@@ -57,6 +57,7 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
   OfficeDocumentController _createController(_WordLayout layout) =>
       OfficeDocumentController(
         viewOptions: OfficeViewOptions(
+          scrollbarsEnabled: false,
           pagesScrollMode: switch (layout) {
             _WordLayout.continuousVertical =>
               OfficeScrollMode.continuousVertical,
@@ -461,10 +462,22 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
                     )
                   : _isRtf
                   ? _buildRtfBody()
-                  : OfficeDocumentView(
-                      controller: _controller,
-                      onFindRequested: _openSearch,
-                      onTap: _toggleViewerChrome,
+                  : Stack(
+                      children: [
+                        Positioned.fill(
+                          child: OfficeDocumentView(
+                            controller: _controller,
+                            onFindRequested: _openSearch,
+                            onTap: _toggleViewerChrome,
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: _WordDocumentScrollbar(
+                            controller: _controller,
+                            horizontal: _layout == _WordLayout.pageHorizontal,
+                          ),
+                        ),
+                      ],
                     ),
             ),
           ],
@@ -648,6 +661,179 @@ class _WordActionButton extends StatelessWidget {
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// Page-position scrollbar styled to match the custom thumb in the PDF reader.
+class _WordDocumentScrollbar extends StatelessWidget {
+  const _WordDocumentScrollbar({
+    required this.controller,
+    required this.horizontal,
+  });
+
+  final OfficeDocumentController controller;
+  final bool horizontal;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<List<PartInfo>>(
+    valueListenable: controller.partsListenable,
+    builder: (context, parts, _) {
+      if (parts.length < 2) return const SizedBox.shrink();
+      return ValueListenableBuilder<int>(
+        valueListenable: controller.currentPartListenable,
+        builder: (context, currentPart, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            const thumbLength = 30.0;
+            final extent = horizontal
+                ? constraints.maxWidth
+                : constraints.maxHeight;
+            final trackLength = (extent - thumbLength).clamp(0.0, extent);
+            final fraction = currentPart / (parts.length - 1);
+            final offset = trackLength * fraction.clamp(0.0, 1.0);
+            return Stack(
+              children: [
+                if (horizontal)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 24,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) => _jumpTo(
+                        details.localPosition.dx,
+                        extent,
+                        thumbLength,
+                        parts.length,
+                      ),
+                      onHorizontalDragStart: (details) => _jumpTo(
+                        details.localPosition.dx,
+                        extent,
+                        thumbLength,
+                        parts.length,
+                      ),
+                      onHorizontalDragUpdate: (details) => _jumpTo(
+                        details.localPosition.dx,
+                        extent,
+                        thumbLength,
+                        parts.length,
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: offset,
+                            bottom: 2,
+                            child: const _WordScrollThumb(horizontal: true),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    right: 0,
+                    width: 24,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) => _jumpTo(
+                        details.localPosition.dy,
+                        extent,
+                        thumbLength,
+                        parts.length,
+                      ),
+                      onVerticalDragStart: (details) => _jumpTo(
+                        details.localPosition.dy,
+                        extent,
+                        thumbLength,
+                        parts.length,
+                      ),
+                      onVerticalDragUpdate: (details) => _jumpTo(
+                        details.localPosition.dy,
+                        extent,
+                        thumbLength,
+                        parts.length,
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            right: 2,
+                            top: offset,
+                            child: const _WordScrollThumb(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+    },
+  );
+
+  void _jumpTo(double position, double extent, double thumbLength, int count) {
+    final trackLength = extent - thumbLength;
+    if (trackLength <= 0 || count < 2) return;
+    final fraction = ((position - thumbLength / 2) / trackLength).clamp(
+      0.0,
+      1.0,
+    );
+    controller.goToPart((fraction * (count - 1)).round());
+  }
+}
+
+class _WordScrollThumb extends StatelessWidget {
+  const _WordScrollThumb({this.horizontal = false});
+
+  final bool horizontal;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: horizontal ? 30 : 18,
+    height: horizontal ? 18 : 30,
+    decoration: BoxDecoration(
+      color: const Color(0xFF10141B),
+      borderRadius: BorderRadius.circular(3),
+      border: Border.all(color: Colors.black, width: 1),
+    ),
+    child: horizontal
+        ? const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _WordScrollThumbLine(),
+              SizedBox(width: 2),
+              _WordScrollThumbLine(),
+              SizedBox(width: 2),
+              _WordScrollThumbLine(),
+            ],
+          )
+        : const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _WordScrollThumbLine(),
+              SizedBox(height: 2),
+              _WordScrollThumbLine(),
+              SizedBox(height: 2),
+              _WordScrollThumbLine(),
+            ],
+          ),
+  );
+}
+
+class _WordScrollThumbLine extends StatelessWidget {
+  const _WordScrollThumbLine();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 10,
+    height: 2,
+    decoration: BoxDecoration(
+      color: AppColors.selectedBlue,
+      borderRadius: BorderRadius.circular(1),
     ),
   );
 }
