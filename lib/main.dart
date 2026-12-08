@@ -20,6 +20,7 @@ final _appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  DocumentScannerService.startWatchingForStorageChanges();
   Map<String, String>? initialPdf;
   try {
     initialPdf = await _incomingPdfMethodChannel.invokeMapMethod<String, String>(

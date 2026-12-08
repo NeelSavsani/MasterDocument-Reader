@@ -34,8 +34,29 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   @override
   void initState() {
     super.initState();
+    DocumentScannerService.documentsNotifier.addListener(
+      _onIndexedDocumentsChanged,
+    );
     _loadDocuments();
     _loadBookmarks();
+  }
+
+  void _onIndexedDocumentsChanged() {
+    final documents = DocumentScannerService.documentsNotifier.value;
+    if (!mounted || documents == null) return;
+    setState(() {
+      _documents = documents;
+      _hasAccess = true;
+      _isLoading = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    DocumentScannerService.documentsNotifier.removeListener(
+      _onIndexedDocumentsChanged,
+    );
+    super.dispose();
   }
 
   Future<void> _loadBookmarks() async {
@@ -71,14 +92,19 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
     );
   }
 
-  Future<void> _loadDocuments({bool showLoading = true}) async {
+  Future<void> _loadDocuments({
+    bool showLoading = true,
+    bool forceRefresh = false,
+  }) async {
     if (showLoading) setState(() => _isLoading = true);
     var hasAccess = false;
     var documents = const <SupportedDocument>[];
     try {
       hasAccess = await FileAccessPermissionService.hasFileAccess();
       if (hasAccess) {
-        documents = await DocumentScannerService.findSupportedDocuments();
+        documents = await DocumentScannerService.findSupportedDocuments(
+          forceRefresh: forceRefresh,
+        );
       }
     } catch (error) {
       debugPrint('Could not load device documents: $error');
@@ -209,7 +235,10 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.selectedBlue,
-                onRefresh: () => _loadDocuments(showLoading: false),
+                onRefresh: () => _loadDocuments(
+                  showLoading: false,
+                  forceRefresh: true,
+                ),
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [

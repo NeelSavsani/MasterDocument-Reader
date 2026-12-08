@@ -39,23 +39,41 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategoryKey;
+    DocumentScannerService.documentsNotifier.addListener(
+      _onIndexedDocumentsChanged,
+    );
     _loadDocuments();
+  }
+
+  void _onIndexedDocumentsChanged() {
+    final documents = DocumentScannerService.documentsNotifier.value;
+    if (!mounted || documents == null) return;
+    setState(() {
+      _documents = documents;
+      _hasAccess = true;
+      _isLoading = false;
+    });
   }
 
   @override
   void dispose() {
+    DocumentScannerService.documentsNotifier.removeListener(
+      _onIndexedDocumentsChanged,
+    );
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadDocuments() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadDocuments({bool forceRefresh = false}) async {
+    if (_documents.isEmpty) setState(() => _isLoading = true);
     var hasAccess = false;
     var documents = const <SupportedDocument>[];
     try {
       hasAccess = await FileAccessPermissionService.hasFileAccess();
       if (hasAccess) {
-        documents = await DocumentScannerService.findSupportedDocuments();
+        documents = await DocumentScannerService.findSupportedDocuments(
+          forceRefresh: forceRefresh,
+        );
       }
       final bookmarks = await BookmarkService.getBookmarks();
       if (!mounted) return;
@@ -209,7 +227,7 @@ class _SearchScreenState extends State<SearchScreen> {
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.selectedBlue,
-                onRefresh: _loadDocuments,
+                onRefresh: () => _loadDocuments(forceRefresh: true),
                 child: _isLoading
                     ? const Center(
                         child: CircularProgressIndicator(

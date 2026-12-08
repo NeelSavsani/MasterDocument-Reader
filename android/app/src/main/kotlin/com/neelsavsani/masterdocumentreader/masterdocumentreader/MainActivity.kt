@@ -5,7 +5,10 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.database.Cursor
+import android.database.ContentObserver
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
@@ -14,6 +17,7 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.OpenableColumns
+import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
@@ -21,12 +25,27 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private val sharingChannel = "master_document_reader/sharing"
     private val incomingPdfEventsChannel = "master_document_reader/incoming_pdf_events"
+    private val storageChangesChannel = "master_document_reader/storage_changes"
     private var incomingPdfEvents: EventChannel.EventSink? = null
+    private var storageChangesEvents: EventChannel.EventSink? = null
     private var pendingIncomingPdf: Map<String, String>? = null
+    private var hasPendingStorageChange = false
+    private val observerHandler = Handler(Looper.getMainLooper())
+    private var mediaStoreObserver: ContentObserver? = null
+    private val notifyStorageChanged = Runnable {
+        val sink = storageChangesEvents
+        if (sink != null) {
+            sink.success(null)
+        } else {
+            hasPendingStorageChange = true
+        }
+    }
+    private val documentScanExecutor = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -34,6 +53,19 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "getInitialPdf") {
                     result.success(copyPdfFromIntent(intent).also { setIntent(Intent()) })
+                    return@setMethodCallHandler
+                }
+                if (call.method == "scanDocuments") {
+                    documentScanExecutor.execute {
+                        try {
+                            val documents = queryIndexedDocuments()
+                            runOnUiThread { result.success(documents) }
+                        } catch (error: Exception) {
+                            runOnUiThread {
+                                result.error("SCAN_FAILED", error.message, null)
+                            }
+                        }
+                    }
                     return@setMethodCallHandler
                 }
                 if (call.method != "sharePdf" && call.method != "printPdf") {
@@ -98,6 +130,134 @@ class MainActivity : FlutterActivity() {
                     incomingPdfEvents = null
                 }
             })
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, storageChangesChannel)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    storageChangesEvents = events
+                    if (hasPendingStorageChange) {
+                        events?.success(null)
+                        hasPendingStorageChange = false
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    storageChangesEvents = null
+                }
+            })
+
+        registerMediaStoreObserver()
+    }
+
+    private fun registerMediaStoreObserver() {
+        if (mediaStoreObserver != null) return
+        val observer = object : ContentObserver(observerHandler) {
+            override fun onChange(selfChange: Boolean, uri: Uri?) {
+                observerHandler.removeCallbacks(notifyStorageChanged)
+                observerHandler.postDelayed(notifyStorageChanged, 450)
+            }
+        }
+        mediaStoreObserver = observer
+        val volumes = if (android.os.Build.VERSION.SDK_INT >= 29) {
+            MediaStore.getExternalVolumeNames(this)
+        } else {
+            setOf("external")
+        }
+        for (volume in volumes) {
+            contentResolver.registerContentObserver(
+                MediaStore.Files.getContentUri(volume),
+                true,
+                observer,
+            )
+        }
+    }
+
+    override fun onDestroy() {
+        mediaStoreObserver?.let(contentResolver::unregisterContentObserver)
+        mediaStoreObserver = null
+    incomingPdfEvents = null
+    storageChangesEvents = null
+        observerHandler.removeCallbacks(notifyStorageChanged)
+        super.onDestroy()
+    }
+
+    private fun queryIndexedDocuments(): List<Map<String, Any>> {
+        val supportedExtensions = listOf(
+            "pdf", "doc", "docx", "xls", "xlsx", "xlsm", "xlsb",
+            "ppt", "pptx", "pptm", "pps", "ppsx", "txt", "jpg", "jpeg", "png", "ico",
+        )
+        val selection = supportedExtensions.joinToString(" OR ") {
+            "LOWER(${MediaStore.MediaColumns.DISPLAY_NAME}) LIKE ?"
+        }
+        val selectionArgs = supportedExtensions.map { "%.$it" }.toTypedArray()
+        val projection = arrayOf(
+            MediaStore.MediaColumns.DATA,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+        )
+        val volumeNames = if (android.os.Build.VERSION.SDK_INT >= 29) {
+            MediaStore.getExternalVolumeNames(this).toList()
+        } else {
+            listOf("external")
+        }
+        val unique = LinkedHashMap<String, Map<String, Any>>()
+        for (volumeName in volumeNames) {
+            val filesUri = MediaStore.Files.getContentUri(volumeName)
+            contentResolver.query(
+                filesUri,
+                projection,
+                selection,
+                selectionArgs,
+                "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
+            )?.use { cursor ->
+                val pathColumn = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
+                val nameColumn = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                val sizeColumn = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
+                val modifiedColumn = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+                while (cursor.moveToNext()) {
+                    if (pathColumn < 0 || nameColumn < 0) continue
+                    val path = cursor.getString(pathColumn) ?: continue
+                    val normalizedPath = path.replace('\\', '/')
+                    if (normalizedPath.contains("/Android/data/") ||
+                        normalizedPath.contains("/Android/obb/")) continue
+                    val name = cursor.getString(nameColumn) ?: File(path).name
+                    val category = documentCategory(name) ?: continue
+                    val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                        cursor.getLong(sizeColumn)
+                    } else {
+                        0L
+                    }
+                    val modifiedMillis = if (
+                        modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)
+                    ) {
+                        cursor.getLong(modifiedColumn) * 1000L
+                    } else {
+                        0L
+                    }
+                    unique[path] = mapOf(
+                        "path" to path,
+                        "name" to name,
+                        "category" to category,
+                        "sizeBytes" to size,
+                        "modifiedMillis" to modifiedMillis,
+                    )
+                }
+            }
+        }
+        return unique.values.toList()
+    }
+
+    private fun documentCategory(fileName: String): String? {
+        return when (fileName.substringAfterLast('.', "").lowercase()) {
+            "pdf" -> "pdf"
+            "doc", "docx" -> "word"
+            "xls", "xlsx", "xlsm", "xlsb" -> "excel"
+            "ppt", "pptx", "pptm", "pps", "ppsx" -> "ppt"
+            "txt" -> "txt"
+            "jpg", "jpeg", "png", "ico" -> "image"
+            else -> null
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

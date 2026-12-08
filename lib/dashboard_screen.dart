@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'all_files_screen.dart';
@@ -44,6 +46,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    DocumentScannerService.documentsNotifier.addListener(
+      _onIndexedDocumentsChanged,
+    );
     _loadFileCounts();
     _loadBookmarks();
     _loadRecentFiles();
@@ -52,7 +57,20 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    DocumentScannerService.documentsNotifier.removeListener(
+      _onIndexedDocumentsChanged,
+    );
     super.dispose();
+  }
+
+  void _onIndexedDocumentsChanged() {
+    final documents = DocumentScannerService.documentsNotifier.value;
+    if (!mounted || documents == null) return;
+    setState(() {
+      _fileCounts = DocumentScannerService.countsForDocuments(documents);
+      _hasStorageAccess = true;
+      _isLoadingCounts = false;
+    });
   }
 
   @override
@@ -60,19 +78,22 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (state == AppLifecycleState.resumed &&
         !_isLoadingCounts &&
         !_isRequestingAccess) {
-      _loadFileCounts();
+      _loadFileCounts(showLoading: false);
+      unawaited(DocumentScannerService.refreshSupportedDocuments());
     }
   }
 
-  Future<void> _loadFileCounts() async {
-    if (_isLoadingCounts && _fileCounts.isNotEmpty) return;
-    setState(() => _isLoadingCounts = true);
+  Future<void> _loadFileCounts({bool showLoading = true}) async {
+    if (showLoading && _fileCounts.isEmpty) {
+      setState(() => _isLoadingCounts = true);
+    }
     var hasAccess = false;
     var counts = const <String, int>{};
     try {
       hasAccess = await FileAccessPermissionService.hasFileAccess();
       if (hasAccess) {
-        counts = await DocumentScannerService.countSupportedDocuments();
+        final documents = await DocumentScannerService.findSupportedDocuments();
+        counts = DocumentScannerService.countsForDocuments(documents);
       }
     } catch (error) {
       debugPrint('Could not load device file counts: $error');
@@ -203,7 +224,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       return _CategoryTile(
                         category: category,
                         fileCount: _fileCounts[category.countKey] ?? 0,
-                        isLoading: _isLoadingCounts,
+                isLoading: _isLoadingCounts,
                         hasStorageAccess: _hasStorageAccess,
                         onTap: () => _openAllFiles(
                           title: category.countKey == 'all'
@@ -382,7 +403,7 @@ class _CategoryTile extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             isLoading
-                ? 'Scanning…'
+                ? ''
                 : !hasStorageAccess
                 ? 'Access needed'
                 : '${_formatCount(fileCount)} files',
