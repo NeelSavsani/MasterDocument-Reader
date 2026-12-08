@@ -1,5 +1,6 @@
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +8,7 @@ class FileAccessPermissionService {
   FileAccessPermissionService._();
 
   static const _requestShownKey = 'all_files_access_request_shown';
+  static const _settingsChannel = MethodChannel('master_document_reader/sharing');
 
   /// Requests Android file access once, on the first app launch.
   static Future<void> requestOnFirstLaunch() async {
@@ -52,5 +54,17 @@ class FileAccessPermissionService {
       await Permission.storage.request();
     }
     return hasFileAccess();
+  }
+
+  /// Opens Android's dedicated all-files access toggle for this application.
+  static Future<void> openFileAccessSettings() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+
+    final androidInfo = await DeviceInfoPlugin().androidInfo;
+    if (androidInfo.version.sdkInt >= 30) {
+      await _settingsChannel.invokeMethod<void>('openFileAccessSettings');
+    } else {
+      await openAppSettings();
+    }
   }
 }

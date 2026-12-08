@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'services/document_scanner_service.dart';
 import 'services/bookmark_service.dart';
 import 'services/file_access_permission_service.dart';
-import 'services/recent_files_service.dart';
-import 'pdf_viewer_screen.dart';
+import 'services/file_actions_service.dart';
 import 'search_screen.dart';
 import 'theme/app_colors.dart';
+import 'theme/file_actions_menu.dart';
 
 class AllFilesScreen extends StatefulWidget {
   const AllFilesScreen({
@@ -22,7 +22,8 @@ class AllFilesScreen extends StatefulWidget {
   State<AllFilesScreen> createState() => _AllFilesScreenState();
 }
 
-class _AllFilesScreenState extends State<AllFilesScreen> {
+class _AllFilesScreenState extends State<AllFilesScreen>
+    with WidgetsBindingObserver {
   List<SupportedDocument> _documents = const [];
   final Set<String> _bookmarkedPaths = {};
   bool _isLoading = true;
@@ -34,11 +35,19 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     DocumentScannerService.documentsNotifier.addListener(
       _onIndexedDocumentsChanged,
     );
     _loadDocuments();
     _loadBookmarks();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadDocuments(showLoading: false);
+    }
   }
 
   void _onIndexedDocumentsChanged() {
@@ -53,6 +62,7 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     DocumentScannerService.documentsNotifier.removeListener(
       _onIndexedDocumentsChanged,
     );
@@ -81,15 +91,8 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
     await BookmarkService.setBookmarked(document, bookmarked: bookmarked);
   }
 
-  Future<void> _openPdf(SupportedDocument document) async {
-    await RecentFilesService.recordOpened(document);
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            PdfViewerScreen(filePath: document.path, fileName: document.name),
-      ),
-    );
+  Future<void> _openDocument(SupportedDocument document) async {
+    await FileActionsService.open(context, document);
   }
 
   Future<void> _loadDocuments({
@@ -287,9 +290,14 @@ class _AllFilesScreenState extends State<AllFilesScreen> {
                               document.path,
                             ),
                             onBookmarkTap: () => _toggleBookmark(document),
-                            onTap: document.category == 'pdf'
-                                ? () => _openPdf(document)
-                                : null,
+                            onTap: () => _openDocument(document),
+                            onOpen: () => _openDocument(document),
+                            onShare: () =>
+                                FileActionsService.share(context, document),
+                            onDetails: () => FileActionsService.showDetails(
+                              context,
+                              document,
+                            ),
                           );
                         }, childCount: documents.length),
                       ),
@@ -509,6 +517,9 @@ class DocumentListTile extends StatelessWidget {
     required this.document,
     required this.bookmarked,
     required this.onBookmarkTap,
+    required this.onOpen,
+    required this.onShare,
+    required this.onDetails,
     this.onTap,
     this.accessedAt,
   });
@@ -516,6 +527,9 @@ class DocumentListTile extends StatelessWidget {
   final SupportedDocument document;
   final bool bookmarked;
   final VoidCallback onBookmarkTap;
+  final VoidCallback onOpen;
+  final VoidCallback onShare;
+  final VoidCallback onDetails;
   final VoidCallback? onTap;
   final DateTime? accessedAt;
 
@@ -572,16 +586,10 @@ class DocumentListTile extends StatelessWidget {
                 size: 21,
               ),
             ),
-            IconButton(
-              onPressed: () {},
-              tooltip: 'More options',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 29, height: 48),
-              icon: const Icon(
-                Icons.more_vert,
-                color: AppColors.mainGrey,
-                size: 21,
-              ),
+            FileActionsMenu(
+              onOpen: onOpen,
+              onShare: onShare,
+              onDetails: onDetails,
             ),
             const SizedBox(width: 7),
           ],

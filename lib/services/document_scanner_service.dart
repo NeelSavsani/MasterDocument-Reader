@@ -342,13 +342,24 @@ String _extensionOf(String filename) {
   return filename.substring(dot + 1).toLowerCase();
 }
 
-String? _categoryForExtension(String extension) {
-  return switch (extension) {
+// String? _categoryForExtension(String extension) {
+//   return switch (extension) {
+//     'pdf' => 'pdf',
+//     'doc' || 'docx' => 'word',
+//     'xls' || 'xlsx' || 'xlsm' || 'xlsb' => 'excel',
+//     'ppt' || 'pptx' || 'pptm' || 'pps' || 'ppsx' => 'ppt',
+//     'txt' => 'txt',
+//     _ => null,
+//   };
+// }
+
+String? _categoryForExtension(String extension){
+  return switch(extension){
     'pdf' => 'pdf',
-    'doc' || 'docx' => 'word',
-    'xls' || 'xlsx' || 'xlsm' || 'xlsb' => 'excel',
-    'ppt' || 'pptx' || 'pptm' || 'pps' || 'ppsx' => 'ppt',
-    'txt' => 'txt',
+    'doc' || 'docx' || 'rtf' || 'odt' => 'word',
+    'xls' || 'xlsx' || 'csv' || 'ods' => 'excel',
+    'ppt' || 'pptx' || 'pps' || 'ppsx' || 'odp' => 'ppt',
+    'txt' || 'md' || 'log' => 'txt',
     _ => null,
   };
 }

@@ -18,6 +18,8 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.OpenableColumns
 import android.provider.MediaStore
+import android.provider.Settings
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
@@ -68,7 +70,34 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
-                if (call.method != "sharePdf" && call.method != "printPdf") {
+                if (call.method == "openFileAccessSettings") {
+                    try {
+                        val settingsIntent = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                            Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                        } else {
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                        }
+                        try {
+                            startActivity(settingsIntent)
+                        } catch (_: Exception) {
+                            if (android.os.Build.VERSION.SDK_INT < 30) throw IllegalStateException()
+                            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                        }
+                        result.success(null)
+                    } catch (_: Exception) {
+                        result.error(
+                            "SETTINGS_UNAVAILABLE",
+                            "Android file access settings could not be opened.",
+                            null,
+                        )
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method !in setOf("sharePdf", "shareFile", "openFile", "printPdf")) {
                     result.notImplemented()
                     return@setMethodCallHandler
                 }
@@ -102,14 +131,34 @@ class MainActivity : FlutterActivity() {
                         "$packageName.fileprovider",
                         file,
                     )
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/pdf"
-                        putExtra(Intent.EXTRA_STREAM, fileUri)
-                        putExtra(Intent.EXTRA_TITLE, fileName)
-                        clipData = ClipData.newUri(contentResolver, fileName, fileUri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val mimeType = call.argument<String>("mimeType")
+                        ?: MimeTypeMap.getSingleton()
+                            .getMimeTypeFromExtension(file.extension.lowercase())
+                        ?: "application/octet-stream"
+                    val fileIntent = if (call.method == "openFile") {
+                        Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(fileUri, mimeType)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                    } else {
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = mimeType
+                            putExtra(Intent.EXTRA_STREAM, fileUri)
+                            putExtra(Intent.EXTRA_TITLE, fileName)
+                            clipData = ClipData.newUri(contentResolver, fileName, fileUri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
                     }
-                    startActivity(Intent.createChooser(shareIntent, "Share PDF"))
+                    if (call.method == "openFile") {
+                        startActivity(fileIntent)
+                    } else {
+                        startActivity(
+                            Intent.createChooser(
+                                fileIntent,
+                                if (mimeType == "application/pdf") "Share PDF" else "Share file",
+                            ),
+                        )
+                    }
                     result.success(null)
                 } catch (error: Exception) {
                     result.error("SHARE_FAILED", error.message, null)
@@ -183,8 +232,20 @@ class MainActivity : FlutterActivity() {
 
     private fun queryIndexedDocuments(): List<Map<String, Any>> {
         val supportedExtensions = listOf(
-            "pdf", "doc", "docx", "xls", "xlsx", "xlsm", "xlsb",
-            "ppt", "pptx", "pptm", "pps", "ppsx", "txt",
+            // PDF
+            "pdf",
+
+            // Documents
+            "doc", "docx", "rtf", "odt",
+
+            // Plain Text
+            "txt", "md", "log",
+
+            // Spreadsheets
+            "xls", "xlsx", "csv", "ods",
+
+            // Presentations
+            "ppt", "pptx", "pps", "ppsx", "odp"
         )
         val selection = supportedExtensions.joinToString(" OR ") {
             "LOWER(${MediaStore.MediaColumns.DISPLAY_NAME}) LIKE ?"

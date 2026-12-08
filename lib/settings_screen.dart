@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_theme.dart';
 import 'more_apps_screen.dart';
 import 'onboard/language_screen.dart';
+import 'services/file_access_permission_service.dart';
 import 'theme/app_colors.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -13,13 +14,48 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   String _query = '';
+  bool? _hasFileAccess;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshFileAccess();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshFileAccess();
+  }
+
+  Future<void> _refreshFileAccess() async {
+    try {
+      final hasAccess = await FileAccessPermissionService.hasFileAccess();
+      if (mounted) setState(() => _hasFileAccess = hasAccess);
+    } catch (error) {
+      debugPrint('Could not check file access: $error');
+    }
+  }
+
+  Future<void> _manageFileAccess() async {
+    try {
+      await FileAccessPermissionService.openFileAccessSettings();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to open Android file access settings.')),
+      );
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
   }
@@ -27,6 +63,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final generalItems = <_SettingsEntry>[
+      _SettingsEntry(
+        icon: Icons.folder_open_outlined,
+        title: 'File Access',
+        subtitle: _hasFileAccess == null
+            ? 'Checking access…'
+            : _hasFileAccess!
+            ? 'Allowed'
+            : 'Not allowed',
+        onTap: _manageFileAccess,
+      ),
       _SettingsEntry(
         icon: Icons.settings_suggest_outlined,
         title: 'App Theme',
@@ -243,13 +289,6 @@ class _SettingsItem extends StatelessWidget {
       title = entry.title,
       subtitle = entry.subtitle,
       onTap = entry.onTap;
-
-  const _SettingsItem({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.onTap,
-  });
 
   final IconData icon;
   final String title;

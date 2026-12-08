@@ -12,6 +12,24 @@ import 'services/document_scanner_service.dart';
 import 'services/recent_files_service.dart';
 import 'theme/app_colors.dart';
 
+Future<void> showDocumentDetailsSheet(
+  BuildContext context, {
+  required String fileName,
+  required String filePath,
+  String category = 'pdf',
+}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (_) => _PdfFileInfoSheet(
+        fileName: fileName,
+        filePath: filePath,
+        category: category,
+      ),
+    );
+
 class PdfViewerScreen extends StatefulWidget {
   const PdfViewerScreen({
     super.key,
@@ -556,15 +574,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
 
   void _showFileInfo() {
     if (!mounted) return;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-      isScrollControlled: true,
-      builder: (_) => _PdfFileInfoSheet(
-        fileName: widget.fileName,
-        filePath: widget.filePath,
-      ),
+    showDocumentDetailsSheet(
+      context,
+      fileName: widget.fileName,
+      filePath: widget.filePath,
     );
   }
 
@@ -1235,10 +1248,15 @@ class _PdfViewOptionRow extends StatelessWidget {
 }
 
 class _PdfFileInfoSheet extends StatefulWidget {
-  const _PdfFileInfoSheet({required this.fileName, required this.filePath});
+  const _PdfFileInfoSheet({
+    required this.fileName,
+    required this.filePath,
+    required this.category,
+  });
 
   final String fileName;
   final String filePath;
+  final String category;
 
   @override
   State<_PdfFileInfoSheet> createState() => _PdfFileInfoSheetState();
@@ -1307,7 +1325,7 @@ class _PdfFileInfoSheetState extends State<_PdfFileInfoSheet> {
                 const SizedBox(height: 24),
                 Center(
                   child: Image.asset(
-                    'assets/images/icons/pdf.png',
+                    'assets/images/icons/${_iconForDocumentCategory(widget.category)}',
                     width: 28,
                     height: 40,
                     fit: BoxFit.contain,
@@ -1364,6 +1382,15 @@ class _PdfFileInfoSheetState extends State<_PdfFileInfoSheet> {
     );
   }
 }
+
+String _iconForDocumentCategory(String category) => switch (category) {
+  'pdf' => 'pdf.png',
+  'word' => 'word.png',
+  'excel' => 'excel.png',
+  'ppt' => 'ppt.png',
+  'txt' => 'txt.png',
+  _ => 'all.png',
+};
 
 class _FileInfoField extends StatelessWidget {
   const _FileInfoField({required this.label, required this.value});

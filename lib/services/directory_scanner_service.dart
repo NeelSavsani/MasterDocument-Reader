@@ -138,37 +138,6 @@ Future<Map<String, Object>> _scanDirectoryContents(String path) async {
   return {'directories': directories, 'files': files};
 }
 
-Future<List<Map<String, Object>>> _scanDirectories(String path) async {
-  final directories = <Map<String, Object>>[];
-  try {
-    await for (final entity
-        in Directory(path).list(followLinks: false, recursive: false)) {
-      if (entity is! Directory) continue;
-      final segments = entity.path
-          .replaceAll('\\', '/')
-          .split('/')
-          .where((segment) => segment.isNotEmpty)
-          .toList();
-      final name = segments.isEmpty ? entity.path : segments.last;
-      directories.add({
-        'path': entity.path,
-        'name': name,
-        'itemCount': await _countDirectItems(entity),
-      });
-    }
-  } on FileSystemException {
-    return directories;
-  }
-
-  directories.sort(
-    (a, b) =>
-        (a['name']! as String).toLowerCase().compareTo(
-          (b['name']! as String).toLowerCase(),
-        ),
-  );
-  return directories;
-}
-
 Future<Map<String, Object>> _searchStorage(
   Map<String, String> arguments,
 ) async {

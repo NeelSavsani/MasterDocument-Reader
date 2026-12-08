@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 
 import 'services/directory_scanner_service.dart';
 import 'services/document_scanner_service.dart';
+import 'services/file_actions_service.dart';
 import 'services/file_access_permission_service.dart';
-import 'services/recent_files_service.dart';
-import 'pdf_viewer_screen.dart';
 import 'theme/app_colors.dart';
+import 'theme/file_actions_menu.dart';
 
 class DirectoriesScreen extends StatefulWidget {
   const DirectoriesScreen({super.key});
@@ -16,7 +16,8 @@ class DirectoriesScreen extends StatefulWidget {
   State<DirectoriesScreen> createState() => _DirectoriesScreenState();
 }
 
-class _DirectoriesScreenState extends State<DirectoriesScreen> {
+class _DirectoriesScreenState extends State<DirectoriesScreen>
+    with WidgetsBindingObserver {
   static const _storageRoot = '/storage/emulated/0';
 
   String _currentPath = _storageRoot;
@@ -34,11 +35,20 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadDirectories();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadDirectories(showLoading: false);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -110,15 +120,7 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
   }
 
   Future<void> _openFile(SupportedDocument document) async {
-    if (document.category != 'pdf') return;
-    await RecentFilesService.recordOpened(document);
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            PdfViewerScreen(filePath: document.path, fileName: document.name),
-      ),
-    );
+    await FileActionsService.open(context, document);
   }
 
   List<StorageDirectory> get _visibleDirectories => _directories
@@ -328,6 +330,10 @@ class _DirectoriesScreenState extends State<DirectoriesScreen> {
                           return _DirectorySearchFileRow(
                             document: file,
                             onTap: () => _openFile(file),
+                            onOpen: () => _openFile(file),
+                            onShare: () => FileActionsService.share(context, file),
+                            onDetails: () =>
+                                FileActionsService.showDetails(context, file),
                           );
                         },
                         childCount: directories.length + files.length,
@@ -398,10 +404,19 @@ class _DirectoryRow extends StatelessWidget {
 }
 
 class _DirectorySearchFileRow extends StatelessWidget {
-  const _DirectorySearchFileRow({required this.document, required this.onTap});
+  const _DirectorySearchFileRow({
+    required this.document,
+    required this.onTap,
+    required this.onOpen,
+    required this.onShare,
+    required this.onDetails,
+  });
 
   final SupportedDocument document;
   final VoidCallback onTap;
+  final VoidCallback onOpen;
+  final VoidCallback onShare;
+  final VoidCallback onDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -453,10 +468,10 @@ class _DirectorySearchFileRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.mainGrey,
-                size: 22,
+              FileActionsMenu(
+                onOpen: onOpen,
+                onShare: onShare,
+                onDetails: onDetails,
               ),
             ],
           ),

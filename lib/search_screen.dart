@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'pdf_viewer_screen.dart';
 import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
-import 'services/recent_files_service.dart';
+import 'services/file_actions_service.dart';
 import 'theme/app_colors.dart';
+import 'theme/file_actions_menu.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, this.initialCategoryKey = 'all'});
@@ -16,7 +16,8 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends State<SearchScreen>
+    with WidgetsBindingObserver {
   static const _categories = <(String, String)>[
     ('All', 'all'),
     ('PDF', 'pdf'),
@@ -37,11 +38,19 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _selectedCategory = widget.initialCategoryKey;
     DocumentScannerService.documentsNotifier.addListener(
       _onIndexedDocumentsChanged,
     );
     _loadDocuments();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadDocuments(forceRefresh: false);
+    }
   }
 
   void _onIndexedDocumentsChanged() {
@@ -56,6 +65,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     DocumentScannerService.documentsNotifier.removeListener(
       _onIndexedDocumentsChanged,
     );
@@ -125,15 +135,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _openDocument(SupportedDocument document) async {
-    if (document.category != 'pdf') return;
-    await RecentFilesService.recordOpened(document);
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            PdfViewerScreen(filePath: document.path, fileName: document.name),
-      ),
-    );
+    await FileActionsService.open(context, document);
   }
 
   @override
@@ -261,6 +263,13 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                             onTap: () => _openDocument(document),
                             onBookmarkTap: () => _toggleBookmark(document),
+                            onOpen: () => _openDocument(document),
+                            onShare: () =>
+                                FileActionsService.share(context, document),
+                            onDetails: () => FileActionsService.showDetails(
+                              context,
+                              document,
+                            ),
                           );
                         },
                       ),
@@ -321,12 +330,18 @@ class _SearchResultRow extends StatelessWidget {
     required this.bookmarked,
     required this.onTap,
     required this.onBookmarkTap,
+    required this.onOpen,
+    required this.onShare,
+    required this.onDetails,
   });
 
   final SupportedDocument document;
   final bool bookmarked;
   final VoidCallback onTap;
   final VoidCallback onBookmarkTap;
+  final VoidCallback onOpen;
+  final VoidCallback onShare;
+  final VoidCallback onDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -383,9 +398,10 @@ class _SearchResultRow extends StatelessWidget {
                 size: 25,
               ),
             ),
-            IconButton(
-              onPressed: () {},
-              icon: const Icon(Icons.more_vert, color: AppColors.mainGrey),
+            FileActionsMenu(
+              onOpen: onOpen,
+              onShare: onShare,
+              onDetails: onDetails,
             ),
             const SizedBox(width: 8),
           ],

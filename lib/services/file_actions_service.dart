@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../pdf_viewer_screen.dart';
+import 'document_scanner_service.dart';
+import 'recent_files_service.dart';
+
+class FileActionsService {
+  FileActionsService._();
+
+  static const _channel = MethodChannel('master_document_reader/sharing');
+
+  static Future<void> open(BuildContext context, SupportedDocument document) async {
+    if (document.category == 'pdf') {
+      await RecentFilesService.recordOpened(document);
+      if (!context.mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfViewerScreen(
+            filePath: document.path,
+            fileName: document.name,
+          ),
+        ),
+      );
+      return;
+    }
+
+    await _invokeFileAction(
+      context,
+      method: 'openFile',
+      document: document,
+      failureMessage: 'Unable to open this file.',
+    );
+  }
+
+  static Future<void> share(
+    BuildContext context,
+    SupportedDocument document,
+  ) => _invokeFileAction(
+    context,
+    method: 'shareFile',
+    document: document,
+    failureMessage: 'Unable to share this file.',
+  );
+
+  static Future<void> showDetails(
+    BuildContext context,
+    SupportedDocument document,
+  ) => showDocumentDetailsSheet(
+    context,
+    fileName: document.name,
+    filePath: document.path,
+    category: document.category,
+  );
+
+  static Future<void> _invokeFileAction(
+    BuildContext context, {
+    required String method,
+    required SupportedDocument document,
+    required String failureMessage,
+  }) async {
+    try {
+      await _channel.invokeMethod<void>(method, {
+        'path': document.path,
+        'fileName': document.name,
+      });
+    } on PlatformException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? failureMessage)),
+      );
+    } on MissingPluginException {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(failureMessage)),
+      );
+    }
+  }
+}

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 
 import 'all_files_screen.dart';
 import 'directories_screen.dart';
-import 'pdf_viewer_screen.dart';
 import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'services/recent_files_service.dart';
+import 'services/file_actions_service.dart';
 import 'settings_screen.dart';
 import 'search_screen.dart';
 import 'theme/app_colors.dart';
@@ -135,14 +135,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _openPdf(SupportedDocument document) async {
-    await RecentFilesService.recordOpened(document);
     if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            PdfViewerScreen(filePath: document.path, fileName: document.name),
-      ),
-    );
+    await FileActionsService.open(context, document);
     await _loadBookmarks();
     await _loadRecentFiles();
   }
@@ -310,7 +304,11 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
             accessedAt: entry.openedAt,
             onBookmarkTap: () => _toggleBookmarkFromRecent(document),
-            onTap: document.category == 'pdf' ? () => _openPdf(document) : null,
+            onTap: () => _openPdf(document),
+            onOpen: () => _openPdf(document),
+            onShare: () => FileActionsService.share(context, document),
+            onDetails: () =>
+                FileActionsService.showDetails(context, document),
           );
         },
       );
@@ -337,7 +335,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           document: document,
           bookmarked: true,
           onBookmarkTap: () => _removeBookmark(document),
-          onTap: document.category == 'pdf' ? () => _openPdf(document) : null,
+          onTap: () => _openPdf(document),
+          onOpen: () => _openPdf(document),
+          onShare: () => FileActionsService.share(context, document),
+          onDetails: () => FileActionsService.showDetails(context, document),
         );
       },
     );
