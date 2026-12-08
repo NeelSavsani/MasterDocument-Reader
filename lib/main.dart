@@ -1,24 +1,142 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'onboard/splash_screen.dart';
+import 'pdf_viewer_screen.dart';
+import 'services/document_scanner_service.dart';
+import 'services/recent_files_service.dart';
 import 'theme/app_colors.dart';
 
-void main() {
-  runApp(const MasterDocumentReaderApp());
+const _incomingPdfMethodChannel = MethodChannel(
+  'master_document_reader/sharing',
+);
+const _incomingPdfEventChannel = EventChannel(
+  'master_document_reader/incoming_pdf_events',
+);
+final _appNavigatorKey = GlobalKey<NavigatorState>();
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  Map<String, String>? initialPdf;
+  try {
+    initialPdf = await _incomingPdfMethodChannel.invokeMapMethod<String, String>(
+      'getInitialPdf',
+    );
+  } on PlatformException catch (error) {
+    debugPrint('Could not read the incoming PDF: ${error.message}');
+  } on MissingPluginException {
+    // Keep normal app startup available on platforms without the Android bridge.
+  }
+  runApp(MasterDocumentReaderApp(initialPdf: initialPdf));
 }
 
-class MasterDocumentReaderApp extends StatelessWidget {
-  const MasterDocumentReaderApp({super.key});
+class MasterDocumentReaderApp extends StatefulWidget {
+  const MasterDocumentReaderApp({super.key, this.initialPdf});
+
+  final Map<String, String>? initialPdf;
+
+  @override
+  State<MasterDocumentReaderApp> createState() => _MasterDocumentReaderAppState();
+}
+
+class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
+  StreamSubscription<dynamic>? _incomingPdfSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _incomingPdfSubscription = _incomingPdfEventChannel
+        .receiveBroadcastStream()
+        .listen(_openIncomingPdf, onError: (Object error) {
+          debugPrint('Could not receive an incoming PDF: $error');
+        });
+    if (widget.initialPdf != null) {
+      _recordIncomingPdf(widget.initialPdf!);
+    }
+  }
+
+  Future<void> _openIncomingPdf(dynamic event) async {
+    if (event is! Map) return;
+    final pdf = Map<String, String>.from(event);
+    final path = pdf['path'];
+    final name = pdf['name'];
+    if (path == null || name == null) return;
+
+    final file = File(path);
+    if (!await file.exists()) return;
+    final stat = await file.stat();
+    await RecentFilesService.recordOpened(
+      SupportedDocument(
+        path: path,
+        name: name,
+        category: 'pdf',
+        sizeBytes: stat.size,
+        modified: stat.modified,
+      ),
+    );
+    final navigator = _appNavigatorKey.currentState;
+    if (navigator == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openIncomingPdf(pdf);
+      });
+      return;
+    }
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PdfViewerScreen(filePath: path, fileName: name),
+      ),
+    );
+  }
+
+  void _recordIncomingPdf(Map<String, String> pdf) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _saveIncomingPdf(pdf);
+    });
+  }
+
+  Future<void> _saveIncomingPdf(Map<String, String> pdf) async {
+    final path = pdf['path'];
+    final name = pdf['name'];
+    if (path == null || name == null) return;
+    final file = File(path);
+    if (!await file.exists()) return;
+    final stat = await file.stat();
+    await RecentFilesService.recordOpened(
+      SupportedDocument(
+        path: path,
+        name: name,
+        category: 'pdf',
+        sizeBytes: stat.size,
+        modified: stat.modified,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _incomingPdfSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final initialPdf = widget.initialPdf;
     return MaterialApp(
+      navigatorKey: _appNavigatorKey,
       title: 'Master Document Reader',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: AppColors.mainBackground,
       ),
-      home: const SplashScreen(),
+      home: initialPdf == null
+          ? const SplashScreen()
+          : PdfViewerScreen(
+              filePath: initialPdf['path']!,
+              fileName: initialPdf['name']!,
+            ),
     );
   }
 }

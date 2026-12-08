@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.neelsavsani.masterdocumentreader.masterdocumentreader"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
