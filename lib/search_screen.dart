@@ -19,15 +19,6 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen>
     with WidgetsBindingObserver {
-  static const _categories = <(String, String)>[
-    ('All', 'all'),
-    ('PDF', 'pdf'),
-    ('Word', 'word'),
-    ('Excel', 'excel'),
-    ('PPT', 'ppt'),
-    ('TXT', 'txt'),
-  ];
-
   final _searchController = TextEditingController();
   List<SupportedDocument> _documents = const [];
   final Set<String> _bookmarkedPaths = {};
@@ -43,7 +34,10 @@ class _SearchScreenState extends State<SearchScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _selectedCategory = widget.initialCategoryKey;
+    _selectedCategory =
+        const {'bookmarks', 'recent'}.contains(widget.initialCategoryKey)
+        ? widget.initialCategoryKey
+        : 'all';
     DocumentScannerService.documentsNotifier.addListener(
       _onIndexedDocumentsChanged,
     );
@@ -251,22 +245,6 @@ class _SearchScreenState extends State<SearchScreen>
                 ],
               ),
             ),
-            if (!_isSavedCollection)
-              SizedBox(
-                height: 58,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 0),
-                  children: [
-                    for (final (label, key) in _categories)
-                      _SearchCategoryTab(
-                        label: label,
-                        selected: _selectedCategory == key,
-                        onTap: () => setState(() => _selectedCategory = key),
-                      ),
-                  ],
-                ),
-              ),
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.selectedBlue,
@@ -322,48 +300,6 @@ class _SearchScreenState extends State<SearchScreen>
       ),
     );
   }
-}
-
-class _SearchCategoryTab extends StatelessWidget {
-  const _SearchCategoryTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: SizedBox(
-      width: 88,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.mainGrey,
-              fontSize: 16,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            width: selected ? 40 : 0,
-            height: 3,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 class _SearchResultRow extends StatelessWidget {

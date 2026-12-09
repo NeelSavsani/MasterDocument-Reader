@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'services/document_scanner_service.dart';
 import 'services/bookmark_service.dart';
@@ -7,6 +8,7 @@ import 'services/file_access_permission_service.dart';
 import 'services/file_actions_service.dart';
 import 'search_screen.dart';
 import 'theme/app_colors.dart';
+import 'theme/file_category_tabs.dart';
 import 'theme/file_actions_menu.dart';
 
 class AllFilesScreen extends StatefulWidget {
@@ -34,13 +36,15 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   bool _isRequestingAccess = false;
   String _sortBy = 'date';
   bool _sortAscending = false;
+  late String _selectedCategoryKey;
 
   bool get _isSavedCollection =>
-      widget.categoryKey == 'bookmarks' || widget.categoryKey == 'recent';
+      _selectedCategoryKey == 'bookmarks' || _selectedCategoryKey == 'recent';
 
   @override
   void initState() {
     super.initState();
+    _selectedCategoryKey = widget.categoryKey;
     WidgetsBinding.instance.addObserver(this);
     if (_isSavedCollection) {
       _loadSavedCollection();
@@ -132,7 +136,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
       }
     });
     await BookmarkService.setBookmarked(document, bookmarked: bookmarked);
-    if (widget.categoryKey == 'bookmarks' && !bookmarked && mounted) {
+    if (_selectedCategoryKey == 'bookmarks' && !bookmarked && mounted) {
       setState(
         () => _savedBookmarks = _savedBookmarks
             .where((item) => item.path != document.path)
@@ -179,7 +183,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   }
 
   List<SupportedDocument> get _visibleDocuments {
-    final source = switch (widget.categoryKey) {
+    final source = switch (_selectedCategoryKey) {
       'bookmarks' => _savedBookmarks,
       'recent' => _recentDocuments.map((entry) => entry.document).toList(),
       _ => _documents,
@@ -188,8 +192,8 @@ class _AllFilesScreenState extends State<AllFilesScreen>
         .where(
           (document) =>
               _isSavedCollection ||
-              widget.categoryKey == 'all' ||
-              document.category == widget.categoryKey,
+              _selectedCategoryKey == 'all' ||
+              document.category == _selectedCategoryKey,
         )
         .toList();
     filtered.sort((a, b) {
@@ -198,19 +202,19 @@ class _AllFilesScreenState extends State<AllFilesScreen>
         'fileSize' => a.sizeBytes.compareTo(b.sizeBytes),
         'fileType' => a.category.compareTo(b.category),
         _ =>
-          widget.categoryKey == 'recent'
+          _selectedCategoryKey == 'recent'
               ? _recentIndex(b.path).compareTo(_recentIndex(a.path))
               : a.modified.compareTo(b.modified),
       };
       if (_sortBy == 'fileType' && comparison == 0) {
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       }
-      if (widget.categoryKey == 'recent' && _sortBy == 'date') {
+      if (_selectedCategoryKey == 'recent' && _sortBy == 'date') {
         return comparison;
       }
       return _sortAscending ? comparison : -comparison;
     });
-    if (widget.categoryKey == 'recent' && _sortBy == 'date') return filtered;
+    if (_selectedCategoryKey == 'recent' && _sortBy == 'date') return filtered;
     return filtered;
   }
 
@@ -226,7 +230,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
         builder: (context, setSheetState) => _SortOptionsSheet(
           selectedSort: selectedSort,
           ascending: sortAscending,
-          showFileType: widget.categoryKey == 'all',
+          showFileType: _selectedCategoryKey == 'all',
           onSortChanged: (value) => setSheetState(() => selectedSort = value),
           onOrderChanged: (value) => setSheetState(() => sortAscending = value),
           onApply: () {
@@ -251,140 +255,204 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     return null;
   }
 
+  String get _currentTitle => switch (_selectedCategoryKey) {
+    'all' => 'All Files',
+    'pdf' => 'PDF Files',
+    'word' => 'Word Files',
+    'excel' => 'Excel Files',
+    'ppt' => 'PPT Files',
+    'txt' => 'TXT Files',
+    _ => widget.title,
+  };
+
+  Color get _headerColor => switch (_selectedCategoryKey) {
+    'pdf' => AppColors.pdfHeader,
+    'word' => AppColors.wordHeader,
+    'excel' => AppColors.excelHeader,
+    'ppt' => AppColors.pptHeader,
+    'txt' => AppColors.txtHeader,
+    'bookmarks' => AppColors.bookmarkHeader,
+    'recent' => AppColors.recentHeader,
+    _ => AppColors.allFilesHeader,
+  };
+
   @override
   Widget build(BuildContext context) {
     final documents = _visibleDocuments;
-    return Scaffold(
-      backgroundColor: AppColors.mainBackground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 2, 6, 4),
-              child: SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                      color: Colors.white,
-                    ),
-                    Expanded(
-                      child: Text(
-                        widget.title,
-                        style: TextStyle(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: _headerColor,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: AppColors.mainBackground,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.mainBackground,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                color: _headerColor,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 2, 6, 4),
+                  child: SizedBox(
+                    height: 48,
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                           color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
                         ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SearchScreen(
-                            initialCategoryKey: widget.categoryKey,
-                          ),
-                        ),
-                      ),
-                      tooltip: 'Search',
-                      icon: const Icon(
-                        Icons.search,
-                        color: Colors.white,
-                        size: 24,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: _showSortOptions,
-                      tooltip: 'Sort files',
-                      icon: const Icon(
-                        Icons.sort,
-                        color: Colors.white,
-                        size: 23,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.selectedBlue,
-                onRefresh: () => _isSavedCollection
-                    ? _loadSavedCollection(showLoading: false)
-                    : _loadDocuments(showLoading: false, forceRefresh: true),
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    if (_isLoading)
-                      const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.selectedBlue,
-                          ),
-                        ),
-                      )
-                    else if (!_hasAccess && !_isSavedCollection)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: _EmptyFileState(
-                          message: 'Storage access is needed to show files',
-                          buttonLabel: _isRequestingAccess
-                              ? 'Waiting for access…'
-                              : 'Allow storage access',
-                          onPressed: _isRequestingAccess
-                              ? null
-                              : _requestAccess,
-                        ),
-                      )
-                    else if (documents.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
+                        Expanded(
                           child: Text(
-                            widget.categoryKey == 'recent'
-                                ? 'No recent files'
-                                : widget.categoryKey == 'bookmarks'
-                                ? 'No bookmarked files'
-                                : 'No ${widget.title.toLowerCase()} files found',
-                            style: const TextStyle(
-                              color: AppColors.mainGrey,
-                              fontSize: 14,
+                            _currentTitle,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                      )
-                    else
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final document = documents[index];
-                          return DocumentListTile(
-                            document: document,
-                            accessedAt: widget.categoryKey == 'recent'
-                                ? _openedAtFor(document.path)
-                                : null,
-                            bookmarked: _bookmarkedPaths.contains(
-                              document.path,
+                        IconButton(
+                          onPressed: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => SearchScreen(
+                                initialCategoryKey: _selectedCategoryKey,
+                              ),
                             ),
-                            onBookmarkTap: () => _toggleBookmark(document),
-                            onTap: () => _openDocument(document),
-                            onOpen: () => _openDocument(document),
-                            onShare: () =>
-                                FileActionsService.share(context, document),
-                            onDetails: () => FileActionsService.showDetails(
-                              context,
-                              document,
-                            ),
-                          );
-                        }, childCount: documents.length),
-                      ),
-                  ],
+                          ),
+                          tooltip: 'Search',
+                          icon: const Icon(
+                            Icons.search,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _showSortOptions,
+                          tooltip: 'Sort files',
+                          icon: const Icon(
+                            Icons.sort,
+                            color: Colors.white,
+                            size: 23,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(18),
+                  ),
+                  child: ColoredBox(
+                    color: AppColors.mainBackground,
+                    child: Column(
+                      children: [
+                        if (!_isSavedCollection)
+                          FileCategoryTabs(
+                            selectedCategory: _selectedCategoryKey,
+                            onSelected: (category) =>
+                                setState(() => _selectedCategoryKey = category),
+                          ),
+                        Expanded(
+                          child: RefreshIndicator(
+                            color: AppColors.selectedBlue,
+                            onRefresh: () => _isSavedCollection
+                                ? _loadSavedCollection(showLoading: false)
+                                : _loadDocuments(
+                                    showLoading: false,
+                                    forceRefresh: true,
+                                  ),
+                            child: CustomScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              slivers: [
+                                if (_isLoading)
+                                  const SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        color: AppColors.selectedBlue,
+                                      ),
+                                    ),
+                                  )
+                                else if (!_hasAccess && !_isSavedCollection)
+                                  SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: _EmptyFileState(
+                                      message: 'Storage access is needed to show files',
+                                      buttonLabel: _isRequestingAccess
+                                          ? 'Waiting for access…'
+                                          : 'Allow storage access',
+                                      onPressed: _isRequestingAccess
+                                          ? null
+                                          : _requestAccess,
+                                    ),
+                                  )
+                                else if (documents.isEmpty)
+                                  SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: Center(
+                                      child: Text(
+                                        _selectedCategoryKey == 'recent'
+                                            ? 'No recent files'
+                                            : _selectedCategoryKey ==
+                                                  'bookmarks'
+                                            ? 'No bookmarked files'
+                                            : 'No ${_currentTitle.toLowerCase()} files found',
+                                        style: const TextStyle(
+                                          color: AppColors.mainGrey,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  SliverList(
+                                    delegate: SliverChildBuilderDelegate((
+                                      context,
+                                      index,
+                                    ) {
+                                      final document = documents[index];
+                                      return DocumentListTile(
+                                        document: document,
+                                        accessedAt:
+                                            _selectedCategoryKey == 'recent'
+                                            ? _openedAtFor(document.path)
+                                            : null,
+                                        bookmarked: _bookmarkedPaths.contains(
+                                          document.path,
+                                        ),
+                                        onBookmarkTap: () =>
+                                            _toggleBookmark(document),
+                                        onTap: () => _openDocument(document),
+                                        onOpen: () => _openDocument(document),
+                                        onShare: () => FileActionsService.share(
+                                          context,
+                                          document,
+                                        ),
+                                        onDetails: () =>
+                                            FileActionsService.showDetails(
+                                              context,
+                                              document,
+                                            ),
+                                      );
+                                    }, childCount: documents.length),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

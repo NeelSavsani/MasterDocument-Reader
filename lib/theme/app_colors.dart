@@ -10,4 +10,12 @@ abstract final class AppColors {
   static const Color mainGrey = Color(0xFF767A7F);
   static const Color textWhite = Color(0xFFFFFFFF);
   static const Color textBlack = Color(0xFF000000);
+  static const Color allFilesHeader = Color(0xFF5592E3);
+  static const Color pdfHeader = Color(0xFFE04C4C);
+  static const Color wordHeader = Color(0xFF5592E3);
+  static const Color excelHeader = Color(0xFF4CAE76);
+  static const Color pptHeader = Color(0xFFFF954C);
+  static const Color txtHeader = Color(0xFF8E96B3);
+  static const Color bookmarkHeader = Color(0xFFFEC24B);
+  static const Color recentHeader = Color(0xFF7997FF);
 }
