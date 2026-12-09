@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'all_files_screen.dart';
 import 'directories_screen.dart';
@@ -12,6 +13,7 @@ import 'settings_screen.dart';
 import 'search_screen.dart';
 import 'theme/app_colors.dart';
 import 'theme/bottom_menu_bar.dart';
+import 'theme/pdf_tool_icons.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -43,81 +45,24 @@ class _DashboardScreenState extends State<DashboardScreen>
   ];
 
   static const _topTools = <_ToolDefinition>[
-    _ToolDefinition(
-      'Image to PDF',
-      icon: Icons.image_outlined,
-      color: Color(0xFFFFA98F),
-      badgeAsset: 'pdf.png',
-    ),
-    _ToolDefinition(
-      'Scan to PDF',
-      icon: Icons.document_scanner_outlined,
-      color: Color(0xFF00D6BE),
-    ),
-    _ToolDefinition(
-      'Create PDF',
-      asset: 'pdf.png',
-      badgeIcon: Icons.add_circle,
-      badgeColor: Color(0xFFFF625A),
-    ),
-    _ToolDefinition('PDF to Word', asset: 'pdf.png', badgeAsset: 'word.png'),
-    _ToolDefinition('Word To PDF', asset: 'word.png', badgeAsset: 'pdf.png'),
-    _ToolDefinition(
-      'PDF to Image',
-      asset: 'pdf.png',
-      badgeIcon: Icons.image,
-      badgeColor: Color(0xFF4CC8E8),
-    ),
-    _ToolDefinition('PPT to PDF', asset: 'ppt.png', badgeAsset: 'pdf.png'),
+    _ToolDefinition('Image to PDF'),
+    _ToolDefinition('Scan to PDF'),
+    _ToolDefinition('Create PDF'),
+    _ToolDefinition('PDF to Word'),
+    _ToolDefinition('Word to PDF'),
+    _ToolDefinition('PDF to Image'),
+    _ToolDefinition('PPT to PDF'),
   ];
 
   static const _documentTools = <_ToolDefinition>[
-    _ToolDefinition(
-      'Edit Text',
-      asset: 'pdf.png',
-      badgeIcon: Icons.edit,
-      badgeColor: Color(0xFFFF875F),
-    ),
-    _ToolDefinition(
-      'Annotate',
-      icon: Icons.document_scanner_outlined,
-      color: Color(0xFF00D6BE),
-    ),
-    _ToolDefinition(
-      'Add Text',
-      asset: 'pdf.png',
-      badgeIcon: Icons.add_circle,
-      badgeColor: Color(0xFFFF625A),
-    ),
-    _ToolDefinition(
-      'Fill & Sign',
-      asset: 'word.png',
-      badgeIcon: Icons.draw,
-      badgeColor: Color(0xFF2196F3),
-    ),
-    _ToolDefinition(
-      'Merge PDF',
-      asset: 'pdf.png',
-      badgeIcon: Icons.call_merge,
-      badgeColor: Color(0xFFFF875F),
-    ),
-    _ToolDefinition(
-      'Split PDF',
-      icon: Icons.document_scanner_outlined,
-      color: Color(0xFF00D6BE),
-    ),
-    _ToolDefinition(
-      'Manage Pages',
-      asset: 'pdf.png',
-      badgeIcon: Icons.auto_awesome_mosaic,
-      badgeColor: Color(0xFFFF625A),
-    ),
-    _ToolDefinition(
-      'Compress PDF',
-      asset: 'word.png',
-      badgeIcon: Icons.compress,
-      badgeColor: Color(0xFF2196F3),
-    ),
+    _ToolDefinition('Edit Text'),
+    _ToolDefinition('Annotate PDF'),
+    _ToolDefinition('Add Text'),
+    _ToolDefinition('Fill & Sign PDF'),
+    _ToolDefinition('Merge PDF'),
+    _ToolDefinition('Split PDF'),
+    _ToolDefinition('Manage Pages'),
+    _ToolDefinition('Compress PDF'),
   ];
 
   @override
@@ -439,23 +384,9 @@ class _CategoryTile extends StatelessWidget {
 }
 
 class _ToolDefinition {
-  const _ToolDefinition(
-    this.label, {
-    this.asset,
-    this.icon,
-    this.color = Colors.white,
-    this.badgeAsset,
-    this.badgeIcon,
-    this.badgeColor = AppColors.selectedBlue,
-  });
+  const _ToolDefinition(this.label);
 
   final String label;
-  final String? asset;
-  final IconData? icon;
-  final Color color;
-  final String? badgeAsset;
-  final IconData? badgeIcon;
-  final Color badgeColor;
 }
 
 class _ToolTile extends StatelessWidget {
@@ -464,27 +395,17 @@ class _ToolTile extends StatelessWidget {
   final _ToolDefinition tool;
 
   Widget _leading() {
-    if (tool.asset != null) {
-      return Image.asset(
-        'assets/images/icons/${tool.asset}',
-        width: 26,
-        height: 31,
-        fit: BoxFit.contain,
-      );
+    for (final icon in PdfToolIcons.all) {
+      if (icon.label == tool.label) {
+        return SvgPicture.string(
+          icon.svg,
+          width: 36,
+          height: 36,
+          fit: BoxFit.contain,
+        );
+      }
     }
-    return Icon(tool.icon, color: tool.color, size: 27);
-  }
-
-  Widget _badge() {
-    if (tool.badgeAsset != null) {
-      return Image.asset(
-        'assets/images/icons/${tool.badgeAsset}',
-        width: 19,
-        height: 23,
-        fit: BoxFit.contain,
-      );
-    }
-    return Icon(tool.badgeIcon, color: tool.badgeColor, size: 17);
+    return const SizedBox(width: 36, height: 36);
   }
 
   @override
@@ -502,14 +423,7 @@ class _ToolTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
             ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                _leading(),
-                if (tool.badgeAsset != null || tool.badgeIcon != null)
-                  Positioned(right: 5, bottom: 4, child: _badge()),
-              ],
-            ),
+            child: Stack(alignment: Alignment.center, children: [_leading()]),
           ),
           const SizedBox(height: 4),
           Text(
