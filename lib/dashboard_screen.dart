@@ -42,6 +42,84 @@ class _DashboardScreenState extends State<DashboardScreen>
     _DocumentCategory('Recent', 'recent.png', 'recent'),
   ];
 
+  static const _topTools = <_ToolDefinition>[
+    _ToolDefinition(
+      'Image to PDF',
+      icon: Icons.image_outlined,
+      color: Color(0xFFFFA98F),
+      badgeAsset: 'pdf.png',
+    ),
+    _ToolDefinition(
+      'Scan to PDF',
+      icon: Icons.document_scanner_outlined,
+      color: Color(0xFF00D6BE),
+    ),
+    _ToolDefinition(
+      'Create PDF',
+      asset: 'pdf.png',
+      badgeIcon: Icons.add_circle,
+      badgeColor: Color(0xFFFF625A),
+    ),
+    _ToolDefinition('PDF to Word', asset: 'pdf.png', badgeAsset: 'word.png'),
+    _ToolDefinition('Word To PDF', asset: 'word.png', badgeAsset: 'pdf.png'),
+    _ToolDefinition(
+      'PDF to Image',
+      asset: 'pdf.png',
+      badgeIcon: Icons.image,
+      badgeColor: Color(0xFF4CC8E8),
+    ),
+    _ToolDefinition('PPT to PDF', asset: 'ppt.png', badgeAsset: 'pdf.png'),
+  ];
+
+  static const _documentTools = <_ToolDefinition>[
+    _ToolDefinition(
+      'Edit Text',
+      asset: 'pdf.png',
+      badgeIcon: Icons.edit,
+      badgeColor: Color(0xFFFF875F),
+    ),
+    _ToolDefinition(
+      'Annotate',
+      icon: Icons.document_scanner_outlined,
+      color: Color(0xFF00D6BE),
+    ),
+    _ToolDefinition(
+      'Add Text',
+      asset: 'pdf.png',
+      badgeIcon: Icons.add_circle,
+      badgeColor: Color(0xFFFF625A),
+    ),
+    _ToolDefinition(
+      'Fill & Sign',
+      asset: 'word.png',
+      badgeIcon: Icons.draw,
+      badgeColor: Color(0xFF2196F3),
+    ),
+    _ToolDefinition(
+      'Merge PDF',
+      asset: 'pdf.png',
+      badgeIcon: Icons.call_merge,
+      badgeColor: Color(0xFFFF875F),
+    ),
+    _ToolDefinition(
+      'Split PDF',
+      icon: Icons.document_scanner_outlined,
+      color: Color(0xFF00D6BE),
+    ),
+    _ToolDefinition(
+      'Manage Pages',
+      asset: 'pdf.png',
+      badgeIcon: Icons.auto_awesome_mosaic,
+      badgeColor: Color(0xFFFF625A),
+    ),
+    _ToolDefinition(
+      'Compress PDF',
+      asset: 'word.png',
+      badgeIcon: Icons.compress,
+      badgeColor: Color(0xFF2196F3),
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -249,10 +327,46 @@ class _DashboardScreenState extends State<DashboardScreen>
                     thickness: 1,
                     color: Color(0xFF252A33),
                   ),
-                  const Expanded(child: SizedBox.expand()),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(left: 11, bottom: 8),
+                            child: Text(
+                              'Tools',
+                              style: TextStyle(
+                                color: AppColors.mainGrey,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          _buildToolsGrid(_topTools),
+                          const SizedBox(height: 30),
+                          _buildToolsGrid(_documentTools),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildToolsGrid(List<_ToolDefinition> tools) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        mainAxisExtent: 88,
+      ),
+      itemCount: tools.length,
+      itemBuilder: (context, index) => _ToolTile(tool: tools[index]),
     );
   }
 }
@@ -316,6 +430,97 @@ class _CategoryTile extends StatelessWidget {
               fontSize: 8,
               fontWeight: FontWeight.w600,
               height: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolDefinition {
+  const _ToolDefinition(
+    this.label, {
+    this.asset,
+    this.icon,
+    this.color = Colors.white,
+    this.badgeAsset,
+    this.badgeIcon,
+    this.badgeColor = AppColors.selectedBlue,
+  });
+
+  final String label;
+  final String? asset;
+  final IconData? icon;
+  final Color color;
+  final String? badgeAsset;
+  final IconData? badgeIcon;
+  final Color badgeColor;
+}
+
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({required this.tool});
+
+  final _ToolDefinition tool;
+
+  Widget _leading() {
+    if (tool.asset != null) {
+      return Image.asset(
+        'assets/images/icons/${tool.asset}',
+        width: 26,
+        height: 31,
+        fit: BoxFit.contain,
+      );
+    }
+    return Icon(tool.icon, color: tool.color, size: 27);
+  }
+
+  Widget _badge() {
+    if (tool.badgeAsset != null) {
+      return Image.asset(
+        'assets/images/icons/${tool.badgeAsset}',
+        width: 19,
+        height: 23,
+        fit: BoxFit.contain,
+      );
+    }
+    return Icon(tool.badgeIcon, color: tool.badgeColor, size: 17);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () {},
+      borderRadius: BorderRadius.circular(12),
+      child: Column(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.cardBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                _leading(),
+                if (tool.badgeAsset != null || tool.badgeIcon != null)
+                  Positioned(right: 5, bottom: 4, child: _badge()),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            tool.label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              height: 1.1,
             ),
           ),
         ],
