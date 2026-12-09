@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'services/document_scanner_service.dart';
 import 'services/bookmark_service.dart';
+import 'services/recent_files_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'services/file_actions_service.dart';
 import 'search_screen.dart';
@@ -25,6 +26,8 @@ class AllFilesScreen extends StatefulWidget {
 class _AllFilesScreenState extends State<AllFilesScreen>
     with WidgetsBindingObserver {
   List<SupportedDocument> _documents = const [];
+  List<SupportedDocument> _savedBookmarks = const [];
+  List<RecentDocument> _recentDocuments = const [];
   final Set<String> _bookmarkedPaths = {};
   bool _isLoading = true;
   bool _hasAccess = false;
@@ -32,25 +35,37 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   String _sortBy = 'date';
   bool _sortAscending = false;
 
+  bool get _isSavedCollection =>
+      widget.categoryKey == 'bookmarks' || widget.categoryKey == 'recent';
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    DocumentScannerService.documentsNotifier.addListener(
-      _onIndexedDocumentsChanged,
-    );
-    _loadDocuments();
-    _loadBookmarks();
+    if (_isSavedCollection) {
+      _loadSavedCollection();
+    } else {
+      DocumentScannerService.documentsNotifier.addListener(
+        _onIndexedDocumentsChanged,
+      );
+      _loadDocuments();
+      _loadBookmarks();
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _loadDocuments(showLoading: false);
+      if (_isSavedCollection) {
+        _loadSavedCollection(showLoading: false);
+      } else {
+        _loadDocuments(showLoading: false);
+      }
     }
   }
 
   void _onIndexedDocumentsChanged() {
+    if (_isSavedCollection) return;
     final documents = DocumentScannerService.documentsNotifier.value;
     if (!mounted || documents == null) return;
     setState(() {
@@ -63,9 +78,11 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    DocumentScannerService.documentsNotifier.removeListener(
-      _onIndexedDocumentsChanged,
-    );
+    if (!_isSavedCollection) {
+      DocumentScannerService.documentsNotifier.removeListener(
+        _onIndexedDocumentsChanged,
+      );
+    }
     super.dispose();
   }
 
@@ -73,10 +90,36 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     final bookmarks = await BookmarkService.getBookmarks();
     if (!mounted) return;
     setState(() {
+      _savedBookmarks = bookmarks;
       _bookmarkedPaths
         ..clear()
         ..addAll(bookmarks.map((document) => document.path));
     });
+  }
+
+  Future<void> _loadSavedCollection({bool showLoading = true}) async {
+    if (showLoading) setState(() => _isLoading = true);
+    try {
+      final values = await Future.wait([
+        BookmarkService.getBookmarks(),
+        RecentFilesService.getRecentDocuments(),
+      ]);
+      if (!mounted) return;
+      final bookmarks = values[0] as List<SupportedDocument>;
+      final recent = values[1] as List<RecentDocument>;
+      setState(() {
+        _savedBookmarks = bookmarks;
+        _recentDocuments = recent;
+        _bookmarkedPaths
+          ..clear()
+          ..addAll(bookmarks.map((document) => document.path));
+        _hasAccess = true;
+        _isLoading = false;
+      });
+    } catch (error) {
+      debugPrint('Could not load saved documents: $error');
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _toggleBookmark(SupportedDocument document) async {
@@ -89,6 +132,13 @@ class _AllFilesScreenState extends State<AllFilesScreen>
       }
     });
     await BookmarkService.setBookmarked(document, bookmarked: bookmarked);
+    if (widget.categoryKey == 'bookmarks' && !bookmarked && mounted) {
+      setState(
+        () => _savedBookmarks = _savedBookmarks
+            .where((item) => item.path != document.path)
+            .toList(),
+      );
+    }
   }
 
   Future<void> _openDocument(SupportedDocument document) async {
@@ -129,9 +179,15 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   }
 
   List<SupportedDocument> get _visibleDocuments {
-    final filtered = _documents
+    final source = switch (widget.categoryKey) {
+      'bookmarks' => _savedBookmarks,
+      'recent' => _recentDocuments.map((entry) => entry.document).toList(),
+      _ => _documents,
+    };
+    final filtered = source
         .where(
           (document) =>
+              _isSavedCollection ||
               widget.categoryKey == 'all' ||
               document.category == widget.categoryKey,
         )
@@ -141,13 +197,20 @@ class _AllFilesScreenState extends State<AllFilesScreen>
         'name' => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
         'fileSize' => a.sizeBytes.compareTo(b.sizeBytes),
         'fileType' => a.category.compareTo(b.category),
-        _ => a.modified.compareTo(b.modified),
+        _ =>
+          widget.categoryKey == 'recent'
+              ? _recentIndex(b.path).compareTo(_recentIndex(a.path))
+              : a.modified.compareTo(b.modified),
       };
       if (_sortBy == 'fileType' && comparison == 0) {
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       }
+      if (widget.categoryKey == 'recent' && _sortBy == 'date') {
+        return comparison;
+      }
       return _sortAscending ? comparison : -comparison;
     });
+    if (widget.categoryKey == 'recent' && _sortBy == 'date') return filtered;
     return filtered;
   }
 
@@ -176,6 +239,16 @@ class _AllFilesScreenState extends State<AllFilesScreen>
         ),
       ),
     );
+  }
+
+  int _recentIndex(String path) =>
+      _recentDocuments.indexWhere((entry) => entry.document.path == path);
+
+  DateTime? _openedAtFor(String path) {
+    for (final entry in _recentDocuments) {
+      if (entry.document.path == path) return entry.openedAt;
+    }
+    return null;
   }
 
   @override
@@ -238,10 +311,9 @@ class _AllFilesScreenState extends State<AllFilesScreen>
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.selectedBlue,
-                onRefresh: () => _loadDocuments(
-                  showLoading: false,
-                  forceRefresh: true,
-                ),
+                onRefresh: () => _isSavedCollection
+                    ? _loadSavedCollection(showLoading: false)
+                    : _loadDocuments(showLoading: false, forceRefresh: true),
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
@@ -254,7 +326,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                           ),
                         ),
                       )
-                    else if (!_hasAccess)
+                    else if (!_hasAccess && !_isSavedCollection)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: _EmptyFileState(
@@ -272,7 +344,11 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                         hasScrollBody: false,
                         child: Center(
                           child: Text(
-                            'No ${widget.title.toLowerCase()} files found',
+                            widget.categoryKey == 'recent'
+                                ? 'No recent files'
+                                : widget.categoryKey == 'bookmarks'
+                                ? 'No bookmarked files'
+                                : 'No ${widget.title.toLowerCase()} files found',
                             style: const TextStyle(
                               color: AppColors.mainGrey,
                               fontSize: 14,
@@ -286,6 +362,9 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                           final document = documents[index];
                           return DocumentListTile(
                             document: document,
+                            accessedAt: widget.categoryKey == 'recent'
+                                ? _openedAtFor(document.path)
+                                : null,
                             bookmarked: _bookmarkedPaths.contains(
                               document.path,
                             ),

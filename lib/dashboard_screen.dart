@@ -8,7 +8,6 @@ import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'services/recent_files_service.dart';
-import 'services/file_actions_service.dart';
 import 'settings_screen.dart';
 import 'search_screen.dart';
 import 'theme/app_colors.dart';
@@ -23,9 +22,9 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
-  int _selectedSection = 0;
   int _selectedBottomTab = 0;
   bool _isLoadingCounts = true;
+  bool _isLoadingSavedLists = true;
   bool _hasStorageAccess = false;
   bool _isRequestingAccess = false;
   Map<String, int> _fileCounts = const {};
@@ -39,6 +38,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     _DocumentCategory('Excel', 'excel.png', 'excel'),
     _DocumentCategory('PPT', 'ppt.png', 'ppt'),
     _DocumentCategory('TXT', 'txt.png', 'txt'),
+    _DocumentCategory('Bookmark', 'bookmark.png', 'bookmarks'),
+    _DocumentCategory('Recent', 'recent.png', 'recent'),
   ];
 
   @override
@@ -49,8 +50,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       _onIndexedDocumentsChanged,
     );
     _loadFileCounts();
-    _loadBookmarks();
-    _loadRecentFiles();
+    _loadSavedLists();
   }
 
   @override
@@ -117,28 +117,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     setState(() => _selectedBottomTab = index);
   }
 
-  Future<void> _loadBookmarks() async {
-    final bookmarks = await BookmarkService.getBookmarks();
+  Future<void> _loadSavedLists() async {
+    final results = await Future.wait([
+      BookmarkService.getBookmarks(),
+      RecentFilesService.getRecentDocuments(),
+    ]);
     if (!mounted) return;
-    setState(() => _bookmarkedDocuments = bookmarks);
-  }
-
-  Future<void> _loadRecentFiles() async {
-    final recent = await RecentFilesService.getRecentDocuments();
-    if (!mounted) return;
-    setState(() => _recentDocuments = recent);
-  }
-
-  Future<void> _removeBookmark(SupportedDocument document) async {
-    await BookmarkService.setBookmarked(document, bookmarked: false);
-    await _loadBookmarks();
-  }
-
-  Future<void> _openPdf(SupportedDocument document) async {
-    if (!mounted) return;
-    await FileActionsService.open(context, document);
-    await _loadBookmarks();
-    await _loadRecentFiles();
+    setState(() {
+      _bookmarkedDocuments = results[0] as List<SupportedDocument>;
+      _recentDocuments = results[1] as List<RecentDocument>;
+      _isLoadingSavedLists = false;
+    });
   }
 
   Future<void> _openAllFiles({
@@ -150,8 +139,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         builder: (_) => AllFilesScreen(title: title, categoryKey: categoryKey),
       ),
     );
-    await _loadBookmarks();
-    await _loadRecentFiles();
+    await _loadSavedLists();
   }
 
   @override
@@ -214,11 +202,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                     itemCount: _categories.length,
                     itemBuilder: (context, index) {
                       final category = _categories[index];
+                      final isSavedList =
+                          category.countKey == 'bookmarks' ||
+                          category.countKey == 'recent';
+                      final savedCount = category.countKey == 'bookmarks'
+                          ? _bookmarkedDocuments.length
+                          : _recentDocuments.length;
                       return _CategoryTile(
                         category: category,
-                        fileCount: _fileCounts[category.countKey] ?? 0,
-                isLoading: _isLoadingCounts,
-                        hasStorageAccess: _hasStorageAccess,
+                        fileCount: isSavedList
+                            ? savedCount
+                            : _fileCounts[category.countKey] ?? 0,
+                        isLoading: isSavedList
+                            ? _isLoadingSavedLists
+                            : _isLoadingCounts,
+                        hasStorageAccess: isSavedList || _hasStorageAccess,
                         onTap: () => _openAllFiles(
                           title: category.countKey == 'all'
                               ? 'All Files'
@@ -251,105 +249,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                     thickness: 1,
                     color: Color(0xFF252A33),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(19, 13, 19, 0),
-                    child: Row(
-                      children: [
-                        _SectionLabel(
-                          label: 'Recent',
-                          selected: _selectedSection == 0,
-                          onTap: () => setState(() => _selectedSection = 0),
-                        ),
-                        const SizedBox(width: 24),
-                        _SectionLabel(
-                          label: 'Bookmarks',
-                          selected: _selectedSection == 1,
-                          onTap: () => setState(() => _selectedSection = 1),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(child: _buildFileSection()),
+                  const Expanded(child: SizedBox.expand()),
                 ],
               ),
             ),
     );
-  }
-
-  Widget _buildFileSection() {
-    if (_selectedSection == 0) {
-      if (_recentDocuments.isEmpty) {
-        return const Center(
-          child: Text(
-            'No recent files',
-            style: TextStyle(
-              color: AppColors.mainGrey,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        );
-      }
-
-      return ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        itemCount: _recentDocuments.length,
-        itemBuilder: (context, index) {
-          final entry = _recentDocuments[index];
-          final document = entry.document;
-          return DocumentListTile(
-            document: document,
-            bookmarked: _bookmarkedDocuments.any(
-              (bookmark) => bookmark.path == document.path,
-            ),
-            accessedAt: entry.openedAt,
-            onBookmarkTap: () => _toggleBookmarkFromRecent(document),
-            onTap: () => _openPdf(document),
-            onOpen: () => _openPdf(document),
-            onShare: () => FileActionsService.share(context, document),
-            onDetails: () =>
-                FileActionsService.showDetails(context, document),
-          );
-        },
-      );
-    }
-
-    if (_bookmarkedDocuments.isEmpty) {
-      return const Center(
-        child: Text(
-          'No bookmarked files',
-          style: TextStyle(
-            color: AppColors.mainGrey,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      itemCount: _bookmarkedDocuments.length,
-      itemBuilder: (context, index) {
-        final document = _bookmarkedDocuments[index];
-        return DocumentListTile(
-          document: document,
-          bookmarked: true,
-          onBookmarkTap: () => _removeBookmark(document),
-          onTap: () => _openPdf(document),
-          onOpen: () => _openPdf(document),
-          onShare: () => FileActionsService.share(context, document),
-          onDetails: () => FileActionsService.showDetails(context, document),
-        );
-      },
-    );
-  }
-
-  Future<void> _toggleBookmarkFromRecent(SupportedDocument document) async {
-    final isBookmarked = _bookmarkedDocuments.any(
-      (bookmark) => bookmark.path == document.path,
-    );
-    await BookmarkService.setBookmarked(document, bookmarked: !isBookmarked);
-    await _loadBookmarks();
   }
 }
 
@@ -425,50 +329,4 @@ String _formatCount(int count) {
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
     (_) => ',',
   );
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 7),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : AppColors.mainGrey,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 5),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              height: 3,
-              width: selected ? 22 : 0,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

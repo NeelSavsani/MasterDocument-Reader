@@ -67,43 +67,63 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
-      body: Center(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Opacity(
-                opacity: _logoOpacity.value,
-                child: Transform.rotate(
-                  angle: _logoRotation.value * 2 * 3.141592653589793,
-                  child: Transform.scale(
-                    scale: _logoScale.value,
-                    child: Image.asset(
-                      'assets/images/LogoMasterDocumentReader.png',
-                      width: 140,
-                      height: 140,
+      body: Stack(
+        children: [
+          Center(
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Opacity(
+                    opacity: _logoOpacity.value,
+                    child: Transform.rotate(
+                      angle: _logoRotation.value * 2 * 3.141592653589793,
+                      child: Transform.scale(
+                        scale: _logoScale.value,
+                        child: Image.asset(
+                          'assets/images/LogoMasterDocumentReader.png',
+                          width: 140,
+                          height: 140,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 22),
+                  Opacity(
+                    opacity: _textOpacity.value,
+                    child: Text(
+                      'Master\nDocument Reader',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: _textSize.value,
+                        fontWeight: FontWeight.bold,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 22),
-              Opacity(
-                opacity: _textOpacity.value,
-                child: Text(
-                  'Master\nDocument Reader',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: _textSize.value,
-                    fontWeight: FontWeight.bold,
-                    height: 1.2,
+            ),
+          ),
+          const Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 36),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColors.selectedBlue,
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

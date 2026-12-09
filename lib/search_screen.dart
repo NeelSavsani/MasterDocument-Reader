@@ -4,6 +4,7 @@ import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
 import 'services/file_actions_service.dart';
+import 'services/recent_files_service.dart';
 import 'theme/app_colors.dart';
 import 'theme/file_actions_menu.dart';
 
@@ -35,6 +36,9 @@ class _SearchScreenState extends State<SearchScreen>
   bool _hasAccess = false;
   bool _isRequestingAccess = false;
 
+  bool get _isSavedCollection =>
+      _selectedCategory == 'bookmarks' || _selectedCategory == 'recent';
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +58,7 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   void _onIndexedDocumentsChanged() {
+    if (_isSavedCollection) return;
     final documents = DocumentScannerService.documentsNotifier.value;
     if (!mounted || documents == null) return;
     setState(() {
@@ -74,6 +79,32 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   Future<void> _loadDocuments({bool forceRefresh = false}) async {
+    if (_isSavedCollection) {
+      if (_documents.isEmpty) setState(() => _isLoading = true);
+      try {
+        final values = await Future.wait([
+          BookmarkService.getBookmarks(),
+          RecentFilesService.getRecentDocuments(),
+        ]);
+        if (!mounted) return;
+        final bookmarks = values[0] as List<SupportedDocument>;
+        final recent = values[1] as List<RecentDocument>;
+        setState(() {
+          _hasAccess = true;
+          _documents = _selectedCategory == 'bookmarks'
+              ? bookmarks
+              : recent.map((entry) => entry.document).toList();
+          _bookmarkedPaths
+            ..clear()
+            ..addAll(bookmarks.map((document) => document.path));
+          _isLoading = false;
+        });
+      } catch (error) {
+        debugPrint('Could not load saved search results: $error');
+        if (mounted) setState(() => _isLoading = false);
+      }
+      return;
+    }
     if (_documents.isEmpty) setState(() => _isLoading = true);
     var hasAccess = false;
     var documents = const <SupportedDocument>[];
@@ -117,7 +148,9 @@ class _SearchScreenState extends State<SearchScreen>
     final query = _searchController.text.trim().toLowerCase();
     return _documents.where((document) {
       final matchesCategory =
-          _selectedCategory == 'all' || document.category == _selectedCategory;
+          _isSavedCollection ||
+          _selectedCategory == 'all' ||
+          document.category == _selectedCategory;
       return matchesCategory && document.name.toLowerCase().contains(query);
     }).toList()..sort((a, b) => b.modified.compareTo(a.modified));
   }
@@ -132,6 +165,13 @@ class _SearchScreenState extends State<SearchScreen>
       }
     });
     await BookmarkService.setBookmarked(document, bookmarked: bookmarked);
+    if (_selectedCategory == 'bookmarks' && !bookmarked && mounted) {
+      setState(
+        () => _documents = _documents
+            .where((item) => item.path != document.path)
+            .toList(),
+      );
+    }
   }
 
   Future<void> _openDocument(SupportedDocument document) async {
@@ -153,7 +193,10 @@ class _SearchScreenState extends State<SearchScreen>
                   Expanded(
                     child: Container(
                       height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.cardBackground,
                         borderRadius: BorderRadius.circular(27),
@@ -169,9 +212,7 @@ class _SearchScreenState extends State<SearchScreen>
                           isDense: true,
                           contentPadding: EdgeInsets.zero,
                           hintText: 'Search for files...',
-                          hintStyle: const TextStyle(
-                            color: AppColors.mainGrey,
-                          ),
+                          hintStyle: const TextStyle(color: AppColors.mainGrey),
                           border: InputBorder.none,
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
@@ -210,21 +251,22 @@ class _SearchScreenState extends State<SearchScreen>
                 ],
               ),
             ),
-            SizedBox(
-              height: 58,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 0),
-                children: [
-                  for (final (label, key) in _categories)
-                    _SearchCategoryTab(
-                      label: label,
-                      selected: _selectedCategory == key,
-                      onTap: () => setState(() => _selectedCategory = key),
-                    ),
-                ],
+            if (!_isSavedCollection)
+              SizedBox(
+                height: 58,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 0),
+                  children: [
+                    for (final (label, key) in _categories)
+                      _SearchCategoryTab(
+                        label: label,
+                        selected: _selectedCategory == key,
+                        onTap: () => setState(() => _selectedCategory = key),
+                      ),
+                  ],
+                ),
               ),
-            ),
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.selectedBlue,
@@ -432,16 +474,10 @@ class _SearchEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                message,
-                style: const TextStyle(color: AppColors.mainGrey),
-              ),
+              Text(message, style: const TextStyle(color: AppColors.mainGrey)),
               if (buttonLabel.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                TextButton(
-                  onPressed: onPressed,
-                  child: Text(buttonLabel),
-                ),
+                TextButton(onPressed: onPressed, child: Text(buttonLabel)),
               ],
             ],
           ),
