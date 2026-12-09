@@ -64,16 +64,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   Widget build(BuildContext context) {
     final generalItems = <_SettingsEntry>[
       _SettingsEntry(
-        icon: Icons.folder_open_outlined,
-        title: 'File Access',
-        subtitle: _hasFileAccess == null
-            ? 'Checking access…'
-            : _hasFileAccess!
-            ? 'Allowed'
-            : 'Not allowed',
-        onTap: _manageFileAccess,
-      ),
-      _SettingsEntry(
         icon: Icons.settings_suggest_outlined,
         title: 'App Theme',
         subtitle: 'System default',

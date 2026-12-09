@@ -4,6 +4,7 @@ import '../dashboard_screen.dart';
 import 'onboard_screen2.dart';
 import 'onboard_screen3.dart';
 import '../theme/app_colors.dart';
+import '../services/onboarding_service.dart';
 
 class OnBoardScreen1 extends StatefulWidget {
   const OnBoardScreen1({super.key, this.onStart});
@@ -17,12 +18,16 @@ class OnBoardScreen1 extends StatefulWidget {
 class _OnBoardScreen1State extends State<OnBoardScreen1> {
   int _currentPage = 0;
 
-  void _advance() {
+  Future<void> _advance() async {
     if (_currentPage < 2) {
       setState(() => _currentPage++);
-    } else if (widget.onStart != null) {
-      widget.onStart!.call();
     } else {
+      await OnboardingService.markCompleted();
+      if (!mounted) return;
+      if (widget.onStart != null) {
+        widget.onStart!.call();
+        return;
+      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const DashboardScreen()),
       );

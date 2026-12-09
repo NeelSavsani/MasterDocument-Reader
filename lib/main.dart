@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'onboard/splash_screen.dart';
+import 'dashboard_screen.dart';
 import 'pdf_viewer_screen.dart';
 import 'services/document_scanner_service.dart';
+import 'services/onboarding_service.dart';
 import 'services/recent_files_service.dart';
 import 'theme/app_colors.dart';
 
@@ -52,13 +54,25 @@ Future<void> _startApplication() async {
   } on MissingPluginException {
     // Keep normal app startup available on platforms without the Android bridge.
   }
-  runApp(MasterDocumentReaderApp(initialPdf: initialPdf));
+  final hasCompletedOnboarding =
+      await OnboardingService.hasCompletedOnboarding();
+  runApp(
+    MasterDocumentReaderApp(
+      initialPdf: initialPdf,
+      hasCompletedOnboarding: hasCompletedOnboarding,
+    ),
+  );
 }
 
 class MasterDocumentReaderApp extends StatefulWidget {
-  const MasterDocumentReaderApp({super.key, this.initialPdf});
+  const MasterDocumentReaderApp({
+    super.key,
+    this.initialPdf,
+    required this.hasCompletedOnboarding,
+  });
 
   final Map<String, String>? initialPdf;
+  final bool hasCompletedOnboarding;
 
   @override
   State<MasterDocumentReaderApp> createState() =>
@@ -159,7 +173,9 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
         scaffoldBackgroundColor: AppColors.mainBackground,
       ),
       home: initialPdf == null
-          ? const SplashScreen()
+          ? widget.hasCompletedOnboarding
+                ? const DashboardScreen()
+                : const SplashScreen()
           : PdfViewerScreen(
               filePath: initialPdf['path']!,
               fileName: initialPdf['name']!,

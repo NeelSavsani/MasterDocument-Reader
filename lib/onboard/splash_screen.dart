@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/file_access_permission_service.dart';
+import '../services/onboarding_service.dart';
 import 'language_screen.dart';
 import '../theme/app_colors.dart';
 
@@ -23,6 +26,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+    unawaited(OnboardingService.markStarted());
     Future<void>.delayed(const Duration(seconds: 2), () async {
       await FileAccessPermissionService.requestOnFirstLaunch();
       if (!mounted) return;
@@ -34,16 +38,19 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     )..forward();
-    _logoScale = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
-    _logoRotation = Tween<double>(begin: 0.25, end: 0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    _logoScale = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+    _logoRotation = Tween<double>(
+      begin: 0.25,
+      end: 0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _logoOpacity = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
-    _textSize = Tween<double>(begin: 1, end: 34).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    _textSize = Tween<double>(
+      begin: 1,
+      end: 34,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _textOpacity = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.45, 1, curve: Curves.easeIn),
