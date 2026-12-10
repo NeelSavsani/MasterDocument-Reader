@@ -20,6 +20,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   GalleryAlbum? _selectedAlbum;
   final Set<String> _selectedImageIds = <String>{};
   bool _loading = true;
+  bool _isAlbumDropdownOpen = false;
+  NavigatorState? _albumDialogNavigator;
+  ModalRoute<dynamic>? _albumDialogRoute;
   String? _error;
 
   @override
@@ -80,135 +83,168 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   }
 
   Future<void> _chooseAlbum() async {
+    if (_isAlbumDropdownOpen) {
+      _closeAlbumDropdown();
+      return;
+    }
     if (_albums.isEmpty) return;
-    final album = await showGeneralDialog<GalleryAlbum>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Close albums',
-      barrierColor: Colors.black.withValues(alpha: 0.58),
-      transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (context, animation, secondaryAnimation) => SafeArea(
-        bottom: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              height: MediaQuery.sizeOf(context).height * 0.65,
-              decoration: const BoxDecoration(
-                color: AppColors.mainBackground,
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(18),
+    setState(() => _isAlbumDropdownOpen = true);
+    GalleryAlbum? album;
+    try {
+      album = await showGeneralDialog<GalleryAlbum>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'Close albums',
+        barrierColor: Colors.black.withValues(alpha: 0.58),
+        transitionDuration: const Duration(milliseconds: 180),
+        pageBuilder: (dialogContext, animation, secondaryAnimation) {
+          _albumDialogNavigator = Navigator.of(dialogContext);
+          _albumDialogRoute = ModalRoute.of(dialogContext);
+          return SafeArea(
+            bottom: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  height: MediaQuery.sizeOf(context).height * 0.65,
+                  decoration: const BoxDecoration(
+                    color: AppColors.mainBackground,
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(18),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _chooseAlbum,
+                        child: Container(
+                          height: 60,
+                          color: AppColors.cardBackground,
+                          alignment: Alignment.center,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                _selectedAlbum?.name ?? 'All Images',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              const Icon(
+                                Icons.arrow_drop_up,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.builder(
+                          padding: const EdgeInsets.only(top: 2, bottom: 14),
+                          itemCount: _albums.length,
+                          itemBuilder: (context, index) {
+                            final item = _albums[index];
+                            final selected = item.id == _selectedAlbum?.id;
+                            return InkWell(
+                              onTap: () => _closeAlbumDropdown(item),
+                              child: SizedBox(
+                                height: 75,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 5,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      _AlbumCover(
+                                        path: item.coverPath,
+                                        size: 59,
+                                        selected: selected,
+                                      ),
+                                      const SizedBox(width: 19),
+                                      Expanded(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              item.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: selected
+                                                    ? AppColors.selectedBlue
+                                                    : Colors.white,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Text(
+                                              '${item.count}',
+                                              style: const TextStyle(
+                                                color: AppColors.mainGrey,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (selected)
+                                        const Padding(
+                                          padding: EdgeInsets.only(right: 2),
+                                          child: Icon(
+                                            Icons.check,
+                                            color: AppColors.selectedBlue,
+                                            size: 23,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  Container(
-                    height: 60,
-                    color: AppColors.cardBackground,
-                    alignment: Alignment.center,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          _selectedAlbum?.name ?? 'All Images',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        const Icon(
-                          Icons.arrow_drop_up,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.only(top: 2, bottom: 14),
-                      itemCount: _albums.length,
-                      itemBuilder: (context, index) {
-                        final item = _albums[index];
-                        final selected = item.id == _selectedAlbum?.id;
-                        return InkWell(
-                          onTap: () => Navigator.of(context).pop(item),
-                          child: SizedBox(
-                            height: 75,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 5,
-                              ),
-                              child: Row(
-                                children: [
-                                  _AlbumCover(
-                                    path: item.coverPath,
-                                    size: 59,
-                                    selected: selected,
-                                  ),
-                                  const SizedBox(width: 19),
-                                  Expanded(
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: selected
-                                                ? AppColors.selectedBlue
-                                                : Colors.white,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 5),
-                                        Text(
-                                          '${item.count}',
-                                          style: const TextStyle(
-                                            color: AppColors.mainGrey,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (selected)
-                                    const Padding(
-                                      padding: EdgeInsets.only(right: 2),
-                                      child: Icon(
-                                        Icons.check,
-                                        color: AppColors.selectedBlue,
-                                        size: 23,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
             ),
-          ),
-        ),
-      ),
-    );
+          );
+        },
+      );
+    } finally {
+      _isAlbumDropdownOpen = false;
+      _albumDialogNavigator = null;
+      _albumDialogRoute = null;
+      if (mounted) setState(() {});
+    }
     if (album == null || album.id == _selectedAlbum?.id) return;
     setState(() => _selectedAlbum = album);
     await _loadImages(album.id);
+  }
+
+  void _closeAlbumDropdown([GalleryAlbum? selectedAlbum]) {
+    final navigator = _albumDialogNavigator;
+    final route = _albumDialogRoute;
+    if (navigator == null ||
+        route == null ||
+        !navigator.mounted ||
+        !route.isActive) {
+      return;
+    }
+    navigator.removeRoute(route, selectedAlbum);
   }
 
   void _toggleImage(GalleryImage image) {
