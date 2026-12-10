@@ -527,11 +527,13 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final sourceSize = _imageSizes[_images[index].id];
+          final image = _images[index];
+          final sourceSize = _imageSizes[image.id];
           final isCurrent = index == _currentIndex;
+          final pageRotationTurns = _imageRotationTurns[image.id] ?? 0;
           final displayedSize = sourceSize == null
               ? null
-              : _rotationTurns.isOdd && isCurrent
+              : pageRotationTurns.isOdd
               ? Size(sourceSize.height, sourceSize.width)
               : sourceSize;
           var displayedWidth = 0.0;
@@ -554,9 +556,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                     alignment: Alignment.center,
                     children: [
                       RotatedBox(
-                        quarterTurns: _compareOriginal || !isCurrent
+                        quarterTurns: isCurrent && _compareOriginal
                             ? 0
-                            : _rotationTurns,
+                            : pageRotationTurns,
                         child:
                             isCurrent &&
                                 !_compareOriginal &&
