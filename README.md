@@ -100,7 +100,7 @@ Install the following tools:
 Replace `YOUR_USERNAME` with your GitHub username:
 
 ``` bash
-git clone https://github.com/YOUR_USERNAME/masterdocumentreader.git
+git clone https://github.com/NeelSavsani/masterdocumentreader.git
 ```
 
 ### 2. Open the project directory

@@ -329,6 +329,7 @@ class _PdfFileNameDialogState extends State<_PdfFileNameDialog> {
       final path = await widget.onCreate(name);
       if (mounted) Navigator.of(context).pop(path);
     } on PlatformException catch (error) {
+      debugPrint('PDF creation failed: $error');
       if (!mounted) return;
       setState(() {
         _creating = false;
@@ -351,7 +352,11 @@ class _PdfFileNameDialogState extends State<_PdfFileNameDialog> {
       if (!mounted) return;
       setState(() {
         _creating = false;
-        _error = 'Could not create the PDF. Please try again.';
+        _error = error is FormatException
+            ? 'One of the selected images could not be read.'
+            : error is StateError
+            ? 'Image processing failed. Please try again.'
+            : 'Could not create the PDF. Please try again.';
       });
     }
   }

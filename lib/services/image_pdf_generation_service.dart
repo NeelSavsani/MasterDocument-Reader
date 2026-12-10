@@ -93,7 +93,7 @@ class ImagePdfGenerationService {
         final maskId = baseId + 2;
         final contentId = baseId + 3;
         final sourceBytes = await File(page.outputPath).readAsBytes();
-        final raster = await Isolate.run(() => _encodePdfRaster(sourceBytes));
+        final raster = await _processImageInIsolate(sourceBytes);
         final pageSize = _a4ForImage(raster.width, raster.height);
         final scale = math.min(
           pageSize.width / raster.width,
@@ -201,6 +201,72 @@ class ImagePdfGenerationService {
     width >= height ? (width: 842, height: 595) : (width: 595, height: 842);
 
 String _pdfNumber(double value) => value.toStringAsFixed(3);
+
+Future<({int width, int height, Uint8List rgb, Uint8List alpha})>
+_processImageInIsolate(Uint8List sourceBytes) async {
+  final responsePort = ReceivePort();
+  final errorPort = ReceivePort();
+  try {
+    await Isolate.spawn<List<Object?>>(
+      _pdfRasterWorker,
+      <Object?>[
+        responsePort.sendPort,
+        TransferableTypedData.fromList(<Uint8List>[sourceBytes]),
+      ],
+      onError: errorPort.sendPort,
+      errorsAreFatal: true,
+    );
+
+    final response = await Future.any<Object?>([
+      responsePort.first,
+      errorPort.first.then<Object?>((error) {
+        throw StateError('Image processing isolate failed: $error');
+      }),
+    ]);
+    if (response is! Map<Object?, Object?>) {
+      throw const FormatException('Image processing returned invalid data.');
+    }
+    if (response['error'] != null) {
+      throw FormatException(response['error'].toString());
+    }
+    return (
+      width: response['width'] as int,
+      height: response['height'] as int,
+      rgb: (response['rgb'] as TransferableTypedData)
+          .materialize()
+          .asUint8List(),
+      alpha: (response['alpha'] as TransferableTypedData)
+          .materialize()
+          .asUint8List(),
+    );
+  } finally {
+    responsePort.close();
+    errorPort.close();
+  }
+}
+
+/// Runs as a top-level isolate entry point. The message contains only a
+/// SendPort and transferable image bytes, never the PDF writer's open file.
+void _pdfRasterWorker(List<Object?> message) {
+  final sendPort = message[0] as SendPort;
+  try {
+    final encoded = (message[1] as TransferableTypedData)
+        .materialize()
+        .asUint8List();
+    final raster = _encodePdfRaster(encoded);
+    sendPort.send(<String, Object>{
+      'width': raster.width,
+      'height': raster.height,
+      'rgb': TransferableTypedData.fromList(<Uint8List>[raster.rgb]),
+      'alpha': TransferableTypedData.fromList(<Uint8List>[raster.alpha]),
+    });
+  } catch (error, stackTrace) {
+    sendPort.send(<String, String>{
+      'error': error.toString(),
+      'stackTrace': stackTrace.toString(),
+    });
+  }
+}
 
 ({int width, int height, Uint8List rgb, Uint8List alpha}) _encodePdfRaster(
   Uint8List bytes,

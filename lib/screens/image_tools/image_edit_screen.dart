@@ -721,9 +721,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           ),
         ),
         GestureDetector(
-          onLongPressStart: (_) => setState(() => _compareOriginal = true),
-          onLongPressEnd: (_) => setState(() => _compareOriginal = false),
-          onLongPressCancel: () => setState(() => _compareOriginal = false),
+          onTapDown: (_) => setState(() => _compareOriginal = true),
+          onTapUp: (_) => setState(() => _compareOriginal = false),
+          onTapCancel: () => setState(() => _compareOriginal = false),
           child: Container(
             width: 34,
             height: 34,
