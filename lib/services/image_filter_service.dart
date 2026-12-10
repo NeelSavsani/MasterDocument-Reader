@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 import 'image_gallery_service.dart';
+import 'perspective_crop_transform.dart';
 
 enum ImageFilterPreset {
   original('Original'),
@@ -39,20 +40,39 @@ class ProcessedGalleryImage {
   final ImageFilterPreset filter;
 }
 
-class ImageCropBounds {
-  const ImageCropBounds({
-    required this.left,
-    required this.top,
-    required this.right,
-    required this.bottom,
+class ImageCropQuadrilateral {
+  const ImageCropQuadrilateral({
+    required this.topLeftX,
+    required this.topLeftY,
+    required this.topRightX,
+    required this.topRightY,
+    required this.bottomRightX,
+    required this.bottomRightY,
+    required this.bottomLeftX,
+    required this.bottomLeftY,
     this.rotationTurns = 0,
   });
 
-  final double left;
-  final double top;
-  final double right;
-  final double bottom;
+  final double topLeftX;
+  final double topLeftY;
+  final double topRightX;
+  final double topRightY;
+  final double bottomRightX;
+  final double bottomRightY;
+  final double bottomLeftX;
+  final double bottomLeftY;
   final int rotationTurns;
+
+  List<double> get coordinates => <double>[
+    topLeftX,
+    topLeftY,
+    topRightX,
+    topRightY,
+    bottomRightX,
+    bottomRightY,
+    bottomLeftX,
+    bottomLeftY,
+  ];
 }
 
 class ImageFilterService {
@@ -178,43 +198,30 @@ class ImageFilterService {
     return (width: oriented.width, height: oriented.height);
   });
 
+  static Future<PerspectiveCropPreview> cropPreview(
+    Uint8List encoded, {
+    required int rotationTurns,
+  }) =>
+      Isolate.run(() => preparePerspectiveCropPreview(encoded, rotationTurns));
+
   static Future<Uint8List> cropFile(
     GalleryImage source,
-    ImageCropBounds bounds,
+    ImageCropQuadrilateral quadrilateral,
   ) async {
     final encoded = await File(source.path).readAsBytes();
-    return cropBytes(encoded, bounds);
+    return cropBytes(encoded, quadrilateral);
   }
 
   static Future<Uint8List> cropBytes(
     Uint8List encoded,
-    ImageCropBounds bounds,
-  ) => Isolate.run(() => _cropEncodedImage(encoded, bounds));
-}
-
-Uint8List _cropEncodedImage(Uint8List encoded, ImageCropBounds bounds) {
-  final decoded = img.decodeImage(encoded);
-  if (decoded == null) {
-    throw const FormatException('Could not decode this image.');
-  }
-  var image = img.bakeOrientation(decoded);
-  final turns = bounds.rotationTurns % 4;
-  if (turns != 0) image = img.copyRotate(image, angle: turns * 90);
-  final x = (image.width * bounds.left).round().clamp(0, image.width - 1);
-  final y = (image.height * bounds.top).round().clamp(0, image.height - 1);
-  final right = (image.width * bounds.right).round().clamp(x + 1, image.width);
-  final bottom = (image.height * bounds.bottom).round().clamp(
-    y + 1,
-    image.height,
+    ImageCropQuadrilateral quadrilateral,
+  ) => Isolate.run(
+    () => rectifyPerspectiveImage(
+      encoded,
+      quadrilateral.coordinates,
+      quadrilateral.rotationTurns,
+    ),
   );
-  final cropped = img.copyCrop(
-    image,
-    x: x,
-    y: y,
-    width: right - x,
-    height: bottom - y,
-  );
-  return Uint8List.fromList(img.encodePng(cropped));
 }
 
 Uint8List _processEncodedImage(

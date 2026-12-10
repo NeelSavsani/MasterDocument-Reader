@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'services/image_filter_service.dart';
 import 'services/image_gallery_service.dart';
+import 'services/perspective_crop_transform.dart';
 import 'theme/app_colors.dart';
 
 class ImageCropScreen extends StatefulWidget {
@@ -29,15 +30,19 @@ class ImageCropScreen extends StatefulWidget {
 class _ImageCropScreenState extends State<ImageCropScreen> {
   late int _index;
   late final Map<String, int> _rotations;
-  final Map<String, Rect> _bounds = <String, Rect>{};
+  final Map<String, List<Offset>> _corners = <String, List<Offset>>{};
   final Map<String, Size> _sizes = <String, Size>{};
+  final Map<String, Uint8List> _previews = <String, Uint8List>{};
+  final Map<String, int> _previewRequests = <String, int>{};
   final Set<String> _changed = <String>{};
   bool _saving = false;
 
   GalleryImage get _image => widget.images[_index];
   String get _id => _image.id;
   int get _turns => _rotations[_id] ?? 0;
-  Rect get _normalizedBounds => _bounds[_id] ?? const Rect.fromLTRB(0, 0, 1, 1);
+  List<Offset> get _normalizedCorners =>
+      _corners[_id] ??
+      const <Offset>[Offset(0, 0), Offset(1, 0), Offset(1, 1), Offset(0, 1)];
 
   @override
   void initState() {
@@ -48,18 +53,37 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
   }
 
   Future<void> _loadSize(GalleryImage image) async {
+    final turns = _rotations[image.id] ?? 0;
+    final request = (_previewRequests[image.id] ?? 0) + 1;
+    _previewRequests[image.id] = request;
     try {
       final existing = widget.existingCrops[image.id];
-      final dimensions = existing == null
-          ? await ImageFilterService.imageDimensions(image)
-          : await ImageFilterService.imageDimensionsFromBytes(existing);
-      if (!mounted || _image.id != image.id) return;
-      setState(
-        () => _sizes[image.id] = Size(
-          dimensions.width.toDouble(),
-          dimensions.height.toDouble(),
-        ),
+      final encoded = existing ?? await File(image.path).readAsBytes();
+      final preview = await ImageFilterService.cropPreview(
+        encoded,
+        rotationTurns: turns,
       );
+      if (!mounted ||
+          _image.id != image.id ||
+          _previewRequests[image.id] != request ||
+          (_rotations[image.id] ?? 0) != turns) {
+        return;
+      }
+      setState(() {
+        _previews[image.id] = preview.bytes;
+        _sizes[image.id] = Size(
+          preview.width.toDouble(),
+          preview.height.toDouble(),
+        );
+        if (!_corners.containsKey(image.id)) {
+          final detected = preview.detectedCorners;
+          final normalized = detected ?? const <double>[0, 0, 1, 0, 1, 1, 0, 1];
+          _corners[image.id] = List<Offset>.generate(
+            4,
+            (index) => Offset(normalized[index * 2], normalized[index * 2 + 1]),
+          );
+        }
+      });
     } catch (_) {
       if (mounted && _image.id == image.id) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -76,40 +100,68 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
   }
 
   void _moveHandle(_CropHandle handle, Offset delta, Size imageSize) {
-    final old = _normalizedBounds;
     final dx = delta.dx / imageSize.width;
     final dy = delta.dy / imageSize.height;
-    var left = old.left;
-    var top = old.top;
-    var right = old.right;
-    var bottom = old.bottom;
-    const minimum = 0.06;
-
-    if (handle == _CropHandle.topLeft ||
-        handle == _CropHandle.left ||
-        handle == _CropHandle.bottomLeft) {
-      left = (left + dx).clamp(0.0, right - minimum);
+    final points = List<Offset>.of(_normalizedCorners);
+    final cornerIndex = switch (handle) {
+      _CropHandle.topLeft => 0,
+      _CropHandle.topRight => 1,
+      _CropHandle.bottomRight => 2,
+      _CropHandle.bottomLeft => 3,
+      _ => null,
+    };
+    if (cornerIndex != null) {
+      final moved = movePerspectiveCorner(
+        points.expand((point) => <double>[point.dx, point.dy]).toList(),
+        cornerIndex,
+        dx,
+        dy,
+      );
+      setState(() {
+        _corners[_id] = List<Offset>.generate(
+          4,
+          (index) => Offset(moved[index * 2], moved[index * 2 + 1]),
+        );
+        _changed.add(_id);
+      });
+      return;
     }
-    if (handle == _CropHandle.topRight ||
-        handle == _CropHandle.right ||
-        handle == _CropHandle.bottomRight) {
-      right = (right + dx).clamp(left + minimum, 1.0);
+    switch (handle) {
+      case _CropHandle.topLeft:
+      case _CropHandle.topRight:
+      case _CropHandle.bottomRight:
+      case _CropHandle.bottomLeft:
+        return;
+      case _CropHandle.top:
+        points[0] = _clampPoint(points[0] + Offset(0, dy));
+        points[1] = _clampPoint(points[1] + Offset(0, dy));
+        break;
+      case _CropHandle.right:
+        points[1] = _clampPoint(points[1] + Offset(dx, 0));
+        points[2] = _clampPoint(points[2] + Offset(dx, 0));
+        break;
+      case _CropHandle.bottom:
+        points[2] = _clampPoint(points[2] + Offset(0, dy));
+        points[3] = _clampPoint(points[3] + Offset(0, dy));
+        break;
+      case _CropHandle.left:
+        points[0] = _clampPoint(points[0] + Offset(dx, 0));
+        points[3] = _clampPoint(points[3] + Offset(dx, 0));
+        break;
     }
-    if (handle == _CropHandle.topLeft ||
-        handle == _CropHandle.top ||
-        handle == _CropHandle.topRight) {
-      top = (top + dy).clamp(0.0, bottom - minimum);
-    }
-    if (handle == _CropHandle.bottomLeft ||
-        handle == _CropHandle.bottom ||
-        handle == _CropHandle.bottomRight) {
-      bottom = (bottom + dy).clamp(top + minimum, 1.0);
+    if (!isValidPerspectiveQuadrilateral(
+      points.expand((point) => <double>[point.dx, point.dy]).toList(),
+    )) {
+      return;
     }
     setState(() {
-      _bounds[_id] = Rect.fromLTRB(left, top, right, bottom);
+      _corners[_id] = points;
       _changed.add(_id);
     });
   }
+
+  Offset _clampPoint(Offset point) =>
+      Offset(point.dx.clamp(0.0, 1.0), point.dy.clamp(0.0, 1.0));
 
   Future<void> _confirmCrop() async {
     if (_saving) return;
@@ -118,16 +170,27 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       final crops = <String, Uint8List>{};
       for (final image in widget.images) {
         if (!_changed.contains(image.id)) continue;
-        final bounds = _bounds[image.id] ?? const Rect.fromLTRB(0, 0, 1, 1);
+        final points =
+            _corners[image.id] ??
+            const <Offset>[
+              Offset(0, 0),
+              Offset(1, 0),
+              Offset(1, 1),
+              Offset(0, 1),
+            ];
         final existing = widget.existingCrops[image.id];
         final encoded = existing ?? await File(image.path).readAsBytes();
         crops[image.id] = await ImageFilterService.cropBytes(
           encoded,
-          ImageCropBounds(
-            left: bounds.left,
-            top: bounds.top,
-            right: bounds.right,
-            bottom: bounds.bottom,
+          ImageCropQuadrilateral(
+            topLeftX: points[0].dx,
+            topLeftY: points[0].dy,
+            topRightX: points[1].dx,
+            topRightY: points[1].dy,
+            bottomRightX: points[2].dx,
+            bottomRightY: points[2].dy,
+            bottomLeftX: points[3].dx,
+            bottomLeftY: points[3].dy,
             rotationTurns: _rotations[image.id] ?? 0,
           ),
         );
@@ -144,10 +207,35 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
 
   void _rotate(int delta) {
     setState(() {
+      var points = List<Offset>.of(_normalizedCorners);
+      if (delta > 0) {
+        points = <Offset>[
+          _rotateClockwise(points[3]),
+          _rotateClockwise(points[0]),
+          _rotateClockwise(points[1]),
+          _rotateClockwise(points[2]),
+        ];
+      } else {
+        points = <Offset>[
+          _rotateCounterClockwise(points[1]),
+          _rotateCounterClockwise(points[2]),
+          _rotateCounterClockwise(points[3]),
+          _rotateCounterClockwise(points[0]),
+        ];
+      }
+      _corners[_id] = points;
       _rotations[_id] = (_turns + delta) % 4;
       _changed.add(_id);
+      _previews.remove(_id);
+      _sizes.remove(_id);
     });
+    _loadSize(_image);
   }
+
+  Offset _rotateClockwise(Offset point) => Offset(1 - point.dy, point.dx);
+
+  Offset _rotateCounterClockwise(Offset point) =>
+      Offset(point.dy, 1 - point.dx);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -217,63 +305,62 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
           child: CircularProgressIndicator(color: AppColors.selectedBlue),
         );
       }
-      final rotatedSize = _turns.isOdd
-          ? Size(sourceSize.height, sourceSize.width)
-          : sourceSize;
       final scale = math.min(
-        constraints.maxWidth / rotatedSize.width,
-        constraints.maxHeight / rotatedSize.height,
+        constraints.maxWidth / sourceSize.width,
+        constraints.maxHeight / sourceSize.height,
       );
-      final width = rotatedSize.width * scale;
-      final height = rotatedSize.height * scale;
+      final width = sourceSize.width * scale;
+      final height = sourceSize.height * scale;
       final imageRect = Rect.fromLTWH(
         (constraints.maxWidth - width) / 2,
         (constraints.maxHeight - height) / 2,
         width,
         height,
       );
-      final normalized = _normalizedBounds;
-      final cropRect = Rect.fromLTRB(
-        imageRect.left + normalized.left * imageRect.width,
-        imageRect.top + normalized.top * imageRect.height,
-        imageRect.left + normalized.right * imageRect.width,
-        imageRect.top + normalized.bottom * imageRect.height,
-      );
+      final polygon = _normalizedCorners
+          .map(
+            (point) => Offset(
+              imageRect.left + point.dx * imageRect.width,
+              imageRect.top + point.dy * imageRect.height,
+            ),
+          )
+          .toList(growable: false);
+      final preview = _previews[_id];
+      if (preview == null) {
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.selectedBlue),
+        );
+      }
       return Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fromRect(
             rect: imageRect,
-            child: RotatedBox(
-              quarterTurns: _turns,
-              child: widget.existingCrops[_id] == null
-                  ? Image.file(
-                      File(_image.path),
-                      fit: BoxFit.fill,
-                      filterQuality: FilterQuality.medium,
-                    )
-                  : Image.memory(
-                      widget.existingCrops[_id]!,
-                      fit: BoxFit.fill,
-                      filterQuality: FilterQuality.medium,
-                    ),
+            child: Image.memory(
+              preview,
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
             ),
           ),
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
-                painter: _CropOverlayPainter(imageRect, cropRect),
+                painter: _CropOverlayPainter(imageRect, polygon),
               ),
             ),
           ),
           for (final handle in _CropHandle.values)
-            _buildHandle(handle, cropRect, imageRect.size),
+            _buildHandle(handle, polygon, imageRect.size),
         ],
       );
     },
   );
 
-  Widget _buildHandle(_CropHandle handle, Rect cropRect, Size imageSize) {
+  Widget _buildHandle(
+    _CropHandle handle,
+    List<Offset> polygon,
+    Size imageSize,
+  ) {
     final isCorner = switch (handle) {
       _CropHandle.topLeft ||
       _CropHandle.topRight ||
@@ -289,14 +376,14 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
         ? const Size(70, 13)
         : const Size(13, 70);
     final center = switch (handle) {
-      _CropHandle.topLeft => cropRect.topLeft,
-      _CropHandle.top => Offset(cropRect.center.dx, cropRect.top),
-      _CropHandle.topRight => cropRect.topRight,
-      _CropHandle.right => Offset(cropRect.right, cropRect.center.dy),
-      _CropHandle.bottomRight => cropRect.bottomRight,
-      _CropHandle.bottom => Offset(cropRect.center.dx, cropRect.bottom),
-      _CropHandle.bottomLeft => cropRect.bottomLeft,
-      _CropHandle.left => Offset(cropRect.left, cropRect.center.dy),
+      _CropHandle.topLeft => polygon[0],
+      _CropHandle.top => (polygon[0] + polygon[1]) / 2,
+      _CropHandle.topRight => polygon[1],
+      _CropHandle.right => (polygon[1] + polygon[2]) / 2,
+      _CropHandle.bottomRight => polygon[2],
+      _CropHandle.bottom => (polygon[2] + polygon[3]) / 2,
+      _CropHandle.bottomLeft => polygon[3],
+      _CropHandle.left => (polygon[3] + polygon[0]) / 2,
     };
     return Positioned(
       left: center.dx - handleSize.width / 2,
@@ -404,21 +491,28 @@ class _CropOverlayPainter extends CustomPainter {
   const _CropOverlayPainter(this.imageRect, this.cropRect);
 
   final Rect imageRect;
-  final Rect cropRect;
+  final List<Offset> cropRect;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final mask = Path.combine(
-      PathOperation.difference,
-      Path()..addRect(imageRect),
-      Path()..addRect(cropRect),
+    final cropPath = Path()
+      ..moveTo(cropRect[0].dx, cropRect[0].dy)
+      ..lineTo(cropRect[1].dx, cropRect[1].dy)
+      ..lineTo(cropRect[2].dx, cropRect[2].dy)
+      ..lineTo(cropRect[3].dx, cropRect[3].dy)
+      ..close();
+    // Even-odd fill makes the crop polygon a true transparent hole in the
+    // uniform dimming path, including when its edges touch the image bounds.
+    final outsideMask = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(imageRect)
+      ..addPath(cropPath, Offset.zero);
+    canvas.drawPath(
+      outsideMask,
+      Paint()..color = Colors.black.withValues(alpha: 0.5),
     );
     canvas.drawPath(
-      mask,
-      Paint()..color = Colors.black.withValues(alpha: 0.46),
-    );
-    canvas.drawRect(
-      cropRect,
+      cropPath,
       Paint()
         ..color = AppColors.selectedBlue
         ..style = PaintingStyle.stroke
@@ -428,7 +522,16 @@ class _CropOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CropOverlayPainter oldDelegate) =>
-      imageRect != oldDelegate.imageRect || cropRect != oldDelegate.cropRect;
+      imageRect != oldDelegate.imageRect ||
+      !_samePoints(cropRect, oldDelegate.cropRect);
+
+  bool _samePoints(List<Offset> a, List<Offset> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }
 
 class _RotationButton extends StatelessWidget {
