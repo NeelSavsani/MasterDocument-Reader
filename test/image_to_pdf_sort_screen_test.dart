@@ -97,4 +97,37 @@ void main() {
 
     expect(result!.pages.map((page) => page.source.id), <String>['two', 'one']);
   });
+
+  testWidgets(
+    'filename dialog validates, clears, and cancels without changing pages',
+    (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ImageToPdfSortScreen(
+          pages: <ProcessedGalleryImage>[_page('one')],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Convert to PDF'));
+    await tester.pumpAndSettle();
+    expect(find.text('File Name'), findsOneWidget);
+    expect(
+      (tester.widget<TextField>(find.byType(TextField)).controller!.text),
+      matches(RegExp(r'^MDR_\d{8}_\d{4}$')),
+    );
+
+    await tester.tap(find.byTooltip('Clear filename'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.tap(find.text('Create'));
+    await tester.pump();
+    expect(find.text('Enter a file name.'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Long press to sort manually'), findsOneWidget);
+    expect(find.byTooltip('Remove page'), findsOneWidget);
+    },
+  );
 }

@@ -1,12 +1,14 @@
 package com.neelsavsani.masterdocumentreader.masterdocumentreader
 
 import android.content.Context
+import android.content.ContentValues
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.database.Cursor
 import android.database.ContentObserver
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.CancellationSignal
@@ -27,6 +29,8 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileOutputStream
+import android.media.MediaScannerConnection
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
@@ -83,6 +87,30 @@ class MainActivity : FlutterActivity() {
                         } catch (error: Exception) {
                             runOnUiThread {
                                 result.error("IMAGE_SCAN_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "savePdfToDownloads") {
+                    val sourcePath = call.argument<String>("path")
+                    val fileName = call.argument<String>("fileName")
+                    if (sourcePath.isNullOrBlank() || fileName.isNullOrBlank()) {
+                        result.error("INVALID_FILE", "PDF path or name is missing.", null)
+                        return@setMethodCallHandler
+                    }
+                    documentScanExecutor.execute {
+                        try {
+                            val savedPath = savePdfToDownloads(sourcePath, fileName)
+                            runOnUiThread { result.success(savedPath) }
+                        } catch (error: Exception) {
+                            val code = if (error.message?.contains("FILE_EXISTS") == true) {
+                                "FILE_EXISTS"
+                            } else {
+                                "SAVE_FAILED"
+                            }
+                            runOnUiThread {
+                                result.error(code, error.message, null)
                             }
                         }
                     }
@@ -214,6 +242,77 @@ class MainActivity : FlutterActivity() {
             })
 
         registerMediaStoreObserver()
+    }
+
+    private fun savePdfToDownloads(sourcePath: String, fileName: String): String {
+        val source = File(sourcePath)
+        if (!source.isFile) throw java.io.IOException("The generated PDF is missing.")
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val downloadsUri = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            val relativePath = Environment.DIRECTORY_DOWNLOADS + File.separator
+            val duplicate = contentResolver.query(
+                downloadsUri,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                arrayOf(fileName, relativePath),
+                null,
+            )?.use { it.moveToFirst() } ?: false
+            if (duplicate) throw java.io.IOException("FILE_EXISTS: $fileName")
+
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(downloadsUri, values)
+                ?: throw java.io.IOException("Could not create a Downloads entry.")
+            try {
+                val outputStream = contentResolver.openOutputStream(uri, "w")
+                    ?: throw java.io.IOException("Could not open Downloads output.")
+                outputStream.use { output ->
+                    source.inputStream().use { input -> input.copyTo(output) }
+                }
+                val published = ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }
+                contentResolver.update(uri, published, null, null)
+
+                @Suppress("DEPRECATION")
+                return File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    fileName,
+                ).absolutePath
+            } catch (error: Exception) {
+                contentResolver.delete(uri, null, null)
+                throw error
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!downloads.exists() && !downloads.mkdirs()) {
+            throw java.io.IOException("Could not access the Downloads folder.")
+        }
+        val destination = File(downloads, fileName)
+        if (!destination.createNewFile()) throw java.io.IOException("FILE_EXISTS: $fileName")
+        try {
+            source.inputStream().use { input ->
+                FileOutputStream(destination).use { output -> input.copyTo(output) }
+            }
+            MediaScannerConnection.scanFile(
+                this,
+                arrayOf(destination.absolutePath),
+                arrayOf("application/pdf"),
+                null,
+            )
+            return destination.absolutePath
+        } catch (error: Exception) {
+            destination.delete()
+            throw error
+        }
     }
 
     private fun registerMediaStoreObserver() {

@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
@@ -12,7 +13,10 @@ import 'image_filter_service.dart';
 class ImagePdfGenerationService {
   ImagePdfGenerationService._();
 
-  static Future<String> createPdf(List<ProcessedGalleryImage> pages) async {
+  static Future<String> createPdf(
+    List<ProcessedGalleryImage> pages, {
+    required String fileName,
+  }) async {
     if (pages.isEmpty) {
       throw ArgumentError.value(
         pages,
@@ -21,15 +25,21 @@ class ImagePdfGenerationService {
       );
     }
 
-    final documents = await getApplicationDocumentsDirectory();
-    final outputDirectory = Directory(
-      '${documents.path}${Platform.pathSeparator}MasterDocumentReader${Platform.pathSeparator}PDFs',
-    );
-    await outputDirectory.create(recursive: true);
-    final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
+    final baseName = fileName
+        .trim()
+        .replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '');
+    if (baseName.isEmpty ||
+        RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(baseName)) {
+      throw ArgumentError.value(fileName, 'fileName', 'Invalid PDF filename.');
+    }
+    // Build privately first; Android then publishes it to public Downloads
+    // through MediaStore, which works with scoped storage and indexes the PDF.
+    final tempDirectory = await getTemporaryDirectory();
     final output = File(
-      '${outputDirectory.path}${Platform.pathSeparator}Images_$stamp.pdf',
+      '${tempDirectory.path}${Platform.pathSeparator}'
+      '${baseName}_${DateTime.now().microsecondsSinceEpoch}.pdf',
     );
+    await output.create(exclusive: true);
     final file = await output.open(mode: FileMode.write);
     final objectCount = 2 + pages.length * 4;
     final offsets = List<int>.filled(objectCount + 1, 0);
@@ -140,15 +150,50 @@ class ImagePdfGenerationService {
         ..write('startxref\n$xrefOffset\n%%EOF\n');
       await writeRaw(latin1.encode(xref.toString()));
       await file.flush();
-      return output.path;
-    } catch (_) {
       await file.close();
       closed = true;
-      if (await output.exists()) await output.delete();
+      final savedPath = await _publishToDownloads(
+        output.path,
+        '$baseName.pdf',
+      );
+      try {
+        await output.delete();
+      } on FileSystemException {
+        // The published Downloads copy is already complete.
+      }
+      return savedPath;
+    } catch (_) {
+      if (!closed) {
+        await file.close();
+        closed = true;
+      }
+      try {
+        if (await output.exists()) await output.delete();
+      } on FileSystemException {
+        // Preserve the original generation or publish error.
+      }
       rethrow;
     } finally {
       if (!closed) await file.close();
     }
+  }
+
+  static const _storageChannel = MethodChannel(
+    'master_document_reader/sharing',
+  );
+
+  static Future<String> _publishToDownloads(
+    String temporaryPath,
+    String fileName,
+  ) async {
+    final path = await _storageChannel.invokeMethod<String>(
+      'savePdfToDownloads',
+      <String, String>{'path': temporaryPath, 'fileName': fileName},
+    );
+    if (path == null || path.isEmpty) {
+      throw StateError('Android did not return the saved PDF path.');
+    }
+    return path;
   }
 }
 
