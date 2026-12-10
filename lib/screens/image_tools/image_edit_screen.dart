@@ -250,13 +250,14 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     try {
       final results = <ProcessedGalleryImage>[];
       for (var index = 0; index < _images.length; index++) {
-        final filter =
-            _imageFilters[_images[index].id] ?? ImageFilterPreset.original;
+        final image = _images[index];
+        final filter = _imageFilters[image.id] ?? ImageFilterPreset.original;
         results.add(
           await ImageFilterService.processFullResolution(
-            _images[index],
+            image,
             filter,
-            sourceBytes: _editedSourceBytes(_images[index].id),
+            sourceBytes: _editedSourceBytes(image.id),
+            rotationTurns: _imageRotationTurns[image.id] ?? 0,
           ),
         );
       }

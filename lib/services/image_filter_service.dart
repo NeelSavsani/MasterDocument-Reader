@@ -137,15 +137,24 @@ class ImageFilterService {
     GalleryImage source,
     ImageFilterPreset preset, {
     Uint8List? sourceBytes,
+    int rotationTurns = 0,
   }) async {
-    if (preset == ImageFilterPreset.original && sourceBytes == null) {
+    final normalizedRotation = rotationTurns % 4;
+    if (preset == ImageFilterPreset.original &&
+        sourceBytes == null &&
+        normalizedRotation == 0) {
       return ProcessedGalleryImage(
         source: source,
         outputPath: source.path,
         filter: preset,
       );
     }
-    final result = await processFile(source, preset, sourceBytes: sourceBytes);
+    final result = await processFile(
+      source,
+      preset,
+      sourceBytes: sourceBytes,
+      rotationTurns: normalizedRotation,
+    );
     final tempDirectory = await getTemporaryDirectory();
     final outputDirectory = Directory(
       '${tempDirectory.path}${Platform.pathSeparator}master_document_reader${Platform.pathSeparator}image_edits',
@@ -167,17 +176,29 @@ class ImageFilterService {
     ImageFilterPreset preset, {
     int? maxDimension,
     Uint8List? sourceBytes,
+    int rotationTurns = 0,
   }) async {
     final encoded = sourceBytes ?? await File(source.path).readAsBytes();
-    return processEncodedBytes(encoded, preset, maxDimension: maxDimension);
+    return processEncodedBytes(
+      encoded,
+      preset,
+      maxDimension: maxDimension,
+      rotationTurns: rotationTurns,
+    );
   }
 
   static Future<Uint8List> processEncodedBytes(
     Uint8List encoded,
     ImageFilterPreset preset, {
     int? maxDimension,
+    int rotationTurns = 0,
   }) => Isolate.run(
-    () => _processEncodedImage(encoded, preset.index, maxDimension ?? 0),
+    () => _processEncodedImage(
+      encoded,
+      preset.index,
+      maxDimension ?? 0,
+      rotationTurns,
+    ),
   );
 
   /// Adds a transparent annotation layer to an image without changing its
@@ -271,6 +292,7 @@ Uint8List _processEncodedImage(
   Uint8List encoded,
   int filterIndex,
   int maxDimension,
+  int rotationTurns,
 ) {
   final decoded = img.decodeImage(encoded);
   if (decoded == null) {
@@ -278,6 +300,10 @@ Uint8List _processEncodedImage(
   }
 
   var image = img.bakeOrientation(decoded);
+  final normalizedRotation = rotationTurns % 4;
+  if (normalizedRotation != 0) {
+    image = img.copyRotate(image, angle: normalizedRotation * 90);
+  }
   if (maxDimension > 0 &&
       (image.width > maxDimension || image.height > maxDimension)) {
     final scale = maxDimension / math.max(image.width, image.height);
