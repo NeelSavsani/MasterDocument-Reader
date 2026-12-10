@@ -39,6 +39,22 @@ class ProcessedGalleryImage {
   final ImageFilterPreset filter;
 }
 
+class ImageCropBounds {
+  const ImageCropBounds({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+    this.rotationTurns = 0,
+  });
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+  final int rotationTurns;
+}
+
 class ImageFilterService {
   ImageFilterService._();
 
@@ -69,8 +85,12 @@ class ImageFilterService {
 
   static Future<Uint8List> preview(
     GalleryImage source,
-    ImageFilterPreset preset,
-  ) async {
+    ImageFilterPreset preset, {
+    Uint8List? sourceBytes,
+  }) async {
+    if (sourceBytes != null) {
+      return processEncodedBytes(sourceBytes, preset, maxDimension: 1800);
+    }
     final stat = await File(source.path).stat();
     final key = _cacheKey(source.path, stat.size, stat.modified, preset);
     final cached = _previewCache.remove(key);
@@ -95,16 +115,17 @@ class ImageFilterService {
 
   static Future<ProcessedGalleryImage> processFullResolution(
     GalleryImage source,
-    ImageFilterPreset preset,
-  ) async {
-    if (preset == ImageFilterPreset.original) {
+    ImageFilterPreset preset, {
+    Uint8List? sourceBytes,
+  }) async {
+    if (preset == ImageFilterPreset.original && sourceBytes == null) {
       return ProcessedGalleryImage(
         source: source,
         outputPath: source.path,
         filter: preset,
       );
     }
-    final result = await processFile(source, preset);
+    final result = await processFile(source, preset, sourceBytes: sourceBytes);
     final tempDirectory = await getTemporaryDirectory();
     final outputDirectory = Directory(
       '${tempDirectory.path}${Platform.pathSeparator}master_document_reader${Platform.pathSeparator}image_edits',
@@ -125,12 +146,75 @@ class ImageFilterService {
     GalleryImage source,
     ImageFilterPreset preset, {
     int? maxDimension,
+    Uint8List? sourceBytes,
   }) async {
-    final encoded = await File(source.path).readAsBytes();
-    return Isolate.run(
-      () => _processEncodedImage(encoded, preset.index, maxDimension ?? 0),
-    );
+    final encoded = sourceBytes ?? await File(source.path).readAsBytes();
+    return processEncodedBytes(encoded, preset, maxDimension: maxDimension);
   }
+
+  static Future<Uint8List> processEncodedBytes(
+    Uint8List encoded,
+    ImageFilterPreset preset, {
+    int? maxDimension,
+  }) => Isolate.run(
+    () => _processEncodedImage(encoded, preset.index, maxDimension ?? 0),
+  );
+
+  static Future<({int width, int height})> imageDimensions(
+    GalleryImage source,
+  ) async {
+    final encoded = await File(source.path).readAsBytes();
+    return imageDimensionsFromBytes(encoded);
+  }
+
+  static Future<({int width, int height})> imageDimensionsFromBytes(
+    Uint8List encoded,
+  ) => Isolate.run(() {
+    final decoded = img.decodeImage(encoded);
+    if (decoded == null) {
+      throw const FormatException('Could not decode this image.');
+    }
+    final oriented = img.bakeOrientation(decoded);
+    return (width: oriented.width, height: oriented.height);
+  });
+
+  static Future<Uint8List> cropFile(
+    GalleryImage source,
+    ImageCropBounds bounds,
+  ) async {
+    final encoded = await File(source.path).readAsBytes();
+    return cropBytes(encoded, bounds);
+  }
+
+  static Future<Uint8List> cropBytes(
+    Uint8List encoded,
+    ImageCropBounds bounds,
+  ) => Isolate.run(() => _cropEncodedImage(encoded, bounds));
+}
+
+Uint8List _cropEncodedImage(Uint8List encoded, ImageCropBounds bounds) {
+  final decoded = img.decodeImage(encoded);
+  if (decoded == null) {
+    throw const FormatException('Could not decode this image.');
+  }
+  var image = img.bakeOrientation(decoded);
+  final turns = bounds.rotationTurns % 4;
+  if (turns != 0) image = img.copyRotate(image, angle: turns * 90);
+  final x = (image.width * bounds.left).round().clamp(0, image.width - 1);
+  final y = (image.height * bounds.top).round().clamp(0, image.height - 1);
+  final right = (image.width * bounds.right).round().clamp(x + 1, image.width);
+  final bottom = (image.height * bounds.bottom).round().clamp(
+    y + 1,
+    image.height,
+  );
+  final cropped = img.copyCrop(
+    image,
+    x: x,
+    y: y,
+    width: right - x,
+    height: bottom - y,
+  );
+  return Uint8List.fromList(img.encodePng(cropped));
 }
 
 Uint8List _processEncodedImage(

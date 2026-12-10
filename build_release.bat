@@ -1,8 +1,10 @@
 
 @echo off
+setlocal
 title Flutter Release APK Builder
 
 set "SOUND=%~dp0sounds"
+set "PLAYER=%~dp0play_sound.ps1"
 
 echo ========================================
 echo       FLUTTER RELEASE APK BUILDER
@@ -12,25 +14,23 @@ echo.
 echo [1/3] Cleaning Flutter project...
 call flutter clean
 
-if errorlevel 1 goto error
+if errorlevel 1 goto prerequisite_error
 
 echo SUCCESS: Flutter clean completed!
-call :playSound success.mp3
 
 echo.
 echo [2/3] Getting Flutter dependencies...
 call flutter pub get
 
-if errorlevel 1 goto error
+if errorlevel 1 goto prerequisite_error
 
 echo SUCCESS: Dependencies installed!
-call :playSound success.mp3
 
 echo.
 echo [3/3] Building Release APK...
 call flutter build apk --release
 
-if errorlevel 1 goto error
+if errorlevel 1 goto build_failed
 
 echo.
 echo ========================================
@@ -41,15 +41,15 @@ call :playSound success.mp3
 
 echo.
 echo APK Location:
-echo build\app\outputs\flutter-apk\app-release.apk
+echo %~dp0build\app\outputs\flutter-apk\app-release.apk
 
 pause
 exit /b 0
 
-:error
+:build_failed
 echo.
 echo ========================================
-echo       BUILD FAILED!
+echo       APK BUILD FAILED!
 echo ========================================
 
 call :playSound fail.mp3
@@ -57,6 +57,16 @@ call :playSound fail.mp3
 pause
 exit /b 1
 
+:prerequisite_error
+echo.
+echo ERROR: Clean or Pub Get failed.
+echo APK build was not started.
+pause
+exit /b 1
+
 :playSound
-powershell -NoProfile -Command "$p = New-Object -ComObject WMPlayer.OCX; $p.settings.autoStart = $true; $p.URL = '%SOUND%\%~1'; while ($p.playState -ne 3 -and $p.playState -ne 8) { Start-Sleep -Milliseconds 100 }; while ($p.playState -eq 3) { Start-Sleep -Milliseconds 100 }; $p.close()"
-exit /b
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PLAYER%" "%SOUND%\%~1"
+
+if errorlevel 1 echo WARNING: Unable to play sound.
+
+exit /b 0

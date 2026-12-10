@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'image_crop_screen.dart';
 import 'services/image_gallery_service.dart';
 import 'services/image_filter_service.dart';
 import 'theme/app_colors.dart';
@@ -32,6 +33,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   final Map<String, ImageFilterPreset> _imageFilters =
       <String, ImageFilterPreset>{};
   final Map<String, int> _imageRotationTurns = <String, int>{};
+  final Map<String, Uint8List> _imageCrops = <String, Uint8List>{};
   int _currentIndex = 0;
   int _rotationTurns = 0;
   bool _applyToAll = false;
@@ -62,6 +64,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     _previewRequest++;
     _imageFilters.remove(removed.id);
     _imageRotationTurns.remove(removed.id);
+    _imageCrops.remove(removed.id);
     widget.onImageRemoved(removed);
     if (_images.isEmpty) {
       Navigator.of(context).pop();
@@ -72,7 +75,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
       _compareOriginal = false;
       _selectedFilter = ImageFilterPreset.original;
-      _previewBytes = null;
+      _previewBytes = _imageCrops[_images[_currentIndex].id];
     });
     _pageController.jumpToPage(_currentIndex);
     _loadImageSize(_images[_currentIndex]);
@@ -114,7 +117,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           _imageFilters[image.id] = preset;
         }
       }
-      _previewBytes = null;
+      _previewBytes = preset == ImageFilterPreset.original
+          ? _imageCrops[_images[_currentIndex].id]
+          : null;
       _previewError = null;
       _previewLoading = preset != ImageFilterPreset.original;
     });
@@ -128,7 +133,11 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   ) async {
     final request = ++_previewRequest;
     try {
-      final bytes = await ImageFilterService.preview(image, preset);
+      final bytes = await ImageFilterService.preview(
+        image,
+        preset,
+        sourceBytes: _imageCrops[image.id],
+      );
       if (!mounted || request != _previewRequest) return;
       setState(() {
         _previewBytes = bytes;
@@ -156,6 +165,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           await ImageFilterService.processFullResolution(
             _images[index],
             filter,
+            sourceBytes: _imageCrops[_images[index].id],
           ),
         );
       }
@@ -167,6 +177,45 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         const SnackBar(content: Text('Could not finish processing images.')),
       );
       setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _openCrop() async {
+    final crops = await Navigator.of(context).push<Map<String, Uint8List>>(
+      MaterialPageRoute<Map<String, Uint8List>>(
+        builder: (_) => ImageCropScreen(
+          images: _images,
+          initialIndex: _currentIndex,
+          initialRotations: _imageRotationTurns,
+          existingCrops: _imageCrops,
+        ),
+      ),
+    );
+    if (!mounted || crops == null || crops.isEmpty) return;
+    setState(() {
+      _imageCrops.addAll(crops);
+      for (final id in crops.keys) {
+        _imageRotationTurns[id] = 0;
+      }
+      _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
+      _previewBytes = _selectedFilter == ImageFilterPreset.original
+          ? _imageCrops[_images[_currentIndex].id]
+          : null;
+      _previewLoading = _selectedFilter != ImageFilterPreset.original;
+    });
+    for (final entry in crops.entries) {
+      final dimensions = await ImageFilterService.imageDimensionsFromBytes(
+        entry.value,
+      );
+      if (!mounted) return;
+      _imageSizes[entry.key] = Size(
+        dimensions.width.toDouble(),
+        dimensions.height.toDouble(),
+      );
+    }
+    if (mounted) setState(() {});
+    if (_selectedFilter != ImageFilterPreset.original) {
+      await _loadMainPreview(_images[_currentIndex], _selectedFilter);
     }
   }
 
@@ -256,7 +305,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         _compareOriginal = false;
         _selectedFilter =
             _imageFilters[_images[index].id] ?? ImageFilterPreset.original;
-        _previewBytes = null;
+        _previewBytes = _selectedFilter == ImageFilterPreset.original
+            ? _imageCrops[_images[index].id]
+            : null;
         _previewLoading = _selectedFilter != ImageFilterPreset.original;
         _previewError = null;
       });
@@ -302,7 +353,6 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                         child:
                             isCurrent &&
                                 !_compareOriginal &&
-                                _selectedFilter != ImageFilterPreset.original &&
                                 _previewBytes != null
                             ? Image.memory(
                                 _previewBytes!,
@@ -602,7 +652,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
               child: _BottomAction(
                 icon: Icons.crop,
                 label: 'Crop',
-                onTap: () {},
+                onTap: _openCrop,
               ),
             ),
             Expanded(
