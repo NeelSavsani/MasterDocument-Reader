@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'image_crop_screen.dart';
 import 'doodle_editor_screen.dart';
+import 'text_editor_screen.dart';
 import 'services/image_gallery_service.dart';
 import 'services/image_filter_service.dart';
 import 'theme/app_colors.dart';
@@ -281,6 +282,63 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open the doodle editor.')),
+      );
+    }
+  }
+
+  Future<void> _openTextEditor() async {
+    final image = _images[_currentIndex];
+    try {
+      var bytes =
+          _editedSourceBytes(image.id) ?? await File(image.path).readAsBytes();
+      final rotationTurns = _imageRotationTurns[image.id] ?? 0;
+      if (rotationTurns != 0) {
+        bytes = await ImageFilterService.rotateEncodedBytes(
+          bytes,
+          rotationTurns: rotationTurns,
+        );
+      }
+      final dimensions = await ImageFilterService.imageDimensionsFromBytes(
+        bytes,
+      );
+      if (!mounted) return;
+      final edited = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute<Uint8List>(
+          builder: (_) => TextEditorScreen(
+            imageBytes: bytes,
+            imageSize: Size(
+              dimensions.width.toDouble(),
+              dimensions.height.toDouble(),
+            ),
+          ),
+        ),
+      );
+      if (!mounted || edited == null) return;
+      setState(() {
+        _imageDoodles[image.id] = edited;
+        _imageCrops.remove(image.id);
+        _imageRotationTurns[image.id] = 0;
+        if (_images[_currentIndex].id == image.id) {
+          _rotationTurns = 0;
+          _previewBytes = _selectedFilter == ImageFilterPreset.original
+              ? edited
+              : null;
+          _previewLoading = _selectedFilter != ImageFilterPreset.original;
+          _previewError = null;
+        }
+      });
+      _imageSizes[image.id] = Size(
+        dimensions.width.toDouble(),
+        dimensions.height.toDouble(),
+      );
+      if (_images[_currentIndex].id == image.id &&
+          _selectedFilter != ImageFilterPreset.original) {
+        await _loadMainPreview(image, _selectedFilter);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the text editor.')),
       );
     }
   }
@@ -732,7 +790,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
               child: _BottomAction(
                 icon: Icons.text_fields,
                 label: 'Text',
-                onTap: () {},
+                onTap: _openTextEditor,
               ),
             ),
           ],
