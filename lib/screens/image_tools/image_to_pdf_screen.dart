@@ -335,7 +335,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                           ? Icons.check_box
                           : Icons.check_box_outline_blank,
                       color: Colors.white,
-                      size: 23,
+                      size: 30,
                     ),
                   ),
                 ],
@@ -529,13 +529,13 @@ class _ImageTile extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: onCheckboxTap,
                 child: SizedBox(
-                  width: 28,
-                  height: 28,
+                  width: 36,
+                  height: 36,
                   child: Align(
                     alignment: Alignment.topRight,
                     child: Container(
-                      width: 18,
-                      height: 18,
+                      width: 26,
+                      height: 26,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: selected
