@@ -70,6 +70,24 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
+                if (call.method == "getImageAlbums" || call.method == "getImages") {
+                    val bucketId = call.argument<String>("bucketId")
+                    documentScanExecutor.execute {
+                        try {
+                            val data = if (call.method == "getImageAlbums") {
+                                queryImageAlbums()
+                            } else {
+                                queryImages(bucketId)
+                            }
+                            runOnUiThread { result.success(data) }
+                        } catch (error: Exception) {
+                            runOnUiThread {
+                                result.error("IMAGE_SCAN_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method == "openFileAccessSettings") {
                     try {
                         val settingsIntent = if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -307,6 +325,116 @@ class MainActivity : FlutterActivity() {
             }
         }
         return unique.values.toList()
+    }
+
+    private fun queryImageRows(bucketId: String? = null): List<Map<String, Any>> {
+        val rows = mutableListOf<Map<String, Any>>()
+        val projection = arrayOf(
+            MediaStore.Images.Media._ID,
+            MediaStore.Images.Media.DATA,
+            MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.BUCKET_ID,
+            MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Images.Media.DATE_ADDED,
+        )
+        val selection = if (bucketId.isNullOrBlank() || bucketId == "all") {
+            null
+        } else {
+            "${MediaStore.Images.Media.BUCKET_ID} = ?"
+        }
+        val selectionArgs = if (selection == null) null else arrayOf(bucketId)
+        val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC"
+
+        val volumes = if (android.os.Build.VERSION.SDK_INT >= 29) {
+            MediaStore.getExternalVolumeNames(this)
+        } else {
+            setOf("external")
+        }
+        for (volume in volumes) {
+            val collection = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                MediaStore.Images.Media.getContentUri(volume)
+            } else {
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            }
+            contentResolver.query(
+                collection,
+                projection,
+                selection,
+                selectionArgs,
+                sortOrder,
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+                val pathIndex = cursor.getColumnIndex(MediaStore.Images.Media.DATA)
+                val nameIndex = cursor.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME)
+                val bucketIdIndex = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_ID)
+                val bucketNameIndex = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+                val dateIndex = cursor.getColumnIndex(MediaStore.Images.Media.DATE_ADDED)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idIndex)
+                    val uri = android.content.ContentUris.withAppendedId(collection, id)
+                    val path = if (pathIndex >= 0 && !cursor.isNull(pathIndex)) {
+                        cursor.getString(pathIndex)
+                    } else {
+                        uri.toString()
+                    }
+                    rows.add(
+                        mapOf(
+                            "id" to id.toString(),
+                            "path" to path,
+                            "name" to if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                                cursor.getString(nameIndex)
+                            } else {
+                                "Image $id"
+                            },
+                            "bucketId" to if (bucketIdIndex >= 0 && !cursor.isNull(bucketIdIndex)) {
+                                cursor.getString(bucketIdIndex)
+                            } else {
+                                "other"
+                            },
+                            "bucketName" to if (bucketNameIndex >= 0 && !cursor.isNull(bucketNameIndex)) {
+                                cursor.getString(bucketNameIndex)
+                            } else {
+                                "Other"
+                            },
+                            "dateAdded" to if (dateIndex >= 0 && !cursor.isNull(dateIndex)) {
+                                cursor.getLong(dateIndex)
+                            } else {
+                                0L
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+        return rows.sortedByDescending { it["dateAdded"] as Long }
+    }
+
+    private fun queryImages(bucketId: String?): List<Map<String, Any>> =
+        queryImageRows(bucketId)
+
+    private fun queryImageAlbums(): List<Map<String, Any>> {
+        val rows = queryImageRows()
+        val albums = rows.groupBy { it["bucketId"] as String }
+            .map { (id, images) ->
+                mapOf(
+                    "id" to id,
+                    "name" to (images.first()["bucketName"] as String),
+                    "count" to images.size,
+                    "coverPath" to (images.first()["path"] as String),
+                )
+            }
+            .sortedBy { it["name"] as String }
+            .toMutableList()
+        albums.add(
+            0,
+            mapOf(
+                "id" to "all",
+                "name" to "All Images",
+                "count" to rows.size,
+                "coverPath" to (rows.firstOrNull()?.get("path") as? String ?: ""),
+            ),
+        )
+        return albums
     }
 
     private fun documentCategory(fileName: String): String? {

@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'onboard/splash_screen.dart';
-import 'dashboard_screen.dart';
 import 'pdf_viewer_screen.dart';
 import 'services/document_scanner_service.dart';
 import 'services/onboarding_service.dart';
@@ -172,14 +171,10 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: AppColors.mainBackground,
       ),
-      home: initialPdf == null
-          ? widget.hasCompletedOnboarding
-                ? const DashboardScreen()
-                : const SplashScreen()
-          : PdfViewerScreen(
-              filePath: initialPdf['path']!,
-              fileName: initialPdf['name']!,
-            ),
+      home: SplashScreen(
+        hasCompletedOnboarding: widget.hasCompletedOnboarding,
+        initialPdf: initialPdf,
+      ),
     );
   }
 }

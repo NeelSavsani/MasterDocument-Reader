@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'all_files_screen.dart';
 import 'directories_screen.dart';
+import 'image_to_pdf_screen.dart';
 import 'services/bookmark_service.dart';
 import 'services/document_scanner_service.dart';
 import 'services/file_access_permission_service.dart';
@@ -411,7 +412,11 @@ class _ToolTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () {},
+      onTap: tool.label == 'Image to PDF'
+          ? () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ImageToPdfScreen()),
+            )
+          : null,
       borderRadius: BorderRadius.circular(12),
       child: Column(
         children: [

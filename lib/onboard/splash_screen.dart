@@ -2,13 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/file_access_permission_service.dart';
+import '../dashboard_screen.dart';
+import '../pdf_viewer_screen.dart';
 import '../services/onboarding_service.dart';
-import 'language_screen.dart';
+import 'permission_required_screen.dart';
 import '../theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({
+    super.key,
+    required this.hasCompletedOnboarding,
+    this.initialPdf,
+  });
+
+  final bool hasCompletedOnboarding;
+  final Map<String, String>? initialPdf;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -26,12 +34,23 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    unawaited(OnboardingService.markStarted());
+    if (!widget.hasCompletedOnboarding) {
+      unawaited(OnboardingService.markStarted());
+    }
     Future<void>.delayed(const Duration(seconds: 2), () async {
-      await FileAccessPermissionService.requestOnFirstLaunch();
       if (!mounted) return;
+      final initialPdf = widget.initialPdf;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const LanguageScreen()),
+        MaterialPageRoute<void>(
+          builder: (_) => initialPdf != null
+              ? PdfViewerScreen(
+                  filePath: initialPdf['path']!,
+                  fileName: initialPdf['name']!,
+                )
+              : widget.hasCompletedOnboarding
+              ? const DashboardScreen()
+              : const PermissionRequiredScreen(),
+        ),
       );
     });
     _controller = AnimationController(
