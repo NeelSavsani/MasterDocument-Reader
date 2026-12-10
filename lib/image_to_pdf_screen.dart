@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'services/image_gallery_service.dart';
-import 'services/image_filter_service.dart';
 import 'image_edit_screen.dart';
+import 'pdf_viewer_screen.dart';
 import 'theme/app_colors.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
@@ -19,7 +19,6 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   List<GalleryImage> _images = const [];
   GalleryAlbum? _selectedAlbum;
   final Set<String> _selectedImageIds = <String>{};
-  List<ProcessedGalleryImage> _processedImages = const [];
   bool _loading = true;
   String? _error;
 
@@ -254,22 +253,21 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   }
 
   Future<void> _openEditor(List<GalleryImage> selectedImages) async {
-    final processed = await Navigator.of(context)
-        .push<List<ProcessedGalleryImage>>(
-          MaterialPageRoute<List<ProcessedGalleryImage>>(
-            builder: (_) => ImageEditScreen(
-              images: selectedImages,
-              albumName: _selectedAlbum?.name ?? 'All Images',
-              onImageRemoved: (image) => _setImageSelected(image, false),
-            ),
-          ),
-        );
-    if (processed == null || !mounted) return;
-    setState(() => _processedImages = processed);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${_processedImages.length} processed image(s) ready.'),
-        duration: const Duration(milliseconds: 1800),
+    final pdfPath = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => ImageEditScreen(
+          images: selectedImages,
+          albumName: _selectedAlbum?.name ?? 'All Images',
+          onImageRemoved: (image) => _setImageSelected(image, false),
+          onImageAdded: (image) => _setImageSelected(image, true),
+        ),
+      ),
+    );
+    if (pdfPath == null || !mounted) return;
+    final fileName = pdfPath.split(Platform.pathSeparator).last;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PdfViewerScreen(filePath: pdfPath, fileName: fileName),
       ),
     );
   }

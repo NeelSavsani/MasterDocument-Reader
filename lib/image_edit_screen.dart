@@ -10,6 +10,7 @@ import 'doodle_editor_screen.dart';
 import 'text_editor_screen.dart';
 import 'services/image_gallery_service.dart';
 import 'services/image_filter_service.dart';
+import 'image_to_pdf_sort_screen.dart';
 import 'theme/app_colors.dart';
 
 class ImageEditScreen extends StatefulWidget {
@@ -18,11 +19,13 @@ class ImageEditScreen extends StatefulWidget {
     required this.images,
     required this.albumName,
     required this.onImageRemoved,
+    required this.onImageAdded,
   });
 
   final List<GalleryImage> images;
   final String albumName;
   final ValueChanged<GalleryImage> onImageRemoved;
+  final ValueChanged<GalleryImage> onImageAdded;
 
   @override
   State<ImageEditScreen> createState() => _ImageEditScreenState();
@@ -177,7 +180,87 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         );
       }
       if (!mounted) return;
-      Navigator.of(context).pop(results);
+      final sorted = await Navigator.of(context).push<ImagePdfSortResult>(
+        MaterialPageRoute<ImagePdfSortResult>(
+          builder: (_) => ImageToPdfSortScreen(pages: results),
+        ),
+      );
+      if (!mounted) return;
+      if (sorted == null) {
+        setState(() => _saving = false);
+        return;
+      }
+      final sortedIds = sorted.pages.map((page) => page.source.id).toSet();
+      for (final image in _images.where(
+        (image) => !sortedIds.contains(image.id),
+      )) {
+        widget.onImageRemoved(image);
+      }
+      final editingIds = _images.map((image) => image.id).toSet();
+      for (final page in sorted.pages) {
+        if (!editingIds.contains(page.source.id)) {
+          widget.onImageAdded(page.source);
+        }
+      }
+      if (sorted.pdfPath != null) {
+        Navigator.of(context).pop(sorted.pdfPath);
+        return;
+      }
+
+      final keptImages = sorted.pages
+          .map((page) => page.source)
+          .toList(growable: false);
+      final keptIds = keptImages.map((image) => image.id).toSet();
+      final previousIndex = _currentIndex;
+      final previousId = _images.isNotEmpty && previousIndex < _images.length
+          ? _images[previousIndex].id
+          : null;
+      for (final image in _images.where(
+        (image) => !keptIds.contains(image.id),
+      )) {
+        _imageFilters.remove(image.id);
+        _imageSizes.remove(image.id);
+        _imageRotationTurns.remove(image.id);
+        _imageCrops.remove(image.id);
+        _imageDoodles.remove(image.id);
+      }
+      _images
+        ..clear()
+        ..addAll(keptImages);
+      if (_images.isEmpty) {
+        Navigator.of(context).pop();
+        return;
+      }
+      for (final image in _images) {
+        _imageFilters.putIfAbsent(image.id, () => ImageFilterPreset.original);
+      }
+      final restoredIndex = previousId == null
+          ? -1
+          : _images.indexWhere((image) => image.id == previousId);
+      _currentIndex = restoredIndex >= 0
+          ? restoredIndex
+          : previousIndex.clamp(0, _images.length - 1);
+      _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
+      _selectedFilter =
+          _imageFilters[_images[_currentIndex].id] ??
+          ImageFilterPreset.original;
+      setState(() {
+        _saving = false;
+        _previewBytes = _selectedFilter == ImageFilterPreset.original
+            ? _editedSourceBytes(_images[_currentIndex].id)
+            : null;
+        _previewLoading = _selectedFilter != ImageFilterPreset.original;
+        _previewError = null;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pageController.hasClients) {
+          _pageController.jumpToPage(_currentIndex);
+        }
+      });
+      await _loadImageSize(_images[_currentIndex]);
+      if (_selectedFilter != ImageFilterPreset.original) {
+        await _loadMainPreview(_images[_currentIndex], _selectedFilter);
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

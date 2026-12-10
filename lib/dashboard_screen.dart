@@ -413,9 +413,8 @@ class _ToolTile extends StatelessWidget {
       if (icon.label == tool.label) {
         return SvgPicture.string(
           icon.svg,
-          width: 36,
-          height: 36,
-          fit: BoxFit.contain,
+          width: 25,
+          height: 25,
         );
       }
     }
