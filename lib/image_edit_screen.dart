@@ -31,6 +31,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   final Map<String, Size> _imageSizes = <String, Size>{};
   final Map<String, ImageFilterPreset> _imageFilters =
       <String, ImageFilterPreset>{};
+  final Map<String, int> _imageRotationTurns = <String, int>{};
   int _currentIndex = 0;
   int _rotationTurns = 0;
   bool _applyToAll = false;
@@ -60,6 +61,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     final removed = _images.removeAt(_currentIndex);
     _previewRequest++;
     _imageFilters.remove(removed.id);
+    _imageRotationTurns.remove(removed.id);
     widget.onImageRemoved(removed);
     if (_images.isEmpty) {
       Navigator.of(context).pop();
@@ -67,7 +69,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     }
     setState(() {
       if (_currentIndex >= _images.length) _currentIndex = _images.length - 1;
-      _rotationTurns = 0;
+      _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
       _compareOriginal = false;
       _selectedFilter = ImageFilterPreset.original;
       _previewBytes = null;
@@ -250,7 +252,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     onPageChanged: (index) {
       setState(() {
         _currentIndex = index;
-        _rotationTurns = 0;
+        _rotationTurns = _imageRotationTurns[_images[index].id] ?? 0;
         _compareOriginal = false;
         _selectedFilter =
             _imageFilters[_images[index].id] ?? ImageFilterPreset.original;
@@ -386,8 +388,10 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     child: Row(
       children: [
         GestureDetector(
-          onTap: () =>
-              setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
+          onTap: () => setState(() {
+            _rotationTurns = (_rotationTurns + 1) % 4;
+            _imageRotationTurns[_images[_currentIndex].id] = _rotationTurns;
+          }),
           child: Container(
             width: 34,
             height: 34,
