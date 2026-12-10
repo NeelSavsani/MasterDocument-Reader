@@ -7,10 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'services/bookmark_service.dart';
-import 'services/document_scanner_service.dart';
-import 'services/recent_files_service.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/services/bookmark_service.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/recent_files_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 Future<void> showDocumentDetailsSheet(
   BuildContext context, {

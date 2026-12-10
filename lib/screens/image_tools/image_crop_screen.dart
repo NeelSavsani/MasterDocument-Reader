@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import 'services/image_filter_service.dart';
-import 'services/image_gallery_service.dart';
-import 'services/perspective_crop_transform.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/services/image_filter_service.dart';
+import 'package:masterdocumentreader/services/image_gallery_service.dart';
+import 'package:masterdocumentreader/services/perspective_crop_transform.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class ImageCropScreen extends StatefulWidget {
   const ImageCropScreen({

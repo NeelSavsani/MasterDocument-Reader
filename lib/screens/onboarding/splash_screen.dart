@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../dashboard_screen.dart';
-import '../pdf_viewer_screen.dart';
-import '../services/onboarding_service.dart';
-import 'permission_required_screen.dart';
-import '../theme/app_colors.dart';
+import 'package:masterdocumentreader/screens/dashboard_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/services/onboarding_service.dart';
+import 'package:masterdocumentreader/screens/onboarding/permission_required_screen.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({

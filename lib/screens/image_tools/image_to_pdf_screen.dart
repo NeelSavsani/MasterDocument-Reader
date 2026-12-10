@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'services/image_gallery_service.dart';
-import 'image_edit_screen.dart';
-import 'pdf_viewer_screen.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/services/image_gallery_service.dart';
+import 'package:masterdocumentreader/screens/image_tools/image_edit_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
   const ImageToPdfScreen({super.key});

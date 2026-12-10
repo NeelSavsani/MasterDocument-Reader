@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../services/file_access_permission_service.dart';
-import '../theme/app_colors.dart';
-import 'language_screen.dart';
+import 'package:masterdocumentreader/services/file_access_permission_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 
 class PermissionRequiredScreen extends StatefulWidget {
   const PermissionRequiredScreen({super.key});

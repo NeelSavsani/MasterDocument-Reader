@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class AppThemeScreen extends StatefulWidget {
   const AppThemeScreen({super.key});

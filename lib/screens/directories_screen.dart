@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'services/directory_scanner_service.dart';
-import 'services/document_scanner_service.dart';
-import 'services/file_actions_service.dart';
-import 'services/file_access_permission_service.dart';
-import 'theme/app_colors.dart';
-import 'theme/file_actions_menu.dart';
+import 'package:masterdocumentreader/services/directory_scanner_service.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/file_actions_service.dart';
+import 'package:masterdocumentreader/services/file_access_permission_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/file_actions_menu.dart';
 
 class DirectoriesScreen extends StatefulWidget {
   const DirectoriesScreen({super.key});

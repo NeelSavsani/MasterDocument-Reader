@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import 'services/image_filter_service.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/services/image_filter_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 enum _DoodleTool {
   eraser('Eraser', Icons.auto_fix_normal_outlined),

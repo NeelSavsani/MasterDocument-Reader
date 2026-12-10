@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'services/image_filter_service.dart';
-import 'services/image_gallery_service.dart';
-import 'services/image_pdf_generation_service.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/services/image_filter_service.dart';
+import 'package:masterdocumentreader/services/image_gallery_service.dart';
+import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class ImagePdfSortResult {
   const ImagePdfSortResult({this.pdfPath, required this.pages});

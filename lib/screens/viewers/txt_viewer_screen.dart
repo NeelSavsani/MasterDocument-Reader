@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'pdf_viewer_screen.dart' show showDocumentDetailsSheet;
-import 'services/bookmark_service.dart';
-import 'services/document_scanner_service.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' show showDocumentDetailsSheet;
+import 'package:masterdocumentreader/services/bookmark_service.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 enum _TextLayout { continuousVertical, pageVertical, pageHorizontal }
 

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:masterdocumentreader/text_editor_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart';
 
 void main() {
   testWidgets('applying text closes the dialog and updates the image', (

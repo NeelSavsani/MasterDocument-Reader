@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../dashboard_screen.dart';
-import 'onboard_screen2.dart';
-import 'onboard_screen3.dart';
-import '../theme/app_colors.dart';
-import '../services/onboarding_service.dart';
+import 'package:masterdocumentreader/screens/dashboard_screen.dart';
+import 'package:masterdocumentreader/screens/onboarding/onboard_screen2.dart';
+import 'package:masterdocumentreader/screens/onboarding/onboard_screen3.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/services/onboarding_service.dart';
 
 class OnBoardScreen1 extends StatefulWidget {
   const OnBoardScreen1({super.key, this.onStart});

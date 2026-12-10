@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../pdf_viewer_screen.dart';
-import '../ppt_viewer_screen.dart';
-import '../excel_viewer_screen.dart';
-import '../txt_viewer_screen.dart';
-import '../word_viewer_screen.dart';
-import 'document_scanner_service.dart';
-import 'recent_files_service.dart';
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/ppt_viewer_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/excel_viewer_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/txt_viewer_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/word_viewer_screen.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/recent_files_service.dart';
 
 class FileActionsService {
   FileActionsService._();

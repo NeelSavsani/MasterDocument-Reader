@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'app_theme.dart';
-import 'more_apps_screen.dart';
-import 'onboard/language_screen.dart';
-import 'services/file_access_permission_service.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/screens/app_theme_screen.dart';
+import 'package:masterdocumentreader/screens/more_apps_screen.dart';
+import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
+import 'package:masterdocumentreader/services/file_access_permission_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});

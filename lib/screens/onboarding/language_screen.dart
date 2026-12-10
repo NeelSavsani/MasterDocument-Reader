@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'onboard_screen1.dart';
-import '../theme/app_colors.dart';
+import 'package:masterdocumentreader/screens/onboarding/onboard_screen1.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 /// Lets the user choose one language. The language code is intentionally not
 /// shown in the list.

@@ -5,13 +5,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import 'image_crop_screen.dart';
-import 'doodle_editor_screen.dart';
-import 'text_editor_screen.dart';
-import 'services/image_gallery_service.dart';
-import 'services/image_filter_service.dart';
-import 'image_to_pdf_sort_screen.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/screens/image_tools/image_crop_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/doodle_editor_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart';
+import 'package:masterdocumentreader/services/image_gallery_service.dart';
+import 'package:masterdocumentreader/services/image_filter_service.dart';
+import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class ImageEditScreen extends StatefulWidget {
   const ImageEditScreen({

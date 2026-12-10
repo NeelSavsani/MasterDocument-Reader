@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-import 'onboard/splash_screen.dart';
-import 'pdf_viewer_screen.dart';
-import 'services/document_scanner_service.dart';
-import 'services/onboarding_service.dart';
-import 'services/recent_files_service.dart';
-import 'theme/app_colors.dart';
+import 'package:masterdocumentreader/screens/onboarding/splash_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/onboarding_service.dart';
+import 'package:masterdocumentreader/services/recent_files_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
 
 const _incomingPdfMethodChannel = MethodChannel(
   'master_document_reader/sharing',

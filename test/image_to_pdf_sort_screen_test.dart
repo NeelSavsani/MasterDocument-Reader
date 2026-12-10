@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:masterdocumentreader/image_to_pdf_sort_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 
