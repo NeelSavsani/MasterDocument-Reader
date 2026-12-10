@@ -501,32 +501,32 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        InkWell(
-          onTap: () => _setApplyToAll(!_applyToAll),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 23,
-                height: 23,
-                child: Checkbox(
-                  value: _applyToAll,
-                  onChanged: (value) => _setApplyToAll(value ?? false),
-                  side: const BorderSide(color: Colors.white, width: 2),
-                  activeColor: AppColors.selectedBlue,
-                  checkColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        Row(
+          children: [
+            SizedBox(
+              width: 23,
+              height: 23,
+              child: Checkbox(
+                value: _applyToAll,
+                onChanged: (value) => _setApplyToAll(value ?? false),
+                side: const BorderSide(color: Colors.white, width: 2),
+                activeColor: AppColors.selectedBlue,
+                checkColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5),
                 ),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              const SizedBox(width: 7),
-              const Text(
+            ),
+            const SizedBox(width: 7),
+            GestureDetector(
+              onTap: () => _setApplyToAll(!_applyToAll),
+              child: const Text(
                 'Apply to all',
                 style: TextStyle(color: Colors.white, fontSize: 13),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         SizedBox(
