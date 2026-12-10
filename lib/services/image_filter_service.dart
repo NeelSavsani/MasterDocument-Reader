@@ -180,6 +180,29 @@ class ImageFilterService {
     () => _processEncodedImage(encoded, preset.index, maxDimension ?? 0),
   );
 
+  /// Adds a transparent annotation layer to an image without changing its
+  /// orientation or reducing its resolution.
+  static Future<Uint8List> compositeOverlay(
+    Uint8List encodedImage,
+    Uint8List encodedOverlay,
+  ) => Isolate.run(() => _compositeOverlay(encodedImage, encodedOverlay));
+
+  static Future<Uint8List> rotateEncodedBytes(
+    Uint8List encoded, {
+    required int rotationTurns,
+  }) => Isolate.run(() {
+    final decoded = img.decodeImage(encoded);
+    if (decoded == null) {
+      throw const FormatException('Could not decode this image.');
+    }
+    final oriented = img.bakeOrientation(decoded);
+    if (rotationTurns % 4 == 0) {
+      return Uint8List.fromList(img.encodePng(oriented));
+    }
+    final rotated = img.copyRotate(oriented, angle: (rotationTurns % 4) * 90);
+    return Uint8List.fromList(img.encodePng(rotated));
+  });
+
   static Future<({int width, int height})> imageDimensions(
     GalleryImage source,
   ) async {
@@ -222,6 +245,26 @@ class ImageFilterService {
       quadrilateral.rotationTurns,
     ),
   );
+}
+
+Uint8List _compositeOverlay(Uint8List encodedImage, Uint8List encodedOverlay) {
+  final decoded = img.decodeImage(encodedImage);
+  final decodedOverlay = img.decodeImage(encodedOverlay);
+  if (decoded == null || decodedOverlay == null) {
+    throw const FormatException('Could not decode the doodle image.');
+  }
+  final base = img.bakeOrientation(decoded);
+  var overlay = img.bakeOrientation(decodedOverlay);
+  if (overlay.width != base.width || overlay.height != base.height) {
+    overlay = img.copyResize(
+      overlay,
+      width: base.width,
+      height: base.height,
+      interpolation: img.Interpolation.linear,
+    );
+  }
+  img.compositeImage(base, overlay);
+  return Uint8List.fromList(img.encodePng(base, level: 6));
 }
 
 Uint8List _processEncodedImage(

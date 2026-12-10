@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'image_crop_screen.dart';
+import 'doodle_editor_screen.dart';
 import 'services/image_gallery_service.dart';
 import 'services/image_filter_service.dart';
 import 'theme/app_colors.dart';
@@ -34,6 +35,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       <String, ImageFilterPreset>{};
   final Map<String, int> _imageRotationTurns = <String, int>{};
   final Map<String, Uint8List> _imageCrops = <String, Uint8List>{};
+  final Map<String, Uint8List> _imageDoodles = <String, Uint8List>{};
   int _currentIndex = 0;
   int _rotationTurns = 0;
   bool _applyToAll = false;
@@ -44,6 +46,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   Uint8List? _previewBytes;
   int _previewRequest = 0;
   ImageFilterPreset _selectedFilter = ImageFilterPreset.original;
+
+  Uint8List? _editedSourceBytes(String id) =>
+      _imageDoodles[id] ?? _imageCrops[id];
 
   @override
   void initState() {
@@ -65,6 +70,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     _imageFilters.remove(removed.id);
     _imageRotationTurns.remove(removed.id);
     _imageCrops.remove(removed.id);
+    _imageDoodles.remove(removed.id);
     widget.onImageRemoved(removed);
     if (_images.isEmpty) {
       Navigator.of(context).pop();
@@ -75,7 +81,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
       _compareOriginal = false;
       _selectedFilter = ImageFilterPreset.original;
-      _previewBytes = _imageCrops[_images[_currentIndex].id];
+      _previewBytes = _editedSourceBytes(_images[_currentIndex].id);
     });
     _pageController.jumpToPage(_currentIndex);
     _loadImageSize(_images[_currentIndex]);
@@ -118,7 +124,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         }
       }
       _previewBytes = preset == ImageFilterPreset.original
-          ? _imageCrops[_images[_currentIndex].id]
+          ? _editedSourceBytes(_images[_currentIndex].id)
           : null;
       _previewError = null;
       _previewLoading = preset != ImageFilterPreset.original;
@@ -136,7 +142,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       final bytes = await ImageFilterService.preview(
         image,
         preset,
-        sourceBytes: _imageCrops[image.id],
+        sourceBytes: _editedSourceBytes(image.id),
       );
       if (!mounted || request != _previewRequest) return;
       setState(() {
@@ -165,7 +171,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           await ImageFilterService.processFullResolution(
             _images[index],
             filter,
-            sourceBytes: _imageCrops[_images[index].id],
+            sourceBytes: _editedSourceBytes(_images[index].id),
           ),
         );
       }
@@ -181,13 +187,14 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   }
 
   Future<void> _openCrop() async {
+    final cropsToEdit = <String, Uint8List>{..._imageCrops, ..._imageDoodles};
     final crops = await Navigator.of(context).push<Map<String, Uint8List>>(
       MaterialPageRoute<Map<String, Uint8List>>(
         builder: (_) => ImageCropScreen(
           images: _images,
           initialIndex: _currentIndex,
           initialRotations: _imageRotationTurns,
-          existingCrops: _imageCrops,
+          existingCrops: cropsToEdit,
         ),
       ),
     );
@@ -195,11 +202,14 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     setState(() {
       _imageCrops.addAll(crops);
       for (final id in crops.keys) {
+        _imageDoodles.remove(id);
+      }
+      for (final id in crops.keys) {
         _imageRotationTurns[id] = 0;
       }
       _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
       _previewBytes = _selectedFilter == ImageFilterPreset.original
-          ? _imageCrops[_images[_currentIndex].id]
+          ? _editedSourceBytes(_images[_currentIndex].id)
           : null;
       _previewLoading = _selectedFilter != ImageFilterPreset.original;
     });
@@ -216,6 +226,62 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     if (mounted) setState(() {});
     if (_selectedFilter != ImageFilterPreset.original) {
       await _loadMainPreview(_images[_currentIndex], _selectedFilter);
+    }
+  }
+
+  Future<void> _openDoodle() async {
+    final image = _images[_currentIndex];
+    try {
+      var bytes =
+          _editedSourceBytes(image.id) ?? await File(image.path).readAsBytes();
+      final rotationTurns = _imageRotationTurns[image.id] ?? 0;
+      if (rotationTurns != 0) {
+        bytes = await ImageFilterService.rotateEncodedBytes(
+          bytes,
+          rotationTurns: rotationTurns,
+        );
+      }
+      final dimensions = await ImageFilterService.imageDimensionsFromBytes(
+        bytes,
+      );
+      if (!mounted) return;
+      final doodled = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute<Uint8List>(
+          builder: (_) => DoodleEditorScreen(
+            imageBytes: bytes,
+            imageSize: Size(
+              dimensions.width.toDouble(),
+              dimensions.height.toDouble(),
+            ),
+          ),
+        ),
+      );
+      if (!mounted || doodled == null) return;
+      setState(() {
+        _imageDoodles[image.id] = doodled;
+        _imageCrops.remove(image.id);
+        _imageRotationTurns[image.id] = 0;
+        if (_images[_currentIndex].id == image.id) {
+          _rotationTurns = 0;
+          _previewBytes = _selectedFilter == ImageFilterPreset.original
+              ? doodled
+              : null;
+          _previewLoading = _selectedFilter != ImageFilterPreset.original;
+        }
+      });
+      _imageSizes[image.id] = Size(
+        dimensions.width.toDouble(),
+        dimensions.height.toDouble(),
+      );
+      if (_images[_currentIndex].id == image.id &&
+          _selectedFilter != ImageFilterPreset.original) {
+        await _loadMainPreview(image, _selectedFilter);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the doodle editor.')),
+      );
     }
   }
 
@@ -306,7 +372,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         _selectedFilter =
             _imageFilters[_images[index].id] ?? ImageFilterPreset.original;
         _previewBytes = _selectedFilter == ImageFilterPreset.original
-            ? _imageCrops[_images[index].id]
+            ? _editedSourceBytes(_images[index].id)
             : null;
         _previewLoading = _selectedFilter != ImageFilterPreset.original;
         _previewError = null;
@@ -659,7 +725,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
               child: _BottomAction(
                 icon: Icons.draw_outlined,
                 label: 'Doodle',
-                onTap: () {},
+                onTap: _openDoodle,
               ),
             ),
             Expanded(
