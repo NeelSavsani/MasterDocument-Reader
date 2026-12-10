@@ -20,6 +20,7 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.OpenableColumns
 import android.provider.MediaStore
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
@@ -113,6 +114,55 @@ class MainActivity : FlutterActivity() {
                                 result.error(code, error.message, null)
                             }
                         }
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "renamePdf") {
+                    val path = call.argument<String>("path")
+                    val fileName = call.argument<String>("fileName")
+                    if (path.isNullOrBlank() || fileName.isNullOrBlank()) {
+                        result.error("INVALID_FILE", "PDF path or name is missing.", null)
+                        return@setMethodCallHandler
+                    }
+                    documentScanExecutor.execute {
+                        try {
+                            val renamedPath = renamePdf(path, fileName)
+                            runOnUiThread { result.success(renamedPath) }
+                        } catch (error: Exception) {
+                            val code = if (error.message?.contains("FILE_EXISTS") == true) {
+                                "FILE_EXISTS"
+                            } else {
+                                "RENAME_FAILED"
+                            }
+                            runOnUiThread { result.error(code, error.message, null) }
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "openPdfLocation") {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrBlank() || !File(path).isFile) {
+                        result.error("FILE_NOT_FOUND", "The PDF file could not be found.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "application/pdf"
+                            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                                putExtra(
+                                    DocumentsContract.EXTRA_INITIAL_URI,
+                                    DocumentsContract.buildDocumentUri(
+                                        "com.android.externalstorage.documents",
+                                        "primary:Download",
+                                    ),
+                                )
+                            }
+                        }
+                        startActivity(intent)
+                        result.success(null)
+                    } catch (error: Exception) {
+                        result.error("FILE_MANAGER_UNAVAILABLE", error.message, null)
                     }
                     return@setMethodCallHandler
                 }
@@ -313,6 +363,73 @@ class MainActivity : FlutterActivity() {
             destination.delete()
             throw error
         }
+    }
+
+    private fun renamePdf(path: String, requestedName: String): String {
+        val source = File(path)
+        if (!source.isFile || !source.name.endsWith(".pdf", ignoreCase = true)) {
+            throw java.io.IOException("The generated PDF could not be found.")
+        }
+        val baseName = requestedName.trim().replace(Regex("(?i)(\\.pdf)+$"), "")
+        if (baseName.isBlank() || baseName.contains(Regex("[<>:\"/\\\\|?*\\u0000-\\u001F]"))) {
+            throw java.io.IOException("The file name contains invalid characters.")
+        }
+        val targetName = "$baseName.pdf"
+        if (source.name == targetName) return source.absolutePath
+        val destination = File(source.parentFile, targetName)
+        if (destination.exists()) throw java.io.IOException("FILE_EXISTS: $targetName")
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
+            source.parentFile?.canonicalFile ==
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).canonicalFile
+        ) {
+            val downloadsUri = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            val relativePath = Environment.DIRECTORY_DOWNLOADS + File.separator
+            val duplicate = contentResolver.query(
+                downloadsUri,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                arrayOf(targetName, relativePath),
+                null,
+            )?.use { it.moveToFirst() } ?: false
+            if (duplicate) throw java.io.IOException("FILE_EXISTS: $targetName")
+            val existing = contentResolver.query(
+                downloadsUri,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                arrayOf(source.name, relativePath),
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    android.content.ContentUris.withAppendedId(
+                        downloadsUri,
+                        cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)),
+                    )
+                } else null
+            }
+            if (existing != null) {
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, targetName)
+                }
+                if (contentResolver.update(existing, values, null, null) <= 0) {
+                    throw java.io.IOException("Android could not rename the PDF.")
+                }
+                return destination.absolutePath
+            }
+        }
+
+        if (!source.renameTo(destination)) {
+            throw java.io.IOException("Android could not rename the PDF.")
+        }
+        MediaScannerConnection.scanFile(
+            this,
+            arrayOf(destination.absolutePath),
+            arrayOf("application/pdf"),
+            null,
+        )
+        return destination.absolutePath
     }
 
     private fun registerMediaStoreObserver() {

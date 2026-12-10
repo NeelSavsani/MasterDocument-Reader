@@ -1,0 +1,449 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/file_actions_service.dart';
+import 'package:masterdocumentreader/services/pdf_success_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:pdfrx/pdfrx.dart';
+
+class PdfSuccessScreen extends StatefulWidget {
+  const PdfSuccessScreen({
+    super.key,
+    required this.filePath,
+    required this.fileName,
+  });
+
+  final String filePath;
+  final String fileName;
+
+  @override
+  State<PdfSuccessScreen> createState() => _PdfSuccessScreenState();
+}
+
+class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
+  late String _filePath;
+  late String _fileName;
+  Uint8List? _coverBytes;
+  double _coverAspectRatio = 0.72;
+  bool _loadingCover = true;
+  bool _renaming = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _filePath = widget.filePath;
+    _fileName = widget.fileName;
+    _loadCover();
+  }
+
+  String _basename(String path) => path.split(Platform.pathSeparator).last;
+
+  Future<void> _loadCover() async {
+    try {
+      if (!await File(_filePath).exists()) {
+        throw const FileSystemException('Generated PDF not found.');
+      }
+      await pdfrxFlutterInitialize();
+      final document = await PdfDocument.openFile(_filePath);
+      try {
+        if (document.pages.isEmpty) {
+          throw const FormatException('The PDF has no pages.');
+        }
+        final firstPage = document.pages.first;
+        final aspectRatio = firstPage.width / firstPage.height;
+        final image = await firstPage.renderForDisplay(
+          fullWidth: 560,
+          fullHeight: 560 * firstPage.height / firstPage.width,
+          backgroundColor: 0xFFFFFFFF,
+        );
+        if (image == null) throw const FormatException('Could not render PDF.');
+        try {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null) {
+            throw const FormatException('Could not encode PDF preview.');
+          }
+          if (mounted) {
+            setState(() {
+              _coverBytes = Uint8List.fromList(
+                data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+              );
+              _coverAspectRatio = aspectRatio;
+            });
+          }
+        } finally {
+          image.dispose();
+        }
+      } finally {
+        await document.dispose();
+      }
+    } catch (_) {
+      // Keep the success screen usable even when a PDF preview cannot render.
+    } finally {
+      if (mounted) setState(() => _loadingCover = false);
+    }
+  }
+
+  void _goToDashboard() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  String _filenameBase(String value) => value.trim().replaceFirst(
+    RegExp(r'(?:\.pdf)+$', caseSensitive: false),
+    '',
+  );
+
+  String? _validateName(String value) {
+    final name = _filenameBase(value);
+    if (name.isEmpty) return 'Enter a file name.';
+    if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name)) {
+      return 'The file name contains invalid characters.';
+    }
+    return null;
+  }
+
+  Future<void> _rename() async {
+    final controller = TextEditingController(text: _filenameBase(_fileName));
+    String? validationMessage;
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.cardBackground,
+          title: const Text('Rename PDF'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              suffixText: '.pdf',
+              errorText: validationMessage,
+            ),
+            onChanged: (_) => setDialogState(() => validationMessage = null),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                validationMessage = _validateName(controller.text);
+                setDialogState(() {});
+                if (validationMessage == null) {
+                  Navigator.pop(dialogContext, controller.text.trim());
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (newName == null || !mounted) return;
+
+    final sanitizedBaseName = _filenameBase(newName);
+    final targetName = '$sanitizedBaseName.pdf';
+    if (targetName == _fileName) return;
+
+    setState(() => _renaming = true);
+    try {
+      final renamedPath = await PdfSuccessService.rename(_filePath, targetName);
+      if (!mounted) return;
+      setState(() {
+        _filePath = renamedPath;
+        _fileName = _basename(renamedPath);
+      });
+      _showMessage('PDF renamed successfully.');
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      _showMessage(
+        error.code == 'FILE_EXISTS'
+            ? 'A PDF with that name already exists.'
+            : error.message ?? 'Could not rename the PDF.',
+      );
+    } on FileSystemException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on MissingPluginException {
+      if (mounted) _showMessage('Renaming is unavailable on this device.');
+    } finally {
+      if (mounted) setState(() => _renaming = false);
+    }
+  }
+
+  Future<SupportedDocument?> _document() async {
+    try {
+      final file = File(_filePath);
+      final stat = await file.stat();
+      if (stat.type != FileSystemEntityType.file) {
+        throw const FileSystemException('PDF not found.');
+      }
+      return SupportedDocument(
+        path: _filePath,
+        name: _fileName,
+        category: 'pdf',
+        sizeBytes: stat.size,
+        modified: stat.modified,
+      );
+    } on FileSystemException catch (error) {
+      _showMessage(
+        error.message.isEmpty ? 'PDF file is unavailable.' : error.message,
+      );
+      return null;
+    }
+  }
+
+  Future<void> _share() async {
+    final document = await _document();
+    if (document != null && mounted) {
+      await FileActionsService.share(context, document);
+    }
+  }
+
+  Future<void> _viewLocally() async {
+    try {
+      await PdfSuccessService.openLocation(_filePath);
+    } on PlatformException catch (error) {
+      if (mounted) _showMessage(error.message ?? 'Could not open Downloads.');
+    } on MissingPluginException {
+      if (mounted) _showMessage('File manager is unavailable on this device.');
+    }
+  }
+
+  Future<void> _openInternally() async {
+    final document = await _document();
+    if (document == null || !mounted) return;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PdfViewerScreen(filePath: _filePath, fileName: _fileName),
+        ),
+      );
+    } catch (_) {
+      if (mounted) _showMessage('Could not open the PDF in this app.');
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _goToDashboard();
+    },
+    child: Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 54,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  tooltip: 'Back to dashboard',
+                  onPressed: _goToDashboard,
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                ),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 26),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 36,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.cardBackground,
+                            border: Border.all(color: AppColors.selectedBlue),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                color: AppColors.selectedBlue,
+                                size: 28,
+                              ),
+                              SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Converted Successfully',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 230,
+                            maxHeight: 300,
+                          ),
+                          child: AspectRatio(
+                            aspectRatio: _coverAspectRatio,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: ColoredBox(
+                                color: Colors.white,
+                                child: _coverBytes != null
+                                    ? Image.memory(
+                                        _coverBytes!,
+                                        fit: BoxFit.contain,
+                                      )
+                                    : _loadingCover
+                                    ? const Center(
+                                        child: CircularProgressIndicator(
+                                          color: AppColors.selectedBlue,
+                                        ),
+                                      )
+                                    : const Center(
+                                        child: Icon(
+                                          Icons.picture_as_pdf,
+                                          color: AppColors.pdfHeader,
+                                          size: 70,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  _fileName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              IconButton(
+                                tooltip: 'Rename PDF',
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 36,
+                                  height: 48,
+                                ),
+                                padding: EdgeInsets.zero,
+                                onPressed: _renaming ? null : _rename,
+                                icon: _renaming
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.edit_outlined,
+                                        color: AppColors.selectedBlue,
+                                        size: 20,
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _viewLocally,
+                          icon: const Icon(Icons.folder_open, size: 17),
+                          label: const Text('View locally'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.selectedBlue,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: FilledButton.icon(
+                            onPressed: _share,
+                            icon: const Icon(Icons.share),
+                            label: const Text(
+                              'Share',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.selectedBlue,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: OutlinedButton.icon(
+                            onPressed: _openInternally,
+                            icon: const Icon(Icons.picture_as_pdf_outlined),
+                            label: const Text(
+                              'Open',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.selectedBlue,
+                              side: const BorderSide(
+                                color: AppColors.selectedBlue,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_edit_screen.dart';
-import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
@@ -301,10 +301,11 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
     );
     if (pdfPath == null || !mounted) return;
     final fileName = pdfPath.split(Platform.pathSeparator).last;
-    await Navigator.of(context).push<void>(
+    await Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
-        builder: (_) => PdfViewerScreen(filePath: pdfPath, fileName: fileName),
+        builder: (_) => PdfSuccessScreen(filePath: pdfPath, fileName: fileName),
       ),
+      (route) => route.isFirst,
     );
   }
 

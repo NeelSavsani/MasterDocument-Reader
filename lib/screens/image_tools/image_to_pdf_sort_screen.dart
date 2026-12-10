@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -26,8 +27,22 @@ class ImageToPdfSortScreen extends StatefulWidget {
 
 class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   late final List<ProcessedGalleryImage> _pages = List.of(widget.pages);
+  final GlobalKey<AnimatedGridState> _gridKey = GlobalKey<AnimatedGridState>();
+  final GlobalKey _gridViewportKey = GlobalKey();
+  final ScrollController _gridScrollController = ScrollController();
+  final Map<String, GlobalKey> _pageKeys = <String, GlobalKey>{};
+  Timer? _autoScrollTimer;
+  Offset? _dragPointerGlobal;
+  int? _draggedIndex;
+  double _autoScrollVelocity = 0;
+  bool _dragging = false;
+  bool _dropTargetRefreshPending = false;
   int? _hoveredIndex;
   bool _converting = false;
+
+  static const _gridAnimationDuration = Duration(milliseconds: 220);
+  static const _autoScrollEdgeZone = 82.0;
+  static const _maxAutoScrollSpeed = 680.0;
 
   void _returnToEditor() {
     Navigator.of(context).pop(
@@ -45,15 +60,255 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
         newIndex >= _pages.length) {
       return;
     }
+    final grid = _gridKey.currentState;
+    final page = _pages[oldIndex];
+    if (grid == null) {
+      setState(() {
+        _pages.removeAt(oldIndex);
+        _pages.insert(newIndex, page);
+        _hoveredIndex = null;
+      });
+      return;
+    }
+    grid.removeItem(
+      oldIndex,
+      (context, animation) => _animateGridItem(
+        _PdfPageTile(page: page, highlighted: false),
+        animation,
+      ),
+      duration: _gridAnimationDuration,
+    );
     setState(() {
-      final page = _pages.removeAt(oldIndex);
-      _pages.insert(newIndex, page);
+      _pages.removeAt(oldIndex);
       _hoveredIndex = null;
     });
+    grid.insertItem(newIndex, duration: _gridAnimationDuration);
+    setState(() => _pages.insert(newIndex, page));
   }
 
   void _removePage(int index) {
-    setState(() => _pages.removeAt(index));
+    if (index < 0 || index >= _pages.length) return;
+    final page = _pages[index];
+    _gridKey.currentState?.removeItem(
+      index,
+      (context, animation) => _animateGridItem(
+        _PdfPageTile(page: page, highlighted: false),
+        animation,
+      ),
+      duration: _gridAnimationDuration,
+    );
+    setState(() {
+      _pages.removeAt(index);
+      _pageKeys.remove(page.source.id);
+    });
+  }
+
+  void _startDrag(int index) {
+    _stopAutoScroll();
+    _draggedIndex = index;
+    _dragPointerGlobal = null;
+    _dragging = true;
+  }
+
+  void _updateDragPointer(Offset globalPosition) {
+    _dragPointerGlobal = globalPosition;
+    final viewport = _gridViewportRect;
+    if (!_dragging || viewport == null || !viewport.contains(globalPosition)) {
+      _setAutoScrollVelocity(0);
+      return;
+    }
+
+    final topDistance = globalPosition.dy - viewport.top;
+    final bottomDistance = viewport.bottom - globalPosition.dy;
+    if (topDistance < _autoScrollEdgeZone) {
+      final proximity = (1 - topDistance / _autoScrollEdgeZone)
+          .clamp(0.0, 1.0)
+          .toDouble();
+      _setAutoScrollVelocity(-_maxAutoScrollSpeed * proximity * proximity);
+    } else if (bottomDistance < _autoScrollEdgeZone) {
+      final proximity = (1 - bottomDistance / _autoScrollEdgeZone)
+          .clamp(0.0, 1.0)
+          .toDouble();
+      _setAutoScrollVelocity(_maxAutoScrollSpeed * proximity * proximity);
+    } else {
+      _setAutoScrollVelocity(0);
+    }
+  }
+
+  Rect? get _gridViewportRect {
+    final renderObject = _gridViewportKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    return renderObject.localToGlobal(Offset.zero) & renderObject.size;
+  }
+
+  void _setAutoScrollVelocity(double velocity) {
+    _autoScrollVelocity = velocity;
+    if (velocity == 0 || !_gridScrollController.hasClients) {
+      _stopAutoScroll();
+      return;
+    }
+    final position = _gridScrollController.position;
+    if ((velocity < 0 && position.pixels <= position.minScrollExtent) ||
+        (velocity > 0 && position.pixels >= position.maxScrollExtent)) {
+      _stopAutoScroll();
+      return;
+    }
+    _autoScrollTimer ??= Timer.periodic(
+      const Duration(milliseconds: 16),
+      (_) => _autoScrollTick(),
+    );
+  }
+
+  void _autoScrollTick() {
+    if (!_dragging ||
+        _autoScrollVelocity == 0 ||
+        !_gridScrollController.hasClients) {
+      _stopAutoScroll();
+      return;
+    }
+    final position = _gridScrollController.position;
+    final nextOffset = (position.pixels + _autoScrollVelocity / 60)
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    if (nextOffset == position.pixels) {
+      _stopAutoScroll();
+      return;
+    }
+    _gridScrollController.jumpTo(nextOffset);
+    _scheduleDropTargetRefresh();
+  }
+
+  void _scheduleDropTargetRefresh() {
+    if (_dropTargetRefreshPending) return;
+    _dropTargetRefreshPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _dropTargetRefreshPending = false;
+      if (!_dragging || _dragPointerGlobal == null || !mounted) return;
+      final pointer = _dragPointerGlobal!;
+      final viewport = _gridViewportRect;
+      if (viewport == null || !viewport.contains(pointer)) return;
+      var targetIndex = -1;
+      for (var index = 0; index < _pages.length; index++) {
+        final page = _pages[index];
+        final renderObject = _pageKeys[page.source.id]?.currentContext
+            ?.findRenderObject();
+        if (renderObject is RenderBox &&
+            renderObject.hasSize &&
+            (renderObject.localToGlobal(Offset.zero) & renderObject.size)
+                .contains(pointer)) {
+          targetIndex = index;
+          break;
+        }
+      }
+      final nextTargetIndex = targetIndex >= 0 ? targetIndex : null;
+      if (nextTargetIndex != _hoveredIndex) {
+        setState(() => _hoveredIndex = nextTargetIndex);
+      }
+    });
+  }
+
+  void _endDrag(DraggableDetails details) {
+    _stopAutoScroll();
+    final oldIndex = _draggedIndex;
+    final pointer = _dragPointerGlobal;
+    final viewport = _gridViewportRect;
+    final targetIndex = _hoveredIndex;
+    if (!details.wasAccepted &&
+        oldIndex != null &&
+        targetIndex != null &&
+        viewport != null &&
+        pointer != null &&
+        viewport.contains(pointer)) {
+      _movePage(oldIndex, targetIndex);
+    }
+    _dragging = false;
+    _dragPointerGlobal = null;
+    _draggedIndex = null;
+    if (mounted) setState(() => _hoveredIndex = null);
+  }
+
+  void _stopAutoScroll() {
+    _autoScrollVelocity = 0;
+    _autoScrollTimer?.cancel();
+    _autoScrollTimer = null;
+  }
+
+  Widget _animateGridItem(Widget child, Animation<double> animation) =>
+      FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.96, end: 1).animate(animation),
+          child: child,
+        ),
+      );
+
+  Widget _buildGridItem(
+    BuildContext context,
+    int index,
+    Animation<double> animation,
+  ) {
+    if (index >= _pages.length) {
+      return _animateGridItem(
+        _AddPagesTile(onTap: _converting ? null : _addPages),
+        animation,
+      );
+    }
+    final page = _pages[index];
+    final itemKey = _pageKeys.putIfAbsent(page.source.id, GlobalKey.new);
+    final thumbnail = _PdfPageTile(
+      key: ValueKey(page.source.id),
+      page: page,
+      onRemove: _converting ? null : () => _removePage(index),
+      highlighted: _hoveredIndex == index,
+    );
+    final target = DragTarget<int>(
+      onWillAcceptWithDetails: (details) {
+        if (details.data == index) return false;
+        if (_hoveredIndex != index) setState(() => _hoveredIndex = index);
+        return true;
+      },
+      onLeave: (_) {
+        if (_hoveredIndex == index) setState(() => _hoveredIndex = null);
+      },
+      onAcceptWithDetails: (details) => _movePage(details.data, index),
+      builder: (context, candidates, rejected) => LongPressDraggable<int>(
+        data: index,
+        maxSimultaneousDrags: _converting ? 0 : 1,
+        onDragStarted: () => _startDrag(index),
+        onDragUpdate: (details) => _updateDragPointer(details.globalPosition),
+        onDragEnd: _endDrag,
+        feedback: Material(
+          color: Colors.transparent,
+          elevation: 9,
+          shadowColor: Colors.black54,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: (MediaQuery.sizeOf(context).width - 40) / 2,
+            height: ((MediaQuery.sizeOf(context).width - 40) / 2) / 0.92,
+            child: Transform.scale(
+              scale: 1.035,
+              child: Opacity(
+                opacity: 0.96,
+                child: _PdfPageTile(page: page, highlighted: true),
+              ),
+            ),
+          ),
+        ),
+        childWhenDragging: Opacity(opacity: 0.24, child: thumbnail),
+        child: thumbnail,
+      ),
+    );
+    return _animateGridItem(
+      KeyedSubtree(key: itemKey, child: target),
+      animation,
+    );
+  }
+
+  @override
+  void dispose() {
+    _stopAutoScroll();
+    _gridScrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _addPages() async {
@@ -64,18 +319,21 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       ),
     );
     if (!mounted || added == null || added.isEmpty) return;
-    setState(() {
-      for (final image in added) {
-        if (_pages.any((page) => page.source.id == image.id)) continue;
-        _pages.add(
-          ProcessedGalleryImage(
-            source: image,
-            outputPath: image.path,
-            filter: ImageFilterPreset.original,
-          ),
-        );
-      }
-    });
+    final grid = _gridKey.currentState;
+    var insertedAny = false;
+    for (final image in added) {
+      if (_pages.any((page) => page.source.id == image.id)) continue;
+      final page = ProcessedGalleryImage(
+        source: image,
+        outputPath: image.path,
+        filter: ImageFilterPreset.original,
+      );
+      final insertionIndex = _pages.length;
+      grid?.insertItem(insertionIndex, duration: _gridAnimationDuration);
+      _pages.add(page);
+      insertedAny = true;
+    }
+    if (insertedAny) setState(() {});
   }
 
   Future<void> _convert() async {
@@ -97,7 +355,10 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   Future<String> _createPdf(String fileName) async {
     setState(() => _converting = true);
     try {
-      return await ImagePdfGenerationService.createPdf(_pages, fileName: fileName);
+      return await ImagePdfGenerationService.createPdf(
+        _pages,
+        fileName: fileName,
+      );
     } finally {
       if (mounted) setState(() => _converting = false);
     }
@@ -158,69 +419,21 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                 ),
               ),
             Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
-                itemCount: _pages.length + 1,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.92,
+              child: SizedBox.expand(
+                key: _gridViewportKey,
+                child: AnimatedGrid(
+                  key: _gridKey,
+                  controller: _gridScrollController,
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+                  initialItemCount: _pages.length + 1,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.92,
+                  ),
+                  itemBuilder: _buildGridItem,
                 ),
-                itemBuilder: (context, index) {
-                  if (index == _pages.length) {
-                    return _AddPagesTile(onTap: _converting ? null : _addPages);
-                  }
-                  final page = _pages[index];
-                  final thumbnail = _PdfPageTile(
-                    key: ValueKey(page.source.id),
-                    page: page,
-                    onRemove: _converting ? null : () => _removePage(index),
-                    highlighted: _hoveredIndex == index,
-                  );
-                  return DragTarget<int>(
-                    onWillAcceptWithDetails: (details) {
-                      if (details.data == index) return false;
-                      setState(() => _hoveredIndex = index);
-                      return true;
-                    },
-                    onLeave: (_) {
-                      if (_hoveredIndex == index) {
-                        setState(() => _hoveredIndex = null);
-                      }
-                    },
-                    onAcceptWithDetails: (details) =>
-                        _movePage(details.data, index),
-                    builder: (context, candidates, rejected) =>
-                        LongPressDraggable<int>(
-                          data: index,
-                          maxSimultaneousDrags: _converting ? 0 : 1,
-                          feedback: Material(
-                            color: Colors.transparent,
-                            child: SizedBox(
-                              width:
-                                  (MediaQuery.sizeOf(context).width - 40) / 2,
-                              height:
-                                  ((MediaQuery.sizeOf(context).width - 40) /
-                                      2) /
-                                  0.92,
-                              child: Opacity(
-                                opacity: 0.92,
-                                child: _PdfPageTile(
-                                  page: page,
-                                  highlighted: true,
-                                ),
-                              ),
-                            ),
-                          ),
-                          childWhenDragging: Opacity(
-                            opacity: 0.28,
-                            child: thumbnail,
-                          ),
-                          child: thumbnail,
-                        ),
-                  );
-                },
               ),
             ),
             SafeArea(
@@ -342,7 +555,8 @@ class _PdfFileNameDialogState extends State<_PdfFileNameDialog> {
       debugPrint('PDF creation failed: $error');
       setState(() {
         _creating = false;
-        _error = error.osError?.errorCode == 17 ||
+        _error =
+            error.osError?.errorCode == 17 ||
                 error.message.toLowerCase().contains('exists')
             ? 'A PDF with this name already exists. Choose another name.'
             : 'Could not create the PDF. Please try again.';
@@ -398,7 +612,7 @@ class _PdfFileNameDialogState extends State<_PdfFileNameDialog> {
             ),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
               valueListenable: _controller,
-              builder: (_, value, __) => value.text.isEmpty
+              builder: (_, value, _) => value.text.isEmpty
                   ? const SizedBox.shrink()
                   : IconButton(
                       tooltip: 'Clear filename',
