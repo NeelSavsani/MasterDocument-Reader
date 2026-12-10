@@ -212,10 +212,33 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           ),
         ),
         const Spacer(),
-        IconButton(
-          tooltip: 'Add images',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.add_circle_outline, color: Colors.white),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: SizedBox(
+            width: 60,
+            height: 34,
+            child: FilledButton(
+              onPressed: _saving ? null : _finishEditing,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.selectedBlue,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check, size: 24),
+            ),
+          ),
         ),
       ],
     ),
@@ -358,72 +381,100 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     ),
   );
 
-  Widget _buildPageCounter() => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 9),
-        decoration: BoxDecoration(
-          color: AppColors.mainGrey,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 20, minHeight: 28),
-              onPressed: _currentIndex > 0
-                  ? () => _goToImage(_currentIndex - 1)
-                  : null,
-              icon: Icon(
-                Icons.chevron_left,
-                color: _currentIndex > 0 ? Colors.white : Colors.white38,
-                size: 24,
-              ),
+  Widget _buildPageCounter() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Row(
+      children: [
+        GestureDetector(
+          onTap: () =>
+              setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.mainGrey,
+              borderRadius: BorderRadius.circular(7),
             ),
-            Text(
-              '${_currentIndex + 1}/${_images.length}',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+            child: const Icon(
+              Icons.rotate_right,
+              color: Colors.white,
+              size: 22,
             ),
-            IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 24, minHeight: 28),
-              onPressed: _currentIndex + 1 < _images.length
-                  ? () => _goToImage(_currentIndex + 1)
-                  : null,
-              icon: Icon(
-                Icons.chevron_right,
-                color: _currentIndex + 1 < _images.length
-                    ? Colors.white
-                    : Colors.white38,
-                size: 24,
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(width: 70),
-      GestureDetector(
-        onLongPressStart: (_) => setState(() => _compareOriginal = true),
-        onLongPressEnd: (_) => setState(() => _compareOriginal = false),
-        onLongPressCancel: () => setState(() => _compareOriginal = false),
-        child: Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: AppColors.mainGrey,
-            borderRadius: BorderRadius.circular(7),
           ),
-          child: const Icon(Icons.compare, color: Colors.white, size: 22),
         ),
-      ),
-    ],
+        Expanded(
+          child: Center(
+            child: Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              decoration: BoxDecoration(
+                color: AppColors.mainGrey,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 20,
+                      minHeight: 28,
+                    ),
+                    onPressed: _currentIndex > 0
+                        ? () => _goToImage(_currentIndex - 1)
+                        : null,
+                    icon: Icon(
+                      Icons.chevron_left,
+                      color: _currentIndex > 0 ? Colors.white : Colors.white38,
+                      size: 24,
+                    ),
+                  ),
+                  Text(
+                    '${_currentIndex + 1}/${_images.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 24,
+                      minHeight: 28,
+                    ),
+                    onPressed: _currentIndex + 1 < _images.length
+                        ? () => _goToImage(_currentIndex + 1)
+                        : null,
+                    icon: Icon(
+                      Icons.chevron_right,
+                      color: _currentIndex + 1 < _images.length
+                          ? Colors.white
+                          : Colors.white38,
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        GestureDetector(
+          onLongPressStart: (_) => setState(() => _compareOriginal = true),
+          onLongPressEnd: (_) => setState(() => _compareOriginal = false),
+          onLongPressCancel: () => setState(() => _compareOriginal = false),
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.mainGrey,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: const Icon(Icons.compare, color: Colors.white, size: 22),
+          ),
+        ),
+      ],
+    ),
   );
 
   void _setApplyToAll(bool value) {
@@ -545,47 +596,23 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           children: [
             Expanded(
               child: _BottomAction(
-                icon: Icons.rotate_right,
-                label: 'Rotate',
-                onTap: () =>
-                    setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
-              ),
-            ),
-            Expanded(
-              child: _BottomAction(
                 icon: Icons.crop,
                 label: 'Crop',
                 onTap: () {},
               ),
             ),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: SizedBox(
-                  height: 40,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _finishEditing,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.selectedBlue,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      textStyle: const TextStyle(fontSize: 16),
-                    ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Done'),
-                  ),
-                ),
+              child: _BottomAction(
+                icon: Icons.draw_outlined,
+                label: 'Doodle',
+                onTap: () {},
+              ),
+            ),
+            Expanded(
+              child: _BottomAction(
+                icon: Icons.text_fields,
+                label: 'Text',
+                onTap: () {},
               ),
             ),
           ],
