@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -12,6 +13,12 @@ import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+
+typedef _ImagePreviewKey = ({
+  String imageId,
+  ImageFilterPreset filter,
+  int sourceRevision,
+});
 
 class ImageEditScreen extends StatefulWidget {
   const ImageEditScreen({
@@ -40,6 +47,12 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   final Map<String, int> _imageRotationTurns = <String, int>{};
   final Map<String, Uint8List> _imageCrops = <String, Uint8List>{};
   final Map<String, Uint8List> _imageDoodles = <String, Uint8List>{};
+  final Map<String, int> _imageSourceRevisions = <String, int>{};
+  final Map<_ImagePreviewKey, Uint8List> _imagePreviewCache =
+      <_ImagePreviewKey, Uint8List>{};
+  final Map<_ImagePreviewKey, Future<Uint8List>> _pendingImagePreviews =
+      <_ImagePreviewKey, Future<Uint8List>>{};
+  static const int _maxCachedImagePreviews = 8;
   int _currentIndex = 0;
   int _rotationTurns = 0;
   bool _applyToAll = false;
@@ -47,12 +60,76 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   bool _previewLoading = false;
   bool _saving = false;
   String? _previewError;
-  Uint8List? _previewBytes;
   int _previewRequest = 0;
   ImageFilterPreset _selectedFilter = ImageFilterPreset.original;
 
   Uint8List? _editedSourceBytes(String id) =>
       _imageDoodles[id] ?? _imageCrops[id];
+
+  _ImagePreviewKey _previewKey(String imageId, ImageFilterPreset filter) => (
+    imageId: imageId,
+    filter: filter,
+    sourceRevision: _imageSourceRevisions[imageId] ?? 0,
+  );
+
+  Uint8List? _cachedImagePreview(String imageId, ImageFilterPreset filter) {
+    final key = _previewKey(imageId, filter);
+    final bytes = _imagePreviewCache.remove(key);
+    if (bytes != null) _imagePreviewCache[key] = bytes;
+    return bytes;
+  }
+
+  bool _hasCachedImagePreview(String imageId, ImageFilterPreset filter) =>
+      _imagePreviewCache.containsKey(_previewKey(imageId, filter));
+
+  void _invalidateImagePreviews(String imageId) {
+    _previewRequest++;
+    _imageSourceRevisions[imageId] = (_imageSourceRevisions[imageId] ?? 0) + 1;
+    _imagePreviewCache.removeWhere((key, _) => key.imageId == imageId);
+  }
+
+  Future<Uint8List> _ensureImagePreview(
+    GalleryImage image,
+    ImageFilterPreset filter,
+  ) async {
+    final key = _previewKey(image.id, filter);
+    final cached = _cachedImagePreview(image.id, filter);
+    if (cached != null) return cached;
+    final pending = _pendingImagePreviews[key];
+    if (pending != null) return pending;
+
+    final processing = ImageFilterService.preview(
+      image,
+      filter,
+      sourceBytes: _editedSourceBytes(image.id),
+    );
+    _pendingImagePreviews[key] = processing;
+    try {
+      final bytes = await processing;
+      if ((_imageSourceRevisions[image.id] ?? 0) == key.sourceRevision) {
+        _imagePreviewCache[key] = bytes;
+        while (_imagePreviewCache.length > _maxCachedImagePreviews) {
+          _imagePreviewCache.remove(_imagePreviewCache.keys.first);
+        }
+        if (mounted) setState(() {});
+      }
+      return bytes;
+    } finally {
+      if (identical(_pendingImagePreviews[key], processing)) {
+        _pendingImagePreviews.remove(key);
+      }
+    }
+  }
+
+  void _prefetchImagePreview(GalleryImage image, ImageFilterPreset filter) {
+    if (_hasCachedImagePreview(image.id, filter) ||
+        _pendingImagePreviews.containsKey(_previewKey(image.id, filter))) {
+      return;
+    }
+    unawaited(
+      _ensureImagePreview(image, filter).catchError((_) => Uint8List(0)),
+    );
+  }
 
   @override
   void initState() {
@@ -75,6 +152,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     _imageRotationTurns.remove(removed.id);
     _imageCrops.remove(removed.id);
     _imageDoodles.remove(removed.id);
+    _invalidateImagePreviews(removed.id);
     widget.onImageRemoved(removed);
     if (_images.isEmpty) {
       Navigator.of(context).pop();
@@ -85,7 +163,6 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
       _compareOriginal = false;
       _selectedFilter = ImageFilterPreset.original;
-      _previewBytes = _editedSourceBytes(_images[_currentIndex].id);
     });
     _pageController.jumpToPage(_currentIndex);
     _loadImageSize(_images[_currentIndex]);
@@ -127,11 +204,10 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           _imageFilters[image.id] = preset;
         }
       }
-      _previewBytes = preset == ImageFilterPreset.original
-          ? _editedSourceBytes(_images[_currentIndex].id)
-          : null;
       _previewError = null;
-      _previewLoading = preset != ImageFilterPreset.original;
+      _previewLoading =
+          preset != ImageFilterPreset.original &&
+          !_hasCachedImagePreview(_images[_currentIndex].id, preset);
     });
     if (preset == ImageFilterPreset.original) return;
     await _loadMainPreview(_images[_currentIndex], preset);
@@ -143,19 +219,24 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   ) async {
     final request = ++_previewRequest;
     try {
-      final bytes = await ImageFilterService.preview(
-        image,
-        preset,
-        sourceBytes: _editedSourceBytes(image.id),
-      );
-      if (!mounted || request != _previewRequest) return;
+      await _ensureImagePreview(image, preset);
+      if (!mounted ||
+          request != _previewRequest ||
+          _images[_currentIndex].id != image.id ||
+          _selectedFilter != preset) {
+        return;
+      }
       setState(() {
-        _previewBytes = bytes;
         _previewLoading = false;
         _previewError = null;
       });
     } catch (_) {
-      if (!mounted || request != _previewRequest) return;
+      if (!mounted ||
+          request != _previewRequest ||
+          _images[_currentIndex].id != image.id ||
+          _selectedFilter != preset) {
+        return;
+      }
       setState(() {
         _previewLoading = false;
         _previewError = 'Could not process this image.';
@@ -246,10 +327,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           ImageFilterPreset.original;
       setState(() {
         _saving = false;
-        _previewBytes = _selectedFilter == ImageFilterPreset.original
-            ? _editedSourceBytes(_images[_currentIndex].id)
-            : null;
-        _previewLoading = _selectedFilter != ImageFilterPreset.original;
+        _previewLoading =
+            _selectedFilter != ImageFilterPreset.original &&
+            !_hasCachedImagePreview(_images[_currentIndex].id, _selectedFilter);
         _previewError = null;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -283,6 +363,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       ),
     );
     if (!mounted || crops == null || crops.isEmpty) return;
+    for (final id in crops.keys) {
+      _invalidateImagePreviews(id);
+    }
     setState(() {
       _imageCrops.addAll(crops);
       for (final id in crops.keys) {
@@ -292,10 +375,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         _imageRotationTurns[id] = 0;
       }
       _rotationTurns = _imageRotationTurns[_images[_currentIndex].id] ?? 0;
-      _previewBytes = _selectedFilter == ImageFilterPreset.original
-          ? _editedSourceBytes(_images[_currentIndex].id)
-          : null;
-      _previewLoading = _selectedFilter != ImageFilterPreset.original;
+      _previewLoading =
+          _selectedFilter != ImageFilterPreset.original &&
+          !_hasCachedImagePreview(_images[_currentIndex].id, _selectedFilter);
     });
     for (final entry in crops.entries) {
       final dimensions = await ImageFilterService.imageDimensionsFromBytes(
@@ -341,16 +423,16 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         ),
       );
       if (!mounted || doodled == null) return;
+      _invalidateImagePreviews(image.id);
       setState(() {
         _imageDoodles[image.id] = doodled;
         _imageCrops.remove(image.id);
         _imageRotationTurns[image.id] = 0;
         if (_images[_currentIndex].id == image.id) {
           _rotationTurns = 0;
-          _previewBytes = _selectedFilter == ImageFilterPreset.original
-              ? doodled
-              : null;
-          _previewLoading = _selectedFilter != ImageFilterPreset.original;
+          _previewLoading =
+              _selectedFilter != ImageFilterPreset.original &&
+              !_hasCachedImagePreview(image.id, _selectedFilter);
         }
       });
       _imageSizes[image.id] = Size(
@@ -397,16 +479,16 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         ),
       );
       if (!mounted || edited == null) return;
+      _invalidateImagePreviews(image.id);
       setState(() {
         _imageDoodles[image.id] = edited;
         _imageCrops.remove(image.id);
         _imageRotationTurns[image.id] = 0;
         if (_images[_currentIndex].id == image.id) {
           _rotationTurns = 0;
-          _previewBytes = _selectedFilter == ImageFilterPreset.original
-              ? edited
-              : null;
-          _previewLoading = _selectedFilter != ImageFilterPreset.original;
+          _previewLoading =
+              _selectedFilter != ImageFilterPreset.original &&
+              !_hasCachedImagePreview(image.id, _selectedFilter);
           _previewError = null;
         }
       });
@@ -506,16 +588,16 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     controller: _pageController,
     itemCount: _images.length,
     onPageChanged: (index) {
+      _previewRequest++;
       setState(() {
         _currentIndex = index;
         _rotationTurns = _imageRotationTurns[_images[index].id] ?? 0;
         _compareOriginal = false;
         _selectedFilter =
             _imageFilters[_images[index].id] ?? ImageFilterPreset.original;
-        _previewBytes = _selectedFilter == ImageFilterPreset.original
-            ? _editedSourceBytes(_images[index].id)
-            : null;
-        _previewLoading = _selectedFilter != ImageFilterPreset.original;
+        _previewLoading =
+            _selectedFilter != ImageFilterPreset.original &&
+            !_hasCachedImagePreview(_images[index].id, _selectedFilter);
         _previewError = null;
       });
       _loadImageSize(_images[index]);
@@ -530,6 +612,17 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           final image = _images[index];
           final sourceSize = _imageSizes[image.id];
           final isCurrent = index == _currentIndex;
+          final pageFilter =
+              _imageFilters[image.id] ?? ImageFilterPreset.original;
+          final editedSourceBytes = _editedSourceBytes(image.id);
+          final pagePreviewBytes = pageFilter == ImageFilterPreset.original
+              ? editedSourceBytes
+              : _cachedImagePreview(image.id, pageFilter);
+          if (pageFilter != ImageFilterPreset.original &&
+              pagePreviewBytes == null &&
+              !(isCurrent && _compareOriginal)) {
+            _prefetchImagePreview(image, pageFilter);
+          }
           final pageRotationTurns = _imageRotationTurns[image.id] ?? 0;
           final displayedSize = sourceSize == null
               ? null
@@ -559,22 +652,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                         quarterTurns: isCurrent && _compareOriginal
                             ? 0
                             : pageRotationTurns,
-                        child:
-                            isCurrent &&
-                                !_compareOriginal &&
-                                _previewBytes != null
-                            ? Image.memory(
-                                _previewBytes!,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Icon(
-                                      Icons.broken_image_outlined,
-                                      color: AppColors.mainGrey,
-                                      size: 56,
-                                    ),
-                              )
-                            : Image.file(
-                                File(_images[index].path),
+                        child: isCurrent && _compareOriginal
+                            ? Image.file(
+                                File(image.path),
                                 cacheWidth: 1200,
                                 fit: BoxFit.contain,
                                 errorBuilder: (context, error, stackTrace) =>
@@ -583,6 +663,33 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                                       color: AppColors.mainGrey,
                                       size: 56,
                                     ),
+                              )
+                            : pagePreviewBytes != null
+                            ? Image.memory(
+                                pagePreviewBytes,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: AppColors.mainGrey,
+                                      size: 56,
+                                    ),
+                              )
+                            : pageFilter == ImageFilterPreset.original
+                            ? Image.file(
+                                File(image.path),
+                                cacheWidth: 1200,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: AppColors.mainGrey,
+                                      size: 56,
+                                    ),
+                              )
+                            : const ColoredBox(
+                                color: AppColors.mainBackground,
+                                child: SizedBox.expand(),
                               ),
                       ),
                       if (isCurrent && _previewLoading && !_compareOriginal)
@@ -614,7 +721,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                   ),
                 ),
               ),
-              if (isCurrent && displayedWidth > 0)
+              if (isCurrent && !_compareOriginal && displayedWidth > 0)
                 Positioned(
                   left: (constraints.maxWidth - displayedWidth) / 2 - 10,
                   top: (constraints.maxHeight - displayedHeight) / 2 - 10,
