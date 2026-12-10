@@ -368,13 +368,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       _CropHandle.bottomRight => true,
       _ => false,
     };
-    final isHorizontal =
-        handle == _CropHandle.top || handle == _CropHandle.bottom;
-    final handleSize = isCorner
-        ? const Size(20, 20)
-        : isHorizontal
-        ? const Size(70, 13)
-        : const Size(13, 70);
+    final handleSize = isCorner ? const Size(20, 20) : const Size(70, 13);
     final center = switch (handle) {
       _CropHandle.topLeft => polygon[0],
       _CropHandle.top => (polygon[0] + polygon[1]) / 2,
@@ -385,28 +379,42 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       _CropHandle.bottomLeft => polygon[3],
       _CropHandle.left => (polygon[3] + polygon[0]) / 2,
     };
+    final edgeAngle = switch (handle) {
+      _CropHandle.top => _edgeAngle(polygon[0], polygon[1]),
+      _CropHandle.right => _edgeAngle(polygon[1], polygon[2]),
+      _CropHandle.bottom => _edgeAngle(polygon[3], polygon[2]),
+      _CropHandle.left => _edgeAngle(polygon[0], polygon[3]),
+      _ => 0.0,
+    };
     return Positioned(
       left: center.dx - handleSize.width / 2,
       top: center.dy - handleSize.height / 2,
       width: handleSize.width,
       height: handleSize.height,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanUpdate: (details) => _moveHandle(handle, details.delta, imageSize),
-        child: Center(
-          child: Container(
-            width: handleSize.width,
-            height: handleSize.height,
-            decoration: BoxDecoration(
-              color: isCorner ? Colors.white : AppColors.selectedBlue,
-              border: Border.all(color: AppColors.selectedBlue, width: 2.5),
-              borderRadius: BorderRadius.circular(isCorner ? 20 : 8),
+      child: Transform.rotate(
+        angle: edgeAngle,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanUpdate: (details) =>
+              _moveHandle(handle, details.delta, imageSize),
+          child: Center(
+            child: Container(
+              width: handleSize.width,
+              height: handleSize.height,
+              decoration: BoxDecoration(
+                color: isCorner ? Colors.white : AppColors.selectedBlue,
+                border: Border.all(color: AppColors.selectedBlue, width: 2.5),
+                borderRadius: BorderRadius.circular(isCorner ? 20 : 8),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  double _edgeAngle(Offset start, Offset end) =>
+      math.atan2(end.dy - start.dy, end.dx - start.dx);
 
   Widget _buildPageCounter() => Container(
     height: 34,
