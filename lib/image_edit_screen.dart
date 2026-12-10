@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import 'services/image_gallery_service.dart';
+import 'services/image_filter_service.dart';
 import 'theme/app_colors.dart';
 
 class ImageEditScreen extends StatefulWidget {
@@ -26,26 +29,18 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   late final PageController _pageController;
   late final List<GalleryImage> _images;
   final Map<String, Size> _imageSizes = <String, Size>{};
+  final Map<String, ImageFilterPreset> _imageFilters =
+      <String, ImageFilterPreset>{};
   int _currentIndex = 0;
   int _rotationTurns = 0;
   bool _applyToAll = false;
   bool _compareOriginal = false;
-  String _selectedFilter = 'Original';
-
-  static const _filters = [
-    'Original',
-    'Auto',
-    'Docs',
-    'Color',
-    'Image',
-    'Super',
-    'Enhance',
-    'Enhance2',
-    'B&W',
-    'B&W2',
-    'Gray',
-    'Invert'
-  ];
+  bool _previewLoading = false;
+  bool _saving = false;
+  String? _previewError;
+  Uint8List? _previewBytes;
+  int _previewRequest = 0;
+  ImageFilterPreset _selectedFilter = ImageFilterPreset.original;
 
   @override
   void initState() {
@@ -63,6 +58,8 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
 
   void _removeCurrentImage() {
     final removed = _images.removeAt(_currentIndex);
+    _previewRequest++;
+    _imageFilters.remove(removed.id);
     widget.onImageRemoved(removed);
     if (_images.isEmpty) {
       Navigator.of(context).pop();
@@ -72,6 +69,8 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       if (_currentIndex >= _images.length) _currentIndex = _images.length - 1;
       _rotationTurns = 0;
       _compareOriginal = false;
+      _selectedFilter = ImageFilterPreset.original;
+      _previewBytes = null;
     });
     _pageController.jumpToPage(_currentIndex);
     _loadImageSize(_images[_currentIndex]);
@@ -79,12 +78,17 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
 
   Future<void> _loadImageSize(GalleryImage image) async {
     if (_imageSizes.containsKey(image.id)) return;
+    ui.ImmutableBuffer? buffer;
+    ui.ImageDescriptor? descriptor;
     try {
-      final decoded = await decodeImageFromList(
+      buffer = await ui.ImmutableBuffer.fromUint8List(
         await File(image.path).readAsBytes(),
       );
-      final size = Size(decoded.width.toDouble(), decoded.height.toDouble());
-      decoded.dispose();
+      descriptor = await ui.ImageDescriptor.encoded(buffer);
+      final size = Size(
+        descriptor.width.toDouble(),
+        descriptor.height.toDouble(),
+      );
       if (!mounted) return;
       _imageSizes[image.id] = size;
       if (_images.isNotEmpty && _images[_currentIndex].id == image.id) {
@@ -92,6 +96,75 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       }
     } catch (_) {
       // Keep the preview usable if the source image can't be decoded.
+    } finally {
+      descriptor?.dispose();
+      buffer?.dispose();
+    }
+  }
+
+  Future<void> _selectFilter(ImageFilterPreset preset) async {
+    _previewRequest++;
+    setState(() {
+      _selectedFilter = preset;
+      _imageFilters[_images[_currentIndex].id] = preset;
+      if (_applyToAll) {
+        for (final image in _images) {
+          _imageFilters[image.id] = preset;
+        }
+      }
+      _previewBytes = null;
+      _previewError = null;
+      _previewLoading = preset != ImageFilterPreset.original;
+    });
+    if (preset == ImageFilterPreset.original) return;
+    await _loadMainPreview(_images[_currentIndex], preset);
+  }
+
+  Future<void> _loadMainPreview(
+    GalleryImage image,
+    ImageFilterPreset preset,
+  ) async {
+    final request = ++_previewRequest;
+    try {
+      final bytes = await ImageFilterService.preview(image, preset);
+      if (!mounted || request != _previewRequest) return;
+      setState(() {
+        _previewBytes = bytes;
+        _previewLoading = false;
+        _previewError = null;
+      });
+    } catch (_) {
+      if (!mounted || request != _previewRequest) return;
+      setState(() {
+        _previewLoading = false;
+        _previewError = 'Could not process this image.';
+      });
+    }
+  }
+
+  Future<void> _finishEditing() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final results = <ProcessedGalleryImage>[];
+      for (var index = 0; index < _images.length; index++) {
+        final filter =
+            _imageFilters[_images[index].id] ?? ImageFilterPreset.original;
+        results.add(
+          await ImageFilterService.processFullResolution(
+            _images[index],
+            filter,
+          ),
+        );
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(results);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not finish processing images.')),
+      );
+      setState(() => _saving = false);
     }
   }
 
@@ -156,8 +229,16 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         _currentIndex = index;
         _rotationTurns = 0;
         _compareOriginal = false;
+        _selectedFilter =
+            _imageFilters[_images[index].id] ?? ImageFilterPreset.original;
+        _previewBytes = null;
+        _previewLoading = _selectedFilter != ImageFilterPreset.original;
+        _previewError = null;
       });
       _loadImageSize(_images[index]);
+      if (_selectedFilter != ImageFilterPreset.original) {
+        _loadMainPreview(_images[index], _selectedFilter);
+      }
     },
     itemBuilder: (context, index) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
@@ -186,25 +267,66 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
             children: [
               Positioned.fill(
                 child: Center(
-                  child: ColorFiltered(
-                    colorFilter: _compareOriginal || !isCurrent
-                        ? _filterColor('Original')
-                        : _filterColor(_selectedFilter),
-                    child: RotatedBox(
-                      quarterTurns: _compareOriginal || !isCurrent
-                          ? 0
-                          : _rotationTurns,
-                      child: Image.file(
-                        File(_images[index].path),
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(
-                              Icons.broken_image_outlined,
-                              color: AppColors.mainGrey,
-                              size: 56,
-                            ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      RotatedBox(
+                        quarterTurns: _compareOriginal || !isCurrent
+                            ? 0
+                            : _rotationTurns,
+                        child:
+                            isCurrent &&
+                                !_compareOriginal &&
+                                _selectedFilter != ImageFilterPreset.original &&
+                                _previewBytes != null
+                            ? Image.memory(
+                                _previewBytes!,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: AppColors.mainGrey,
+                                      size: 56,
+                                    ),
+                              )
+                            : Image.file(
+                                File(_images[index].path),
+                                cacheWidth: 1200,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: AppColors.mainGrey,
+                                      size: 56,
+                                    ),
+                              ),
                       ),
-                    ),
+                      if (isCurrent && _previewLoading && !_compareOriginal)
+                        const Positioned(
+                          bottom: 12,
+                          child: SizedBox(
+                            width: 26,
+                            height: 26,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColors.selectedBlue,
+                            ),
+                          ),
+                        ),
+                      if (isCurrent &&
+                          _previewError != null &&
+                          !_compareOriginal)
+                        Positioned(
+                          bottom: 10,
+                          child: Text(
+                            _previewError!,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -304,6 +426,17 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     ],
   );
 
+  void _setApplyToAll(bool value) {
+    setState(() {
+      _applyToAll = value;
+      if (value) {
+        for (final image in _images) {
+          _imageFilters[image.id] = _selectedFilter;
+        }
+      }
+    });
+  }
+
   Widget _buildEditingPanel(double bottomInset) => Container(
     padding: EdgeInsets.fromLTRB(14, 8, 14, 10 + bottomInset),
     decoration: const BoxDecoration(
@@ -314,7 +447,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         InkWell(
-          onTap: () => setState(() => _applyToAll = !_applyToAll),
+          onTap: () => _setApplyToAll(!_applyToAll),
           child: Row(
             children: [
               SizedBox(
@@ -322,8 +455,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                 height: 23,
                 child: Checkbox(
                   value: _applyToAll,
-                  onChanged: (value) =>
-                      setState(() => _applyToAll = value ?? false),
+                  onChanged: (value) => _setApplyToAll(value ?? false),
                   side: const BorderSide(color: Colors.white, width: 2),
                   activeColor: AppColors.selectedBlue,
                   checkColor: Colors.white,
@@ -346,13 +478,13 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           height: 64,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: _filters.length,
+            itemCount: ImageFilterPreset.values.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
-              final filter = _filters[index];
+              final filter = ImageFilterPreset.values[index];
               final selected = filter == _selectedFilter;
               return GestureDetector(
-                onTap: () => setState(() => _selectedFilter = filter),
+                onTap: () => _selectFilter(filter),
                 child: Container(
                   width: 60,
                   decoration: BoxDecoration(
@@ -372,10 +504,11 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                             top: Radius.circular(5),
                           ),
                           child: ColorFiltered(
-                            colorFilter: _filterColor(filter),
+                            colorFilter: _thumbnailFilterColor(filter),
                             child: Image.file(
                               File(_images[_currentIndex].path),
                               width: double.infinity,
+                              cacheWidth: 180,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>
                                   const ColoredBox(
@@ -392,7 +525,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                             ? AppColors.selectedBlue
                             : AppColors.mainBackground,
                         child: Text(
-                          filter,
+                          filter.label,
                           maxLines: 1,
                           style: const TextStyle(
                             color: Colors.white,
@@ -431,7 +564,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                 child: SizedBox(
                   height: 40,
                   child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _saving ? null : _finishEditing,
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.selectedBlue,
                       foregroundColor: Colors.white,
@@ -441,7 +574,16 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                       ),
                       textStyle: const TextStyle(fontSize: 16),
                     ),
-                    child: const Text('Done'),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Done'),
                   ),
                 ),
               ),
@@ -452,9 +594,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     ),
   );
 
-  ColorFilter _filterColor(String filter) {
-    final matrix = switch (filter) {
-      'Auto' => const <double>[
+  ColorFilter _thumbnailFilterColor(ImageFilterPreset preset) {
+    final matrix = switch (preset) {
+      ImageFilterPreset.auto => const <double>[
         1.12,
         0,
         0,
@@ -476,7 +618,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         1,
         0,
       ],
-      'Docs' => const <double>[
+      ImageFilterPreset.docs => const <double>[
         0.75,
         0,
         0,
@@ -498,7 +640,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         1,
         0,
       ],
-      'Color' => const <double>[
+      ImageFilterPreset.color => const <double>[
         1.35,
         0,
         0,
@@ -520,7 +662,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         1,
         0,
       ],
-      'Image' => const <double>[
+      ImageFilterPreset.image => const <double>[
         0.95,
         0,
         0,
@@ -542,7 +684,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         1,
         0,
       ],
-      'Super' => const <double>[
+      ImageFilterPreset.superEnhance => const <double>[
         1.25,
         0,
         0,
@@ -558,6 +700,52 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         1.25,
         0,
         0,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ],
+      ImageFilterPreset.blackWhite ||
+      ImageFilterPreset.blackWhite2 ||
+      ImageFilterPreset.gray => const <double>[
+        0.2126,
+        0.7152,
+        0.0722,
+        0,
+        0,
+        0.2126,
+        0.7152,
+        0.0722,
+        0,
+        0,
+        0.2126,
+        0.7152,
+        0.0722,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ],
+      ImageFilterPreset.invert => const <double>[
+        -1,
+        0,
+        0,
+        0,
+        255,
+        0,
+        -1,
+        0,
+        0,
+        255,
+        0,
+        0,
+        -1,
+        0,
+        255,
         0,
         0,
         0,

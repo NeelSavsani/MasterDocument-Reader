@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'services/image_gallery_service.dart';
+import 'services/image_filter_service.dart';
 import 'image_edit_screen.dart';
 import 'theme/app_colors.dart';
 
@@ -18,6 +19,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   List<GalleryImage> _images = const [];
   GalleryAlbum? _selectedAlbum;
   final Set<String> _selectedImageIds = <String>{};
+  List<ProcessedGalleryImage> _processedImages = const [];
   bool _loading = true;
   String? _error;
 
@@ -251,6 +253,27 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
     });
   }
 
+  Future<void> _openEditor(List<GalleryImage> selectedImages) async {
+    final processed = await Navigator.of(context)
+        .push<List<ProcessedGalleryImage>>(
+          MaterialPageRoute<List<ProcessedGalleryImage>>(
+            builder: (_) => ImageEditScreen(
+              images: selectedImages,
+              albumName: _selectedAlbum?.name ?? 'All Images',
+              onImageRemoved: (image) => _setImageSelected(image, false),
+            ),
+          ),
+        );
+    if (processed == null || !mounted) return;
+    setState(() => _processedImages = processed);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${_processedImages.length} processed image(s) ready.'),
+        duration: const Duration(milliseconds: 1800),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final allSelected =
@@ -423,16 +446,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                               )
                               .toList(growable: false);
                           if (selectedImages.isEmpty) return;
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ImageEditScreen(
-                                images: selectedImages,
-                                albumName: _selectedAlbum?.name ?? 'All Images',
-                                onImageRemoved: (image) =>
-                                    _setImageSelected(image, false),
-                              ),
-                            ),
-                          );
+                          _openEditor(selectedImages);
                         },
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.selectedBlue,
