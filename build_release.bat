@@ -3,12 +3,27 @@
 setlocal
 title Flutter Release APK Builder
 
-set "SOUND=%~dp0sounds"
-set "PLAYER=%~dp0play_sound.ps1"
+:: Set Flutter project path
+set "PROJECT=E:\Neel\Project\masterdocumentreader"
+
+:: Navigate to project directory
+cd /d "%PROJECT%"
+
+if errorlevel 1 (
+    echo ERROR: Project directory not found!
+    pause
+    exit /b 1
+)
+
+:: Sound configuration
+set "SOUND=%PROJECT%\sound"
+set "PLAYER=%PROJECT%\play_sound.ps1"
 
 echo ========================================
 echo       FLUTTER RELEASE APK BUILDER
 echo ========================================
+echo.
+echo Project: %PROJECT%
 echo.
 
 echo [1/3] Cleaning Flutter project...
@@ -41,7 +56,7 @@ call :playSound success.mp3
 
 echo.
 echo APK Location:
-echo %~dp0build\app\outputs\flutter-apk\app-release.apk
+echo %PROJECT%\build\app\outputs\flutter-apk\app-release.apk
 
 pause
 exit /b 0

@@ -23,6 +23,7 @@ import android.provider.MediaStore
 import android.provider.DocumentsContract
 import android.provider.Settings
 import android.webkit.MimeTypeMap
+import android.media.MediaActionSound
 import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
@@ -53,11 +54,32 @@ class MainActivity : FlutterActivity() {
         }
     }
     private val documentScanExecutor = Executors.newSingleThreadExecutor()
+    private val cameraShutterSound = MediaActionSound()
+    private var cameraShutterSoundLoaded = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        try {
+            cameraShutterSound.load(MediaActionSound.SHUTTER_CLICK)
+            cameraShutterSoundLoaded = true
+        } catch (_: Exception) {
+            cameraShutterSoundLoaded = false
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, sharingChannel)
             .setMethodCallHandler { call, result ->
+                if (call.method == "playCameraShutterSound") {
+                    try {
+                        if (!cameraShutterSoundLoaded) {
+                            cameraShutterSound.load(MediaActionSound.SHUTTER_CLICK)
+                            cameraShutterSoundLoaded = true
+                        }
+                        cameraShutterSound.play(MediaActionSound.SHUTTER_CLICK)
+                        result.success(null)
+                    } catch (error: Exception) {
+                        result.error("SHUTTER_SOUND_FAILED", error.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method == "getInitialPdf") {
                     result.success(copyPdfFromIntent(intent).also { setIntent(Intent()) })
                     return@setMethodCallHandler
@@ -456,6 +478,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        cameraShutterSound.release()
+        cameraShutterSoundLoaded = false
         mediaStoreObserver?.let(contentResolver::unregisterContentObserver)
         mediaStoreObserver = null
     incomingPdfEvents = null
