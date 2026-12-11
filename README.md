@@ -64,23 +64,74 @@ directories. The actual project may contain additional files.
 masterdocumentreader/
 ├── android/
 ├── assets/
+│   └── images/
+│       ├── icons/
+│       │   ├── all.png
+│       │   ├── bookmark.png
+│       │   ├── excel.png
+│       │   ├── pdf.png
+│       │   ├── ppt.png
+│       │   ├── recent.png
+│       │   ├── txt.png
+│       │   └── word.png
+│       ├── HisaabMitra.png
+│       ├── LogoMasterDocumentReader.png
+│       ├── OnBoard1.png
+│       ├── OnBoard2.png
+│       ├── OnBoard3.png
+│       └── SamVibhag.png
 ├── lib/
-│   ├── onboard/
+│   ├── screens/
+│   │   ├── image_tools/
+│   │   │   ├── doodle_editor_screen.dart
+│   │   │   ├── image_crop_screen.dart
+│   │   │   ├── image_edit_screen.dart
+│   │   │   ├── image_to_pdf_screen.dart
+│   │   │   ├── image_to_pdf_sort_screen.dart
+│   │   │   ├── pdf_success_screen.dart
+│   │   │   ├── scan_to_pdf_camera_screen.dart
+│   │   │   └── text_editor_screen.dart
+│   │   ├── onboarding/
+│   │   │   ├── language_screen.dart
+│   │   │   ├── onboard_screen1.dart
+│   │   │   ├── onboard_screen2.dart
+│   │   │   ├── onboard_screen3.dart
+│   │   │   ├── permission_required_screen.dart
+│   │   │   └── splash_screen.dart
+│   │   ├── viewers/
+│   │   │   ├── excel_viewer_screen.dart
+│   │   │   ├── pdf_viewer_screen.dart
+│   │   │   ├── ppt_viewer_screen.dart
+│   │   │   ├── txt_viewer_screen.dart
+│   │   │   └── word_viewer_screen.dart
+│   │   ├── all_files_screen.dart
+│   │   ├── app_theme_screen.dart
+│   │   ├── dashboard_screen.dart
+│   │   ├── directories_screen.dart
+│   │   ├── more_apps_screen.dart
+│   │   ├── search_screen.dart
+│   │   └── settings_screen.dart
 │   ├── services/
+│   │   ├── bookmark_service.dart
+│   │   ├── directory_scanner_service.dart
+│   │   ├── document_scanner_service.dart
+│   │   ├── file_access_permission_service.dart
+│   │   ├── file_actions_service.dart
+│   │   ├── image_filter_service.dart
+│   │   ├── image_gallery_service.dart
+│   │   ├── image_pdf_generation_service.dart
+│   │   ├── onboarding_service.dart
+│   │   ├── pdf_success_service.dart
+│   │   ├── perspective_crop_transform.dart
+│   │   └── recent_files_service.dart
 │   ├── theme/
-│   ├── dashboard_screen.dart
-│   ├── all_files_screen.dart
-│   ├── directories_screen.dart
-│   ├── excel_viewer_screen.dart
-│   ├── image_crop_screen.dart
-│   ├── image_edit_screen.dart
-│   ├── image_to_pdf_screen.dart
-│   ├── pdf_viewer_screen.dart
-│   ├── ppt_viewer_screen.dart
-│   ├── search_screen.dart
+│   │   ├── app_colors.dart
+│   │   ├── bottom_menu_bar.dart
+│   │   ├── exit_dialog.dart
+│   │   ├── file_actions_menu.dart
+│   │   ├── file_category_tabs.dart
+│   │   └── pdf_tool_icons.dart
 │   └── main.dart
-├── pubspec.yaml
-└── README.md
 ```
 
 ## Getting started
@@ -97,7 +148,6 @@ Install the following tools:
 
 ### 1. Clone the repository
 
-Replace `YOUR_USERNAME` with your GitHub username:
 
 ``` bash
 git clone https://github.com/NeelSavsani/masterdocumentreader.git

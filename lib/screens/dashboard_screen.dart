@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:masterdocumentreader/theme/exit_dialog.dart';
 import 'package:masterdocumentreader/screens/all_files_screen.dart';
 import 'package:masterdocumentreader/screens/directories_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
@@ -167,6 +169,68 @@ class _DashboardScreenState extends State<DashboardScreen>
     await _loadSavedLists();
   }
 
+  Future<void> _openScanToPdfCamera() async {
+    try {
+      var permission = await Permission.camera.status;
+      if (!permission.isGranted) {
+        permission = await Permission.camera.request();
+      }
+      if (permission.isGranted) {
+        if (!mounted) return;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => const ScanToPdfCameraScreen(),
+          ),
+        );
+        return;
+      }
+
+      if (permission.isPermanentlyDenied || permission.isRestricted) {
+        if (!mounted) return;
+        final openSettings = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.cardBackground,
+            title: const Text(
+              'Camera permission required',
+              style: TextStyle(color: Colors.white),
+            ),
+            content: const Text(
+              'Allow camera access in Settings to scan documents.',
+              style: TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Open Settings'),
+              ),
+            ],
+          ),
+        );
+        if (openSettings == true) await openAppSettings();
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Camera access is needed to scan documents.'),
+          ),
+        );
+      }
+    } catch (error) {
+      debugPrint('Could not request camera access: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open the camera. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -325,7 +389,18 @@ class _DashboardScreenState extends State<DashboardScreen>
         mainAxisExtent: 88,
       ),
       itemCount: tools.length,
-      itemBuilder: (context, index) => _ToolTile(tool: tools[index]),
+      itemBuilder: (context, index) => _ToolTile(
+        tool: tools[index],
+        onTap: tools[index].label == 'Image to PDF'
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ImageToPdfScreen(),
+                ),
+              )
+            : tools[index].label == 'Scan to PDF'
+            ? _openScanToPdfCamera
+            : null,
+      ),
     );
   }
 }
@@ -404,9 +479,10 @@ class _ToolDefinition {
 }
 
 class _ToolTile extends StatelessWidget {
-  const _ToolTile({required this.tool});
+  const _ToolTile({required this.tool, this.onTap});
 
   final _ToolDefinition tool;
+  final VoidCallback? onTap;
 
   Widget _leading() {
     for (final icon in PdfToolIcons.all) {
@@ -420,11 +496,7 @@ class _ToolTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: tool.label == 'Image to PDF'
-          ? () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ImageToPdfScreen()),
-            )
-          : null,
+      onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Column(
         children: [
