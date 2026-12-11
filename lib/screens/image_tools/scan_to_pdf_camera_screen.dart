@@ -20,7 +20,7 @@ class ScanToPdfCameraScreen extends StatefulWidget {
 }
 
 class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   static const MethodChannel _soundChannel = MethodChannel(
     'master_document_reader/sharing',
   );
@@ -28,6 +28,14 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   CameraController? _controller;
   Future<void> _cameraQueue = Future<void>.value();
   Future<void> _shutterSoundQueue = Future<void>.value();
+  Future<void> _focusQueue = Future<void>.value();
+  late final AnimationController _focusAnimationController;
+  late final Animation<double> _focusOpacity;
+  late final Animation<double> _focusScale;
+  Timer? _focusHideTimer;
+  Offset? _focusIndicatorPosition;
+  bool? _focusSucceeded;
+  int _focusRequestId = 0;
   bool _isForeground = true;
   bool _isInitializing = false;
   bool _flashEnabled = false;
@@ -42,6 +50,20 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _focusAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    );
+    _focusOpacity = CurvedAnimation(
+      parent: _focusAnimationController,
+      curve: Curves.easeOut,
+    );
+    _focusScale = Tween<double>(begin: 1.22, end: 1).animate(
+      CurvedAnimation(
+        parent: _focusAnimationController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
@@ -161,6 +183,163 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
         SnackBar(content: Text(error.description ?? 'Flash is unavailable.')),
       );
     }
+  }
+
+  void _onPreviewTap(TapDownDetails details, Size previewSize) {
+    final controller = _controller;
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        previewSize.isEmpty) {
+      return;
+    }
+
+    final localPosition = details.localPosition;
+    if (localPosition.dx < 0 ||
+        localPosition.dy < 0 ||
+        localPosition.dx > previewSize.width ||
+        localPosition.dy > previewSize.height) {
+      return;
+    }
+
+    final requestId = ++_focusRequestId;
+    _focusHideTimer?.cancel();
+    final normalizedPoint = _previewPointToCameraPoint(
+      localPosition,
+      previewSize,
+      controller,
+    );
+    setState(() {
+      _focusIndicatorPosition = _indicatorCenter(localPosition, previewSize);
+      _focusSucceeded = null;
+    });
+    _focusAnimationController.forward(from: 0);
+
+    _focusQueue = _focusQueue
+        .then((_) => _focusAtPoint(controller, normalizedPoint, requestId))
+        .catchError((Object error) {
+          debugPrint('Camera focus request failed: $error');
+        });
+  }
+
+  Offset _indicatorCenter(Offset tappedPoint, Size previewSize) {
+    const radius = 40.0;
+    double keepWithin(double value, double extent) {
+      if (extent <= radius * 2) return extent / 2;
+      return value.clamp(radius, extent - radius).toDouble();
+    }
+
+    return Offset(
+      keepWithin(tappedPoint.dx, previewSize.width),
+      keepWithin(tappedPoint.dy, previewSize.height),
+    );
+  }
+
+  Offset _previewPointToCameraPoint(
+    Offset localPosition,
+    Size previewSize,
+    CameraController controller,
+  ) {
+    final cameraAspect = controller.value.aspectRatio;
+    final orientation =
+        controller.value.previewPauseOrientation ??
+        controller.value.lockedCaptureOrientation ??
+        controller.value.deviceOrientation;
+    final isLandscape =
+        orientation == DeviceOrientation.landscapeLeft ||
+        orientation == DeviceOrientation.landscapeRight;
+    final uprightPreviewAspect = isLandscape ? cameraAspect : 1 / cameraAspect;
+    final viewportAspect = previewSize.width / previewSize.height;
+
+    // CameraPreview is scaled to cover its box. Undo the centered crop so that
+    // focus and exposure points target the corresponding camera-image pixels.
+    double x = localPosition.dx / previewSize.width;
+    double y = localPosition.dy / previewSize.height;
+    if (uprightPreviewAspect > viewportAspect) {
+      final renderedWidth = previewSize.height * uprightPreviewAspect;
+      final horizontalCrop = (renderedWidth - previewSize.width) / 2;
+      x = (localPosition.dx + horizontalCrop) / renderedWidth;
+    } else if (uprightPreviewAspect < viewportAspect) {
+      final renderedHeight = previewSize.width / uprightPreviewAspect;
+      final verticalCrop = (renderedHeight - previewSize.height) / 2;
+      y = (localPosition.dy + verticalCrop) / renderedHeight;
+    }
+
+    return Offset(x.clamp(0, 1).toDouble(), y.clamp(0, 1).toDouble());
+  }
+
+  Future<void> _focusAtPoint(
+    CameraController controller,
+    Offset normalizedPoint,
+    int requestId,
+  ) async {
+    var succeeded = false;
+    try {
+      if (!mounted ||
+          requestId != _focusRequestId ||
+          !controller.value.isInitialized) {
+        return;
+      }
+
+      if (controller.value.focusPointSupported) {
+        if (controller.value.focusMode != FocusMode.auto) {
+          await controller.setFocusMode(FocusMode.auto);
+        }
+        if (requestId != _focusRequestId) return;
+        await controller.setFocusPoint(normalizedPoint);
+        succeeded = true;
+      }
+
+      if (controller.value.exposurePointSupported &&
+          requestId == _focusRequestId) {
+        try {
+          if (controller.value.exposureMode != ExposureMode.auto) {
+            await controller.setExposureMode(ExposureMode.auto);
+          }
+          if (requestId == _focusRequestId) {
+            await controller.setExposurePoint(normalizedPoint);
+          }
+        } on CameraException catch (error) {
+          debugPrint('Camera exposure-point adjustment unavailable: $error');
+        }
+      }
+    } on CameraException catch (error) {
+      debugPrint('Camera autofocus unavailable: $error');
+    } catch (error) {
+      debugPrint('Could not autofocus at tapped position: $error');
+    }
+
+    if (!mounted || requestId != _focusRequestId) return;
+    setState(() => _focusSucceeded = succeeded);
+    _focusHideTimer = Timer(const Duration(milliseconds: 950), () {
+      if (mounted && requestId == _focusRequestId) {
+        _focusAnimationController.reverse();
+      }
+    });
+  }
+
+  Widget _buildFocusIndicator() {
+    final position = _focusIndicatorPosition;
+    if (position == null) return const SizedBox.shrink();
+    final color = _focusSucceeded == true
+        ? const Color(0xFF35D07F)
+        : const Color(0xFFFFD54F);
+
+    return Positioned(
+      left: position.dx - 40,
+      top: position.dy - 40,
+      width: 80,
+      height: 80,
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _focusAnimationController,
+          builder: (context, child) => Opacity(
+            opacity: _focusOpacity.value,
+            child: Transform.scale(scale: _focusScale.value, child: child),
+          ),
+          child: CustomPaint(painter: _FocusIndicatorPainter(color: color)),
+        ),
+      ),
+    );
   }
 
   Future<void> _captureImage() async {
@@ -333,6 +512,8 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _focusHideTimer?.cancel();
+    _focusAnimationController.dispose();
     final controller = _controller;
     _controller = null;
     if (controller != null) unawaited(controller.dispose());
@@ -353,13 +534,29 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _buildPreview(),
+                    Positioned.fill(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final previewSize = Size(
+                            constraints.maxWidth,
+                            constraints.maxHeight,
+                          );
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTapDown: (details) =>
+                                _onPreviewTap(details, previewSize),
+                            child: _buildPreview(),
+                          );
+                        },
+                      ),
+                    ),
                     if (_showGrid)
                       const Positioned.fill(
                         child: IgnorePointer(
                           child: CustomPaint(painter: _CameraGridPainter()),
                         ),
                       ),
+                    if (_focusIndicatorPosition != null) _buildFocusIndicator(),
                     Positioned(
                       left: 20,
                       top: 20,
@@ -707,4 +904,28 @@ class _CameraGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CameraGridPainter oldDelegate) => false;
+}
+
+class _FocusIndicatorPainter extends CustomPainter {
+  const _FocusIndicatorPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outline = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    canvas.drawCircle(center, size.shortestSide / 2 - 2, outline);
+    final centerMarker = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, 2.2, centerMarker);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusIndicatorPainter oldDelegate) =>
+      color != oldDelegate.color;
 }
