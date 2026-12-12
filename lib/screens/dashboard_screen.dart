@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/theme/exit_dialog.dart';
 import 'package:masterdocumentreader/screens/all_files_screen.dart';
 import 'package:masterdocumentreader/screens/directories_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_to_word_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
@@ -399,6 +400,12 @@ class _DashboardScreenState extends State<DashboardScreen>
               )
             : tools[index].label == 'Scan to PDF'
             ? _openScanToPdfCamera
+            : tools[index].label == 'PDF to Word'
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PdfToWordScreen(),
+                ),
+              )
             : null,
       ),
     );

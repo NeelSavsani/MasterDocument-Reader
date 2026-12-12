@@ -35,10 +35,12 @@ class PdfViewerScreen extends StatefulWidget {
     super.key,
     required this.filePath,
     required this.fileName,
+    this.showConvertToWordAction = false,
   });
 
   final String filePath;
   final String fileName;
+  final bool showConvertToWordAction;
 
   @override
   State<PdfViewerScreen> createState() => _PdfViewerScreenState();
@@ -74,6 +76,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   bool _isZoomed = false;
   bool _isGoToPageDialogOpen = false;
   bool _isBookmarked = false;
+  int _currentPage = 1;
+  int _totalPages = 0;
   _PdfReadingLayout _readingLayout = _PdfReadingLayout.continuousVertical;
   bool _readingLayoutWasManuallySelected = false;
   Offset _pageSwipeDistance = Offset.zero;
@@ -169,6 +173,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     PdfDocument document,
     PdfViewerController controller,
   ) {
+    if (widget.showConvertToWordAction && mounted) {
+      setState(() {
+        _currentPage = controller.pageNumber ?? 1;
+        _totalPages = document.pages.length;
+      });
+    }
     if (_readingLayout.isPageByPage) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fitPageToView(controller.pageNumber ?? 1);
@@ -680,6 +690,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                           ? _layoutPdfPagesHorizontally
                           : null,
                       onViewerReady: _handleViewerReady,
+                      onPageChanged: widget.showConvertToWordAction
+                          ? (pageNumber) {
+                              if (!mounted || pageNumber == null) return;
+                              if (_currentPage != pageNumber) {
+                                setState(() => _currentPage = pageNumber);
+                              }
+                            }
+                          : null,
                       onInteractionStart: _handlePdfInteractionStart,
                       onInteractionEnd: _handlePdfInteractionEnd,
                       onGeneralTap: _handlePdfTap,
@@ -751,47 +769,95 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   onGoToPage: _goToRequestedPage,
                 ),
               ),
+            if (widget.showConvertToWordAction && _totalPages > 0)
+              Positioned(
+                top: 56,
+                right: 14,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.mainGrey,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '$_currentPage/$_totalPages',
+                      style: const TextStyle(
+                        color: AppColors.mainBackground,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          height: _viewerChromeVisible ? 60 : 0,
-          child: IgnorePointer(
-            ignoring: !_viewerChromeVisible,
-            child: Container(
-              color: AppColors.cardBackground,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _PdfActionButton(
-                      icon: Icons.grid_view_rounded,
-                      label: 'View Options',
-                      onTap: _showViewOptions,
+        child: widget.showConvertToWordAction
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: SizedBox(
+                  height: 52,
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: const Text('Convert to Word'),
+                  ),
+                ),
+              )
+            : AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                height: _viewerChromeVisible ? 60 : 0,
+                child: IgnorePointer(
+                  ignoring: !_viewerChromeVisible,
+                  child: Container(
+                    color: AppColors.cardBackground,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _PdfActionButton(
+                            icon: Icons.grid_view_rounded,
+                            label: 'View Options',
+                            onTap: _showViewOptions,
+                          ),
+                        ),
+                        Expanded(
+                          child: _PdfActionButton(
+                            icon: Icons.crop_rotate,
+                            label: 'Rotate',
+                            onTap: _toggleScreenOrientation,
+                          ),
+                        ),
+                        Expanded(
+                          child: _PdfActionButton(
+                            icon: Icons.share,
+                            label: 'Share',
+                            onTap: _sharePdf,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Expanded(
-                    child: _PdfActionButton(
-                      icon: Icons.crop_rotate,
-                      label: 'Rotate',
-                      onTap: _toggleScreenOrientation,
-                    ),
-                  ),
-                  Expanded(
-                    child: _PdfActionButton(
-                      icon: Icons.share,
-                      label: 'Share',
-                      onTap: _sharePdf,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
