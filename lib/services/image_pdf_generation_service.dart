@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -16,6 +15,7 @@ class ImagePdfGenerationService {
   static Future<String> createPdf(
     List<ProcessedGalleryImage> pages, {
     required String fileName,
+    bool saveToDownloads = true,
   }) async {
     if (pages.isEmpty) {
       throw ArgumentError.value(
@@ -25,9 +25,10 @@ class ImagePdfGenerationService {
       );
     }
 
-    final baseName = fileName
-        .trim()
-        .replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '');
+    final baseName = fileName.trim().replaceFirst(
+      RegExp(r'\.pdf$', caseSensitive: false),
+      '',
+    );
     if (baseName.isEmpty ||
         RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(baseName)) {
       throw ArgumentError.value(fileName, 'fileName', 'Invalid PDF filename.');
@@ -152,16 +153,8 @@ class ImagePdfGenerationService {
       await file.flush();
       await file.close();
       closed = true;
-      final savedPath = await _publishToDownloads(
-        output.path,
-        '$baseName.pdf',
-      );
-      try {
-        await output.delete();
-      } on FileSystemException {
-        // The published Downloads copy is already complete.
-      }
-      return savedPath;
+      if (!saveToDownloads) return output.path;
+      return await publishTemporaryPdf(output.path, '$baseName.pdf');
     } catch (_) {
       if (!closed) {
         await file.close();
@@ -181,6 +174,21 @@ class ImagePdfGenerationService {
   static const _storageChannel = MethodChannel(
     'master_document_reader/sharing',
   );
+
+  /// Publishes a completed temporary PDF in Downloads and removes the
+  /// temporary copy only after Android confirms the save.
+  static Future<String> publishTemporaryPdf(
+    String temporaryPath,
+    String fileName,
+  ) async {
+    final savedPath = await _publishToDownloads(temporaryPath, fileName);
+    try {
+      await File(temporaryPath).delete();
+    } on FileSystemException {
+      // The published Downloads copy is already complete.
+    }
+    return savedPath;
+  }
 
   static Future<String> _publishToDownloads(
     String temporaryPath,

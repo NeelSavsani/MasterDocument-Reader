@@ -402,6 +402,17 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             ),
                           ],
                         ],
+                        if (!_isWord && widget.conversionNotice != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            widget.conversionNotice!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFFFFC266),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 20),
                         Center(
                           child: Row(

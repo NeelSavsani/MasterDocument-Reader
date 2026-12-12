@@ -5,17 +5,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:office_viewer/office_viewer.dart';
 
-import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' show showDocumentDetailsSheet;
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart'
+    show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/services/word_to_pdf_conversion_service.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 enum _WordLayout { continuousVertical, pageVertical, pageHorizontal }
 
 class WordViewerScreen extends StatefulWidget {
-  const WordViewerScreen({super.key, required this.document});
+  const WordViewerScreen({
+    super.key,
+    required this.document,
+    this.showConvertToPdfAction = false,
+  });
 
   final SupportedDocument document;
+  final bool showConvertToPdfAction;
 
   @override
   State<WordViewerScreen> createState() => _WordViewerScreenState();
@@ -35,6 +45,7 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
   bool _searchOpen = false;
   bool _chromeVisible = true;
   bool _bookmarked = false;
+  bool _convertingToPdf = false;
   String? _rtfText;
   String? _error;
 
@@ -369,6 +380,90 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
     );
   }
 
+  String get _suggestedPdfName => widget.document.name.replaceFirst(
+    RegExp(r'\.(docx|doc)$', caseSensitive: false),
+    '',
+  );
+
+  Future<void> _convertToPdf() async {
+    if (_convertingToPdf || _isRtf) return;
+    String? temporaryPdf;
+    setState(() => _convertingToPdf = true);
+    try {
+      temporaryPdf = await WordToPdfConversionService.createTemporaryPdf(
+        widget.document.path,
+      );
+    } catch (error) {
+      debugPrint('Word to PDF conversion failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_conversionErrorMessage(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _convertingToPdf = false);
+    }
+    if (!mounted || temporaryPdf == null) return;
+
+    try {
+      final savedPdf = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => DocumentFileNameDialog(
+          initialName: _suggestedPdfName.isEmpty
+              ? 'Converted_Document'
+              : _suggestedPdfName,
+          extension: '.pdf',
+          onCreate: (baseName) => ImagePdfGenerationService.publishTemporaryPdf(
+            temporaryPdf!,
+            '$baseName.pdf',
+          ),
+          onError: (error) {
+            if (error is PlatformException && error.code == 'FILE_EXISTS') {
+              return 'A PDF with this name already exists. Choose another name.';
+            }
+            return 'Could not save the PDF. Please try again.';
+          },
+        ),
+      );
+      if (savedPdf == null || !mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfSuccessScreen(
+            filePath: savedPdf,
+            fileName: savedPdf.split(Platform.pathSeparator).last,
+            conversionNotice: 'This viewer exports rendered pages. Text in the PDF is not selectable.',
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not save converted Word PDF: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the converted PDF.')),
+        );
+      }
+    } finally {
+      try {
+        final temporary = File(temporaryPdf);
+        if (await temporary.exists()) await temporary.delete();
+      } on FileSystemException {
+        // A published PDF remains available even if temporary cleanup fails.
+      }
+    }
+  }
+
+  String _conversionErrorMessage(Object error) {
+    if (error is FileSystemException) {
+      return 'The selected Word document cannot be read.';
+    }
+    if (error is FormatException) return error.message.toString();
+    if (error.toString().toLowerCase().contains('password')) {
+      return 'Password-protected Word documents cannot be converted.';
+    }
+    return 'Could not convert this Word document. Please try again.';
+  }
+
   void _toggleViewerChrome() {
     if (_searchOpen) return;
     setState(() => _chromeVisible = !_chromeVisible);
@@ -389,139 +484,203 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (_chromeVisible)
-              SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Expanded(
-                      child: _searchOpen && !_isRtf
-                          ? OfficeSearchBar(controller: _controller)
-                          : _searchOpen
-                          ? TextField(
-                              controller: _rtfSearchController,
-                              focusNode: _rtfSearchFocus,
-                              autofocus: true,
-                              onChanged: (_) => setState(() {}),
-                              style: const TextStyle(color: Colors.white),
-                              decoration: const InputDecoration(
-                                hintText: 'Search in document',
-                                border: InputBorder.none,
-                                hintStyle: TextStyle(color: AppColors.mainGrey),
-                              ),
-                            )
-                          : Text(
-                              widget.document.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                    ),
-                    IconButton(
-                      onPressed: _searchOpen
-                          ? () {
-                              setState(() => _searchOpen = false);
-                              _rtfSearchController.clear();
-                              if (!_isRtf) _controller.search.clear();
-                            }
-                          : _openSearch,
-                      icon: Icon(
-                        _searchOpen ? Icons.close : Icons.search,
-                        color: Colors.white,
-                      ),
-                    ),
-                    if (!_searchOpen)
-                      IconButton(
-                        onPressed: _showMoreMenu,
-                        icon: const Icon(Icons.more_vert, color: Colors.white),
-                      ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: _error != null
-                  ? Center(
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    )
-                  : _isRtf
-                  ? _buildRtfBody()
-                  : Stack(
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                if (_chromeVisible)
+                  SizedBox(
+                    height: 48,
+                    child: Row(
                       children: [
-                        Positioned.fill(
-                          child: OfficeDocumentView(
-                            controller: _controller,
-                            onFindRequested: _openSearch,
-                            onTap: _toggleViewerChrome,
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new,
+                            size: 18,
+                            color: Colors.white,
                           ),
                         ),
-                        Positioned.fill(
-                          child: _WordDocumentScrollbar(
-                            controller: _controller,
-                            horizontal: _layout == _WordLayout.pageHorizontal,
+                        Expanded(
+                          child: _searchOpen && !_isRtf
+                              ? OfficeSearchBar(controller: _controller)
+                              : _searchOpen
+                              ? TextField(
+                                  controller: _rtfSearchController,
+                                  focusNode: _rtfSearchFocus,
+                                  autofocus: true,
+                                  onChanged: (_) => setState(() {}),
+                                  style: const TextStyle(color: Colors.white),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Search in document',
+                                    border: InputBorder.none,
+                                    hintStyle: TextStyle(
+                                      color: AppColors.mainGrey,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  widget.document.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                        ),
+                        IconButton(
+                          onPressed: _searchOpen
+                              ? () {
+                                  setState(() => _searchOpen = false);
+                                  _rtfSearchController.clear();
+                                  if (!_isRtf) _controller.search.clear();
+                                }
+                              : _openSearch,
+                          icon: Icon(
+                            _searchOpen ? Icons.close : Icons.search,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (!_searchOpen)
+                          IconButton(
+                            onPressed: _showMoreMenu,
+                            icon: const Icon(
+                              Icons.more_vert,
+                              color: Colors.white,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: _error != null
+                      ? Center(
+                          child: Text(
+                            _error!,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        )
+                      : _isRtf
+                      ? _buildRtfBody()
+                      : Stack(
+                          children: [
+                            Positioned.fill(
+                              child: OfficeDocumentView(
+                                controller: _controller,
+                                onFindRequested: _openSearch,
+                                onTap: _toggleViewerChrome,
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: _WordDocumentScrollbar(
+                                controller: _controller,
+                                horizontal:
+                                    _layout == _WordLayout.pageHorizontal,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+          if (_convertingToPdf)
+            Positioned.fill(
+              child: ColoredBox(
+                color: Colors.black54,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBackground,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Center(
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: AppColors.selectedBlue,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Converting to PDF...',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: widget.showConvertToPdfAction && !_isRtf
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: _convertingToPdf ? null : _convertToPdf,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Convert to PDF'),
+                  ),
+                ),
+              ),
+            )
+          : SafeArea(
+              top: false,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: _chromeVisible ? 60 : 0,
+                child: IgnorePointer(
+                  ignoring: !_chromeVisible,
+                  child: Container(
+                    color: AppColors.cardBackground,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _WordActionButton(
+                            icon: Icons.grid_view_rounded,
+                            label: 'View Options',
+                            onTap: _showViewOptions,
+                          ),
+                        ),
+                        Expanded(
+                          child: _WordActionButton(
+                            icon: Icons.crop_rotate,
+                            label: 'Rotate',
+                            onTap: _rotate,
+                          ),
+                        ),
+                        Expanded(
+                          child: _WordActionButton(
+                            icon: Icons.share,
+                            label: 'Share',
+                            onTap: _shareFile,
                           ),
                         ),
                       ],
                     ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: _chromeVisible ? 60 : 0,
-          child: IgnorePointer(
-            ignoring: !_chromeVisible,
-            child: Container(
-              color: AppColors.cardBackground,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _WordActionButton(
-                      icon: Icons.grid_view_rounded,
-                      label: 'View Options',
-                      onTap: _showViewOptions,
-                    ),
                   ),
-                  Expanded(
-                    child: _WordActionButton(
-                      icon: Icons.crop_rotate,
-                      label: 'Rotate',
-                      onTap: _rotate,
-                    ),
-                  ),
-                  Expanded(
-                    child: _WordActionButton(
-                      icon: Icons.share,
-                      label: 'Share',
-                      onTap: _shareFile,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
