@@ -26,6 +26,9 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   );
 
   CameraController? _controller;
+  CameraDescription? _activeCamera;
+  CameraLensDirection _preferredLensDirection = CameraLensDirection.back;
+  List<CameraDescription>? _availableCameraDescriptions;
   Future<void> _cameraQueue = Future<void>.value();
   Future<void> _shutterSoundQueue = Future<void>.value();
   Future<void> _focusQueue = Future<void>.value();
@@ -38,6 +41,8 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   int _focusRequestId = 0;
   bool _isForeground = true;
   bool _isInitializing = false;
+  bool _isSwitchingCamera = false;
+  bool _flashAvailable = false;
   bool _flashEnabled = false;
   bool _showGrid = false;
   bool _isCapturing = false;
@@ -78,7 +83,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     });
   }
 
-  Future<void> _initializeCamera() async {
+  Future<void> _initializeCamera({CameraDescription? requestedCamera}) async {
     if (!mounted || !_isForeground || _controller != null || _isInitializing) {
       return;
     }
@@ -89,27 +94,39 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
 
     CameraController? candidate;
     try {
-      final cameras = await availableCameras();
+      final cameras = _availableCameraDescriptions ??= await availableCameras();
       if (cameras.isEmpty) {
         throw CameraException('NoCamera', 'No camera is available.');
       }
-      final camera = cameras.firstWhere(
-        (item) => item.lensDirection == CameraLensDirection.back,
-        orElse: () => cameras.first,
-      );
+      final camera =
+          requestedCamera ??
+          cameras.firstWhere(
+            (item) => item.lensDirection == _preferredLensDirection,
+            orElse: () => cameras.first,
+          );
       candidate = CameraController(
         camera,
         ResolutionPreset.high,
         enableAudio: false,
       );
       await candidate.initialize();
-      await candidate.setFlashMode(FlashMode.off);
+      var flashAvailable = true;
+      try {
+        await candidate.setFlashMode(FlashMode.off);
+      } on CameraException catch (error) {
+        flashAvailable = false;
+        debugPrint('Flash is unavailable on this camera: $error');
+      }
 
       if (!mounted || !_isForeground) {
         await candidate.dispose();
         return;
       }
       _controller = candidate;
+      _activeCamera = camera;
+      _preferredLensDirection = camera.lensDirection;
+      _flashAvailable = flashAvailable;
+      _flashEnabled = false;
       candidate = null;
       setState(() {});
     } on CameraException catch (error) {
@@ -142,11 +159,86 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   }
 
   Future<void> _disposeCamera() async {
+    await _focusQueue;
     final controller = _controller;
     _controller = null;
     _flashEnabled = false;
+    _flashAvailable = false;
     if (mounted) setState(() {});
     await controller?.dispose();
+  }
+
+  void _switchCamera() {
+    if (_isSwitchingCamera ||
+        _isCapturing ||
+        _isConfirming ||
+        _controller == null ||
+        !_isForeground) {
+      return;
+    }
+    setState(() => _isSwitchingCamera = true);
+    ++_focusRequestId;
+    _focusHideTimer?.cancel();
+    _focusIndicatorPosition = null;
+    _focusSucceeded = null;
+
+    _queueCameraOperation(() async {
+      final previousCamera = _activeCamera;
+      try {
+        await _focusQueue;
+        final cameras = _availableCameraDescriptions ??=
+            await availableCameras();
+        final targetDirection =
+            previousCamera?.lensDirection == CameraLensDirection.front
+            ? CameraLensDirection.back
+            : CameraLensDirection.front;
+        final targetCamera = cameras.cast<CameraDescription?>().firstWhere(
+          (camera) => camera?.lensDirection == targetDirection,
+          orElse: () => null,
+        );
+        if (targetCamera == null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('The other camera is unavailable.')),
+            );
+          }
+          return;
+        }
+
+        await _disposeCamera();
+        _preferredLensDirection = targetCamera.lensDirection;
+        await _initializeCamera(requestedCamera: targetCamera);
+        if (_controller == null) {
+          final switchError = _cameraError ?? 'Could not switch camera.';
+          if (previousCamera != null && mounted && _isForeground) {
+            _preferredLensDirection = previousCamera.lensDirection;
+            await _initializeCamera(requestedCamera: previousCamera);
+          }
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(switchError)));
+          }
+        }
+      } catch (error) {
+        debugPrint('Could not switch scan camera: $error');
+        if (_controller == null &&
+            previousCamera != null &&
+            mounted &&
+            _isForeground) {
+          _preferredLensDirection = previousCamera.lensDirection;
+          await _initializeCamera(requestedCamera: previousCamera);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not switch camera. Try again.'),
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isSwitchingCamera = false);
+      }
+    });
   }
 
   Future<void> _stopCameraSafely() async {
@@ -172,7 +264,12 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
 
   Future<void> _toggleFlash() async {
     final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) return;
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        !_flashAvailable ||
+        _isSwitchingCamera) {
+      return;
+    }
     final enable = !_flashEnabled;
     try {
       await controller.setFlashMode(enable ? FlashMode.torch : FlashMode.off);
@@ -188,6 +285,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   void _onPreviewTap(TapDownDetails details, Size previewSize) {
     final controller = _controller;
     if (controller == null ||
+        _isSwitchingCamera ||
         !controller.value.isInitialized ||
         previewSize.isEmpty) {
       return;
@@ -343,7 +441,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   }
 
   Future<void> _captureImage() async {
-    if (_isCapturing || _isConfirming) return;
+    if (_isCapturing || _isConfirming || _isSwitchingCamera) return;
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
 
@@ -578,19 +676,57 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
                             tooltip: _flashEnabled
                                 ? 'Turn flash off'
                                 : 'Turn flash on',
-                            onPressed: _isCapturing ? () {} : _toggleFlash,
+                            onPressed:
+                                !_flashAvailable ||
+                                    _isCapturing ||
+                                    _isSwitchingCamera
+                                ? null
+                                : _toggleFlash,
                           ),
                           const SizedBox(height: 10),
                           _CameraControlButton(
                             icon: Icons.grid_3x3,
                             tooltip: _showGrid ? 'Hide grid' : 'Show grid',
-                            onPressed: _isCapturing
-                                ? () {}
+                            onPressed: _isCapturing || _isSwitchingCamera
+                                ? null
                                 : () => setState(() => _showGrid = !_showGrid),
+                          ),
+                          const SizedBox(height: 10),
+                          _CameraControlButton(
+                            icon: Icons.flip_camera_android,
+                            tooltip: 'Switch camera',
+                            onPressed: _isSwitchingCamera || _isCapturing
+                                ? null
+                                : _switchCamera,
                           ),
                         ],
                       ),
                     ),
+                    if (_isSwitchingCamera)
+                      Positioned.fill(
+                        child: ColoredBox(
+                          color: Colors.black38,
+                          child: Center(
+                            child: Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: AppColors.cardBackground,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              alignment: Alignment.center,
+                              child: const SizedBox(
+                                width: 32,
+                                height: 32,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  color: AppColors.selectedBlue,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -634,7 +770,8 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
           _ShutterButton(
             capturing: _isCapturing,
             pressed: _shutterPressed,
-            onPressed: _controller != null && !_isConfirming
+            onPressed:
+                _controller != null && !_isConfirming && !_isSwitchingCamera
                 ? _captureImage
                 : null,
             onPressChanged: (pressed) {
@@ -735,7 +872,7 @@ class _CameraControlButton extends StatelessWidget {
 
   final IconData icon;
   final String tooltip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -750,7 +887,11 @@ class _CameraControlButton extends StatelessWidget {
           height: 32,
           child: Tooltip(
             message: tooltip,
-            child: Icon(icon, color: Colors.white, size: 22),
+            child: Icon(
+              icon,
+              color: onPressed == null ? Colors.white54 : Colors.white,
+              size: 22,
+            ),
           ),
         ),
       ),
