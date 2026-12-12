@@ -25,6 +25,14 @@ import android.provider.Settings
 import android.webkit.MimeTypeMap
 import android.media.MediaActionSound
 import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.EventChannel
@@ -56,6 +64,7 @@ class MainActivity : FlutterActivity() {
     private val documentScanExecutor = Executors.newSingleThreadExecutor()
     private val cameraShutterSound = MediaActionSound()
     private var cameraShutterSoundLoaded = false
+    private var pdfOcrRecognizers: Map<String, TextRecognizer> = emptyMap()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -78,6 +87,82 @@ class MainActivity : FlutterActivity() {
                     } catch (error: Exception) {
                         result.error("SHUTTER_SOUND_FAILED", error.message, null)
                     }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "initializePdfOcr") {
+                    val recognizers = linkedMapOf<String, TextRecognizer>()
+                    try {
+                        closePdfOcrRecognizers()
+                        recognizers["latin"] = TextRecognition.getClient(
+                            TextRecognizerOptions.DEFAULT_OPTIONS,
+                        )
+                        recognizers["chinese"] = TextRecognition.getClient(
+                            ChineseTextRecognizerOptions.Builder().build(),
+                        )
+                        recognizers["devanagari"] = TextRecognition.getClient(
+                            DevanagariTextRecognizerOptions.Builder().build(),
+                        )
+                        recognizers["japanese"] = TextRecognition.getClient(
+                            JapaneseTextRecognizerOptions.Builder().build(),
+                        )
+                        recognizers["korean"] = TextRecognition.getClient(
+                            KoreanTextRecognizerOptions.Builder().build(),
+                        )
+                        pdfOcrRecognizers = recognizers
+                        result.success(null)
+                    } catch (error: Exception) {
+                        recognizers.values.forEach { recognizer ->
+                            try {
+                                recognizer.close()
+                            } catch (_: Exception) {
+                                // Ignore cleanup failure during setup rollback.
+                            }
+                        }
+                        result.error("OCR_INIT_FAILED", error.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "recognizePdfPage") {
+                    val imagePath = call.argument<String>("imagePath")
+                    if (imagePath.isNullOrBlank() || !File(imagePath).isFile) {
+                        result.error("OCR_IMAGE_MISSING", "Rendered page image is missing.", null)
+                        return@setMethodCallHandler
+                    }
+                    val script = call.argument<String>("script") ?: "latin"
+                    val recognizer = pdfOcrRecognizers[script]
+                    if (recognizer == null) {
+                        result.error("OCR_NOT_INITIALIZED", "On-device OCR is not ready.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val image = InputImage.fromFilePath(this, Uri.fromFile(File(imagePath)))
+                        recognizer.process(image)
+                            .addOnSuccessListener { recognized ->
+                                result.success(
+                                    mapOf(
+                                        "lines" to recognized.textBlocks
+                                            .flatMap { it.lines }
+                                            .map { line ->
+                                                mapOf(
+                                                    "text" to line.text,
+                                                    "left" to (line.boundingBox?.left ?: 0),
+                                                    "top" to (line.boundingBox?.top ?: 0),
+                                                )
+                                            },
+                                    ),
+                                )
+                            }
+                            .addOnFailureListener { error ->
+                                result.error("OCR_PAGE_FAILED", error.message, null)
+                            }
+                    } catch (error: Exception) {
+                        result.error("OCR_PAGE_FAILED", error.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "closePdfOcr") {
+                    closePdfOcrRecognizers()
+                    result.success(null)
                     return@setMethodCallHandler
                 }
                 if (call.method == "getInitialPdf") {
@@ -115,16 +200,24 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
-                if (call.method == "savePdfToDownloads") {
+                if (call.method == "savePdfToDownloads" ||
+                    call.method == "saveDocumentToDownloads"
+                ) {
                     val sourcePath = call.argument<String>("path")
                     val fileName = call.argument<String>("fileName")
+                    val mimeType = call.argument<String>("mimeType")
+                        ?: "application/pdf"
                     if (sourcePath.isNullOrBlank() || fileName.isNullOrBlank()) {
-                        result.error("INVALID_FILE", "PDF path or name is missing.", null)
+                        result.error("INVALID_FILE", "Document path or name is missing.", null)
                         return@setMethodCallHandler
                     }
                     documentScanExecutor.execute {
                         try {
-                            val savedPath = savePdfToDownloads(sourcePath, fileName)
+                            val savedPath = saveDocumentToDownloads(
+                                sourcePath,
+                                fileName,
+                                mimeType,
+                            )
                             runOnUiThread { result.success(savedPath) }
                         } catch (error: Exception) {
                             val code = if (error.message?.contains("FILE_EXISTS") == true) {
@@ -139,16 +232,24 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
-                if (call.method == "renamePdf") {
+                if (call.method == "renamePdf" || call.method == "renameDocument") {
                     val path = call.argument<String>("path")
                     val fileName = call.argument<String>("fileName")
+                    val mimeType = call.argument<String>("mimeType")
+                        ?: "application/pdf"
+                    val extension = if (call.method == "renamePdf") "pdf" else "docx"
                     if (path.isNullOrBlank() || fileName.isNullOrBlank()) {
-                        result.error("INVALID_FILE", "PDF path or name is missing.", null)
+                        result.error("INVALID_FILE", "Document path or name is missing.", null)
                         return@setMethodCallHandler
                     }
                     documentScanExecutor.execute {
                         try {
-                            val renamedPath = renamePdf(path, fileName)
+                            val renamedPath = renameDocument(
+                                path,
+                                fileName,
+                                extension,
+                                mimeType,
+                            )
                             runOnUiThread { result.success(renamedPath) }
                         } catch (error: Exception) {
                             val code = if (error.message?.contains("FILE_EXISTS") == true) {
@@ -161,16 +262,20 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
-                if (call.method == "openPdfLocation") {
+                if (call.method == "openPdfLocation" ||
+                    call.method == "openDocumentLocation"
+                ) {
                     val path = call.argument<String>("path")
+                    val mimeType = call.argument<String>("mimeType")
+                        ?: "application/pdf"
                     if (path.isNullOrBlank() || !File(path).isFile) {
-                        result.error("FILE_NOT_FOUND", "The PDF file could not be found.", null)
+                        result.error("FILE_NOT_FOUND", "The document could not be found.", null)
                         return@setMethodCallHandler
                     }
                     try {
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/pdf"
+                            type = mimeType
                             if (android.os.Build.VERSION.SDK_INT >= 26) {
                                 putExtra(
                                     DocumentsContract.EXTRA_INITIAL_URI,
@@ -316,9 +421,20 @@ class MainActivity : FlutterActivity() {
         registerMediaStoreObserver()
     }
 
-    private fun savePdfToDownloads(sourcePath: String, fileName: String): String {
+    private fun saveDocumentToDownloads(
+        sourcePath: String,
+        fileName: String,
+        mimeType: String,
+    ): String {
         val source = File(sourcePath)
-        if (!source.isFile) throw java.io.IOException("The generated PDF is missing.")
+        if (!source.isFile) throw java.io.IOException("The generated document is missing.")
+        if (mimeType !in setOf(
+                "application/pdf",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        ) {
+            throw java.io.IOException("This document type cannot be saved here.")
+        }
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             val downloadsUri = MediaStore.Downloads.EXTERNAL_CONTENT_URI
@@ -335,7 +451,7 @@ class MainActivity : FlutterActivity() {
 
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
                 put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
@@ -377,7 +493,7 @@ class MainActivity : FlutterActivity() {
             MediaScannerConnection.scanFile(
                 this,
                 arrayOf(destination.absolutePath),
-                arrayOf("application/pdf"),
+                arrayOf(mimeType),
                 null,
             )
             return destination.absolutePath
@@ -387,16 +503,24 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun renamePdf(path: String, requestedName: String): String {
+    private fun renameDocument(
+        path: String,
+        requestedName: String,
+        extension: String,
+        mimeType: String,
+    ): String {
         val source = File(path)
-        if (!source.isFile || !source.name.endsWith(".pdf", ignoreCase = true)) {
-            throw java.io.IOException("The generated PDF could not be found.")
+        if (!source.isFile || !source.name.endsWith(".$extension", ignoreCase = true)) {
+            throw java.io.IOException("The generated document could not be found.")
         }
-        val baseName = requestedName.trim().replace(Regex("(?i)(\\.pdf)+$"), "")
+        val baseName = requestedName.trim().replace(
+            Regex("(?i)(\\.$extension)+$"),
+            "",
+        )
         if (baseName.isBlank() || baseName.contains(Regex("[<>:\"/\\\\|?*\\u0000-\\u001F]"))) {
             throw java.io.IOException("The file name contains invalid characters.")
         }
-        val targetName = "$baseName.pdf"
+        val targetName = "$baseName.$extension"
         if (source.name == targetName) return source.absolutePath
         val destination = File(source.parentFile, targetName)
         if (destination.exists()) throw java.io.IOException("FILE_EXISTS: $targetName")
@@ -434,21 +558,22 @@ class MainActivity : FlutterActivity() {
             if (existing != null) {
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, targetName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
                 }
                 if (contentResolver.update(existing, values, null, null) <= 0) {
-                    throw java.io.IOException("Android could not rename the PDF.")
+                    throw java.io.IOException("Android could not rename the document.")
                 }
                 return destination.absolutePath
             }
         }
 
         if (!source.renameTo(destination)) {
-            throw java.io.IOException("Android could not rename the PDF.")
+            throw java.io.IOException("Android could not rename the document.")
         }
         MediaScannerConnection.scanFile(
             this,
             arrayOf(destination.absolutePath),
-            arrayOf("application/pdf"),
+            arrayOf(mimeType),
             null,
         )
         return destination.absolutePath
@@ -478,6 +603,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        closePdfOcrRecognizers()
         cameraShutterSound.release()
         cameraShutterSoundLoaded = false
         mediaStoreObserver?.let(contentResolver::unregisterContentObserver)
@@ -486,6 +612,17 @@ class MainActivity : FlutterActivity() {
     storageChangesEvents = null
         observerHandler.removeCallbacks(notifyStorageChanged)
         super.onDestroy()
+    }
+
+    private fun closePdfOcrRecognizers() {
+        pdfOcrRecognizers.values.forEach { recognizer ->
+            try {
+                recognizer.close()
+            } catch (_: Exception) {
+                // Continue closing the remaining script recognizers.
+            }
+        }
+        pdfOcrRecognizers = emptyMap()
     }
 
     private fun queryIndexedDocuments(): List<Map<String, Any>> {

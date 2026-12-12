@@ -88,6 +88,9 @@ class FileActionsService {
         method: 'shareFile',
         document: document,
         failureMessage: 'Unable to share this file.',
+        mimeType: document.category == 'word'
+            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            : null,
       );
 
   static Future<void> showDetails(
@@ -105,11 +108,13 @@ class FileActionsService {
     required String method,
     required SupportedDocument document,
     required String failureMessage,
+    String? mimeType,
   }) async {
     try {
       await _channel.invokeMethod<void>(method, {
         'path': document.path,
         'fileName': document.name,
+        'mimeType': ?mimeType,
       });
     } on PlatformException catch (error) {
       if (!context.mounted) return;

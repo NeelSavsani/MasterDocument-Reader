@@ -4,21 +4,31 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/word_viewer_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/pdf_success_service.dart';
+import 'package:masterdocumentreader/services/pdf_to_word_conversion_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:pdfrx/pdfrx.dart';
+
+enum PdfSuccessDocumentType { pdf, word }
 
 class PdfSuccessScreen extends StatefulWidget {
   const PdfSuccessScreen({
     super.key,
     required this.filePath,
     required this.fileName,
+    this.documentType = PdfSuccessDocumentType.pdf,
+    this.sourcePdfPath,
+    this.conversionNotice,
   });
 
   final String filePath;
   final String fileName;
+  final PdfSuccessDocumentType documentType;
+  final String? sourcePdfPath;
+  final String? conversionNotice;
 
   @override
   State<PdfSuccessScreen> createState() => _PdfSuccessScreenState();
@@ -32,6 +42,10 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   bool _loadingCover = true;
   bool _renaming = false;
 
+  bool get _isWord => widget.documentType == PdfSuccessDocumentType.word;
+  String get _extension => _isWord ? '.docx' : '.pdf';
+  String get _fileTypeLabel => _isWord ? 'Word document' : 'PDF';
+
   @override
   void initState() {
     super.initState();
@@ -44,11 +58,12 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
 
   Future<void> _loadCover() async {
     try {
-      if (!await File(_filePath).exists()) {
-        throw const FileSystemException('Generated PDF not found.');
+      final previewPath = _isWord ? widget.sourcePdfPath : _filePath;
+      if (previewPath == null || !await File(previewPath).exists()) {
+        throw FileSystemException('Generated $_fileTypeLabel not found.');
       }
       await pdfrxFlutterInitialize();
-      final document = await PdfDocument.openFile(_filePath);
+      final document = await PdfDocument.openFile(previewPath);
       try {
         if (document.pages.isEmpty) {
           throw const FormatException('The PDF has no pages.');
@@ -92,14 +107,18 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   }
 
   String _filenameBase(String value) => value.trim().replaceFirst(
-    RegExp(r'(?:\.pdf)+$', caseSensitive: false),
+    RegExp(_isWord ? r'(?:\.docx)+$' : r'(?:\.pdf)+$', caseSensitive: false),
     '',
   );
 
   String? _validateName(String value) {
     final name = _filenameBase(value);
-    if (name.isEmpty) return 'Enter a file name.';
-    if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name)) {
+    if (name.isEmpty || name == '.' || name == '..') {
+      return 'Enter a file name.';
+    }
+    if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name) ||
+        name.endsWith('.') ||
+        name.endsWith(' ')) {
       return 'The file name contains invalid characters.';
     }
     return null;
@@ -113,13 +132,13 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: AppColors.cardBackground,
-          title: const Text('Rename PDF'),
+          title: Text('Rename $_fileTypeLabel'),
           content: TextField(
             controller: controller,
             autofocus: true,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              suffixText: '.pdf',
+              suffixText: _extension,
               errorText: validationMessage,
             ),
             onChanged: (_) => setDialogState(() => validationMessage = null),
@@ -147,24 +166,26 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
     if (newName == null || !mounted) return;
 
     final sanitizedBaseName = _filenameBase(newName);
-    final targetName = '$sanitizedBaseName.pdf';
+    final targetName = '$sanitizedBaseName$_extension';
     if (targetName == _fileName) return;
 
     setState(() => _renaming = true);
     try {
-      final renamedPath = await PdfSuccessService.rename(_filePath, targetName);
+      final renamedPath = _isWord
+          ? await PdfToWordConversionService.rename(_filePath, targetName)
+          : await PdfSuccessService.rename(_filePath, targetName);
       if (!mounted) return;
       setState(() {
         _filePath = renamedPath;
         _fileName = _basename(renamedPath);
       });
-      _showMessage('PDF renamed successfully.');
+      _showMessage('$_fileTypeLabel renamed successfully.');
     } on PlatformException catch (error) {
       if (!mounted) return;
       _showMessage(
         error.code == 'FILE_EXISTS'
-            ? 'A PDF with that name already exists.'
-            : error.message ?? 'Could not rename the PDF.',
+            ? 'A $_fileTypeLabel with that name already exists.'
+            : error.message ?? 'Could not rename the $_fileTypeLabel.',
       );
     } on FileSystemException catch (error) {
       if (mounted) _showMessage(error.message);
@@ -180,12 +201,12 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       final file = File(_filePath);
       final stat = await file.stat();
       if (stat.type != FileSystemEntityType.file) {
-        throw const FileSystemException('PDF not found.');
+        throw FileSystemException('$_fileTypeLabel not found.');
       }
       return SupportedDocument(
         path: _filePath,
         name: _fileName,
-        category: 'pdf',
+        category: _isWord ? 'word' : 'pdf',
         sizeBytes: stat.size,
         modified: stat.modified,
       );
@@ -206,7 +227,11 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
 
   Future<void> _viewLocally() async {
     try {
-      await PdfSuccessService.openLocation(_filePath);
+      if (_isWord) {
+        await PdfToWordConversionService.openLocation(_filePath);
+      } else {
+        await PdfSuccessService.openLocation(_filePath);
+      }
     } on PlatformException catch (error) {
       if (mounted) _showMessage(error.message ?? 'Could not open Downloads.');
     } on MissingPluginException {
@@ -218,14 +243,22 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
     final document = await _document();
     if (document == null || !mounted) return;
     try {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              PdfViewerScreen(filePath: _filePath, fileName: _fileName),
-        ),
-      );
+      if (_isWord) {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => WordViewerScreen(document: document),
+          ),
+        );
+      } else {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                PdfViewerScreen(filePath: _filePath, fileName: _fileName),
+          ),
+        );
+      }
     } catch (_) {
-      if (mounted) _showMessage('Could not open the PDF in this app.');
+      if (mounted) _showMessage('Could not open the file in this app.');
     }
   }
 
@@ -300,6 +333,16 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                           ),
                         ),
                         const SizedBox(height: 28),
+                        if (_isWord) ...[
+                          const Text(
+                            'Source PDF preview',
+                            style: TextStyle(
+                              color: AppColors.mainGrey,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                         ConstrainedBox(
                           constraints: const BoxConstraints(
                             maxWidth: 230,
@@ -322,10 +365,14 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                                           color: AppColors.selectedBlue,
                                         ),
                                       )
-                                    : const Center(
+                                    : Center(
                                         child: Icon(
-                                          Icons.picture_as_pdf,
-                                          color: AppColors.pdfHeader,
+                                          _isWord
+                                              ? Icons.description_outlined
+                                              : Icons.picture_as_pdf,
+                                          color: _isWord
+                                              ? AppColors.wordHeader
+                                              : AppColors.pdfHeader,
                                           size: 70,
                                         ),
                                       ),
@@ -333,6 +380,28 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             ),
                           ),
                         ),
+                        if (_isWord) ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Text and paragraphs were converted on this device. Images and complex layouts may differ.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.mainGrey,
+                              fontSize: 12,
+                            ),
+                          ),
+                          if (widget.conversionNotice != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              widget.conversionNotice!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFFFFC266),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ],
                         const SizedBox(height: 20),
                         Center(
                           child: Row(
@@ -354,7 +423,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                               ),
                               const SizedBox(width: 2),
                               IconButton(
-                                tooltip: 'Rename PDF',
+                                tooltip: 'Rename $_fileTypeLabel',
                                 visualDensity: VisualDensity.compact,
                                 constraints: const BoxConstraints.tightFor(
                                   width: 36,

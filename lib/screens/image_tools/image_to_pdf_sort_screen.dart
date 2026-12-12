@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 
 class ImagePdfSortResult {
   const ImagePdfSortResult({this.pdfPath, required this.pages});
@@ -341,7 +342,12 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
     final pdfPath = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _PdfFileNameDialog(onCreate: _createPdf),
+      builder: (_) => DocumentFileNameDialog(
+        initialName: _defaultPdfFileName(DateTime.now()),
+        extension: '.pdf',
+        onCreate: _createPdf,
+        onError: _pdfCreationError,
+      ),
     );
     if (!mounted || pdfPath == null) return;
     Navigator.of(context).pop(
@@ -362,6 +368,35 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
     } finally {
       if (mounted) setState(() => _converting = false);
     }
+  }
+
+  String _defaultPdfFileName(DateTime now) =>
+      'MDR_${now.year.toString().padLeft(4, '0')}'
+      '${now.month.toString().padLeft(2, '0')}'
+      '${now.day.toString().padLeft(2, '0')}_'
+      '${now.hour.toString().padLeft(2, '0')}'
+      '${now.minute.toString().padLeft(2, '0')}';
+
+  String _pdfCreationError(Object error) {
+    debugPrint('PDF creation failed: $error');
+    if (error is PlatformException && error.code == 'FILE_EXISTS') {
+      return 'A PDF with this name already exists. Choose another name.';
+    }
+    if (error is FileSystemException &&
+        (error.osError?.errorCode == 17 ||
+            error.message.toLowerCase().contains('exists'))) {
+      return 'A PDF with this name already exists. Choose another name.';
+    }
+    if (error is FormatException) {
+      return 'One of the selected images could not be read.';
+    }
+    if (error is StateError) {
+      return 'Image processing failed. Please try again.';
+    }
+    if (error is PlatformException && error.message != null) {
+      return error.message!;
+    }
+    return 'Could not create the PDF. Please try again.';
   }
 
   @override
@@ -477,192 +512,6 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
         ),
       ),
     ),
-  );
-}
-
-class _PdfFileNameDialog extends StatefulWidget {
-  const _PdfFileNameDialog({required this.onCreate});
-
-  final Future<String> Function(String fileName) onCreate;
-
-  @override
-  State<_PdfFileNameDialog> createState() => _PdfFileNameDialogState();
-}
-
-class _PdfFileNameDialogState extends State<_PdfFileNameDialog> {
-  late final TextEditingController _controller = TextEditingController(
-    text: _defaultFileName(DateTime.now()),
-  );
-  String? _error;
-  bool _creating = false;
-
-  String _defaultFileName(DateTime now) =>
-      'MDR_${now.year.toString().padLeft(4, '0')}'
-      '${now.month.toString().padLeft(2, '0')}'
-      '${now.day.toString().padLeft(2, '0')}_'
-      '${now.hour.toString().padLeft(2, '0')}'
-      '${now.minute.toString().padLeft(2, '0')}';
-
-  String? _validatedName() {
-    var name = _controller.text.trim();
-    if (name.toLowerCase().endsWith('.pdf')) {
-      name = name.substring(0, name.length - 4).trim();
-    }
-    if (name.isEmpty || name == '.' || name == '..') {
-      return 'Enter a file name.';
-    }
-    if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name) ||
-        name.endsWith('.') ||
-        name.endsWith(' ')) {
-      return 'Use a valid file name without \\ / : * ? " < > | characters.';
-    }
-    return null;
-  }
-
-  Future<void> _create() async {
-    if (_creating) return;
-    final validationError = _validatedName();
-    if (validationError != null) {
-      setState(() => _error = validationError);
-      return;
-    }
-    if (_controller.text.trim().isEmpty) {
-      setState(() => _error = 'Select at least one image first.');
-      return;
-    }
-    var name = _controller.text.trim();
-    if (name.toLowerCase().endsWith('.pdf')) {
-      name = name.substring(0, name.length - 4).trim();
-    }
-    setState(() {
-      _creating = true;
-      _error = null;
-    });
-    try {
-      final path = await widget.onCreate(name);
-      if (mounted) Navigator.of(context).pop(path);
-    } on PlatformException catch (error) {
-      debugPrint('PDF creation failed: $error');
-      if (!mounted) return;
-      setState(() {
-        _creating = false;
-        _error = error.code == 'FILE_EXISTS'
-            ? 'A PDF with this name already exists. Choose another name.'
-            : (error.message ?? 'Could not create the PDF. Please try again.');
-      });
-    } on FileSystemException catch (error) {
-      if (!mounted) return;
-      debugPrint('PDF creation failed: $error');
-      setState(() {
-        _creating = false;
-        _error =
-            error.osError?.errorCode == 17 ||
-                error.message.toLowerCase().contains('exists')
-            ? 'A PDF with this name already exists. Choose another name.'
-            : 'Could not create the PDF. Please try again.';
-      });
-    } catch (error, stackTrace) {
-      debugPrint('PDF creation failed: $error\n$stackTrace');
-      if (!mounted) return;
-      setState(() {
-        _creating = false;
-        _error = error is FormatException
-            ? 'One of the selected images could not be read.'
-            : error is StateError
-            ? 'Image processing failed. Please try again.'
-            : 'Could not create the PDF. Please try again.';
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
-    surfaceTintColor: Colors.transparent,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('File Name', style: TextStyle(color: Colors.white)),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _controller,
-          enabled: !_creating,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          textInputAction: TextInputAction.done,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          onSubmitted: (_) => _create(),
-          decoration: InputDecoration(
-            hintText: 'Enter file name',
-            hintStyle: const TextStyle(color: AppColors.mainGrey),
-            filled: true,
-            fillColor: AppColors.mainBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
-            ),
-            suffixIcon: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _controller,
-              builder: (_, value, _) => value.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      tooltip: 'Clear filename',
-                      onPressed: _creating
-                          ? null
-                          : () {
-                              _controller.clear();
-                              setState(() => _error = null);
-                            },
-                      icon: const Icon(Icons.close, color: AppColors.mainGrey),
-                    ),
-            ),
-          ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _error!,
-            style: const TextStyle(color: Color(0xFFFF7676), fontSize: 12),
-          ),
-        ],
-      ],
-    ),
-    actions: [
-      OutlinedButton(
-        onPressed: _creating ? null : () => Navigator.of(context).pop(),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          side: const BorderSide(color: AppColors.mainGrey),
-        ),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _creating ? null : _create,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.selectedBlue,
-          foregroundColor: Colors.white,
-        ),
-        child: _creating
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Text('Create'),
-      ),
-    ],
   );
 }
 

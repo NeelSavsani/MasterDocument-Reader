@@ -10,6 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
+import 'package:masterdocumentreader/services/pdf_to_word_conversion_service.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 Future<void> showDocumentDetailsSheet(
@@ -17,18 +20,17 @@ Future<void> showDocumentDetailsSheet(
   required String fileName,
   required String filePath,
   String category = 'pdf',
-}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-      isScrollControlled: true,
-      builder: (_) => _PdfFileInfoSheet(
-        fileName: fileName,
-        filePath: filePath,
-        category: category,
-      ),
-    );
+}) => showModalBottomSheet<void>(
+  context: context,
+  backgroundColor: Colors.transparent,
+  barrierColor: Colors.black54,
+  isScrollControlled: true,
+  builder: (_) => _PdfFileInfoSheet(
+    fileName: fileName,
+    filePath: filePath,
+    category: category,
+  ),
+);
 
 class PdfViewerScreen extends StatefulWidget {
   const PdfViewerScreen({
@@ -76,6 +78,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   bool _isZoomed = false;
   bool _isGoToPageDialogOpen = false;
   bool _isBookmarked = false;
+  bool _isConvertingToWord = false;
   int _currentPage = 1;
   int _totalPages = 0;
   _PdfReadingLayout _readingLayout = _PdfReadingLayout.continuousVertical;
@@ -617,6 +620,102 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
   }
 
+  String _sourceBaseName(String fileName) =>
+      fileName.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '');
+
+  Future<void> _convertToWord() async {
+    if (_isConvertingToWord) return;
+    setState(() => _isConvertingToWord = true);
+    File? temporaryDocx;
+    try {
+      final conversion = await PdfToWordConversionService.createTemporaryDocx(
+        widget.filePath,
+      );
+      temporaryDocx = conversion.file;
+      if (!mounted) return;
+      final savedPath = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => DocumentFileNameDialog(
+          initialName: _sourceBaseName(widget.fileName),
+          extension: '.docx',
+          onCreate: (baseName) => PdfToWordConversionService.saveToDownloads(
+            temporaryDocx!,
+            '$baseName.docx',
+          ),
+          onError: (error) {
+            if (error is PlatformException && error.code == 'FILE_EXISTS') {
+              return 'A Word file with this name already exists. Choose another name.';
+            }
+            if (error is PlatformException && error.message != null) {
+              return error.message!;
+            }
+            return 'Could not save the Word file. Please try again.';
+          },
+        ),
+      );
+      if (savedPath == null || !mounted) return;
+      final savedFile = File(savedPath);
+      if (!await savedFile.exists() ||
+          !await PdfToWordConversionService.isValidDocx(savedPath)) {
+        throw const FileSystemException(
+          'The saved DOCX could not be verified.',
+        );
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfSuccessScreen(
+            filePath: savedPath,
+            fileName: savedFile.uri.pathSegments.last,
+            documentType: PdfSuccessDocumentType.word,
+            sourcePdfPath: widget.filePath,
+            conversionNotice: conversion.warningMessage,
+          ),
+        ),
+      );
+    } on PdfToWordConversionException catch (error) {
+      if (mounted) _showConversionError(error.message);
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showConversionError(error.message ?? 'Could not save the Word file.');
+      }
+    } on FileSystemException catch (error) {
+      if (mounted) {
+        _showConversionError(
+          error.message.isEmpty
+              ? 'Not enough storage to create the Word document.'
+              : error.message,
+        );
+      }
+    } catch (error, stackTrace) {
+      debugPrint('PDF to Word conversion failed: $error\n$stackTrace');
+      if (mounted) {
+        _showConversionError(
+          'Could not read this PDF. It may be damaged or password protected.',
+        );
+      }
+    } finally {
+      if (temporaryDocx != null) {
+        try {
+          if (await temporaryDocx.exists()) await temporaryDocx.delete();
+        } on FileSystemException catch (error) {
+          debugPrint('Could not remove temporary Word file: $error');
+        }
+      }
+      if (mounted && _isConvertingToWord) {
+        setState(() => _isConvertingToWord = false);
+      }
+    }
+  }
+
+  void _showConversionError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -794,6 +893,46 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   ),
                 ),
               ),
+            if (_isConvertingToWord)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black54,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 50,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            color: AppColors.cardBackground,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Center(
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: AppColors.selectedBlue,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Converting to Word...',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -806,7 +945,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   height: 52,
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: _isConvertingToWord ? null : _convertToWord,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.selectedBlue,
                       foregroundColor: Colors.white,
@@ -818,7 +957,16 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    child: const Text('Convert to Word'),
+                    child: _isConvertingToWord
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Convert to Word'),
                   ),
                 ),
               )
