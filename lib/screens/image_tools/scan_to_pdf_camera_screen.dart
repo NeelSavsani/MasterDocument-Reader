@@ -13,7 +13,14 @@ import 'package:path_provider/path_provider.dart';
 /// Full-screen camera preview used by the Scan to PDF tool.
 /// Captured pages continue through the existing image-to-PDF editor workflow.
 class ScanToPdfCameraScreen extends StatefulWidget {
-  const ScanToPdfCameraScreen({super.key});
+  const ScanToPdfCameraScreen({
+    super.key,
+    this.returnCapturedImagesToCaller = false,
+  });
+
+  /// When true, confirm returns captured files to the calling image workflow
+  /// instead of starting the Scan to PDF editor/export flow.
+  final bool returnCapturedImagesToCaller;
 
   @override
   State<ScanToPdfCameraScreen> createState() => _ScanToPdfCameraScreenState();
@@ -544,6 +551,14 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     final pagesInCaptureOrder = List<GalleryImage>.unmodifiable(
       _capturedImages,
     );
+    if (widget.returnCapturedImagesToCaller) {
+      // Ownership of these app-managed temporary files transfers to the
+      // caller. The Image-to-PDF flow removes them after export or when closed.
+      _capturedImages.clear();
+      if (mounted) Navigator.of(context).pop(pagesInCaptureOrder);
+      return;
+    }
+
     String? pdfPath;
     try {
       pdfPath = await Navigator.of(context).push<String>(
@@ -615,6 +630,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     final controller = _controller;
     _controller = null;
     if (controller != null) unawaited(controller.dispose());
+    if (_capturedImages.isNotEmpty) unawaited(_deleteCapturedImages());
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     super.dispose();
   }

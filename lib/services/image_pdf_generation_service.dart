@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -9,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'image_filter_service.dart';
 
+typedef PdfRawPage = ({int width, int height, Uint8List rgba});
+
 class ImagePdfGenerationService {
   ImagePdfGenerationService._();
 
@@ -16,13 +19,21 @@ class ImagePdfGenerationService {
     List<ProcessedGalleryImage> pages, {
     required String fileName,
     bool saveToDownloads = true,
+    bool preservePageAspectRatio = false,
+    int? pageCount,
+    Future<PdfRawPage> Function(int pageIndex)? pageLoader,
+    String? profilingTag,
   }) async {
-    if (pages.isEmpty) {
+    final outputPageCount = pageLoader == null ? pages.length : pageCount ?? 0;
+    if (outputPageCount <= 0) {
       throw ArgumentError.value(
         pages,
         'pages',
         'At least one image is needed.',
       );
+    }
+    if (pageLoader != null && pageCount == null) {
+      throw ArgumentError.notNull('pageCount');
     }
 
     final baseName = fileName.trim().replaceFirst(
@@ -42,10 +53,11 @@ class ImagePdfGenerationService {
     );
     await output.create(exclusive: true);
     final file = await output.open(mode: FileMode.write);
-    final objectCount = 2 + pages.length * 4;
+    final objectCount = 2 + outputPageCount * 4;
     final offsets = List<int>.filled(objectCount + 1, 0);
     var position = 0;
     var closed = false;
+    _PersistentPdfRasterProcessor? rawPageProcessor;
 
     Future<void> writeRaw(List<int> bytes) async {
       await file.writeFrom(bytes);
@@ -69,6 +81,18 @@ class ImagePdfGenerationService {
     }
 
     try {
+      if (pageLoader != null) {
+        final processorInitialization = Stopwatch()..start();
+        rawPageProcessor = await _PersistentPdfRasterProcessor.start();
+        processorInitialization.stop();
+        if (profilingTag != null) {
+          developer.log(
+            'Image processing worker initialization: '
+            '${processorInitialization.elapsedMilliseconds} ms',
+            name: profilingTag,
+          );
+        }
+      }
       await writeRaw(<int>[
         ...latin1.encode('%PDF-1.4\n%'),
         0xE2,
@@ -79,23 +103,38 @@ class ImagePdfGenerationService {
       ]);
       await writeObject(1, '<< /Type /Catalog /Pages 2 0 R >>');
       final kids = <String>[];
-      for (var index = 0; index < pages.length; index++) {
+      for (var index = 0; index < outputPageCount; index++) {
         kids.add('${3 + index * 4} 0 R');
       }
       await writeObject(
         2,
-        '<< /Type /Pages /Count ${pages.length} /Kids [${kids.join(' ')}] >>',
+        '<< /Type /Pages /Count $outputPageCount /Kids [${kids.join(' ')}] >>',
       );
 
-      for (var index = 0; index < pages.length; index++) {
-        final page = pages[index];
+      var imageProcessingTotalMs = 0;
+      var pageWritingTotalMs = 0;
+      for (var index = 0; index < outputPageCount; index++) {
         final baseId = 3 + index * 4;
         final imageId = baseId + 1;
         final maskId = baseId + 2;
         final contentId = baseId + 3;
-        final sourceBytes = await File(page.outputPath).readAsBytes();
-        final raster = await _processImageInIsolate(sourceBytes);
-        final pageSize = _a4ForImage(raster.width, raster.height);
+        final imageProcessing = Stopwatch()..start();
+        final raster = pageLoader == null
+            ? await _processImageInIsolate(
+                await File(pages[index].outputPath).readAsBytes(),
+              )
+            : await rawPageProcessor!.process(await pageLoader(index));
+        imageProcessing.stop();
+        imageProcessingTotalMs += imageProcessing.elapsedMilliseconds;
+        if (profilingTag != null) {
+          developer.log(
+            'Page ${index + 1} image processing: ${imageProcessing.elapsedMilliseconds} ms',
+            name: profilingTag,
+          );
+        }
+        final pageSize = preservePageAspectRatio
+            ? _pageSizeForImage(raster.width, raster.height)
+            : _a4ForImage(raster.width, raster.height);
         final scale = math.min(
           pageSize.width / raster.width,
           pageSize.height / raster.height,
@@ -105,6 +144,7 @@ class ImagePdfGenerationService {
         final left = (pageSize.width - drawWidth) / 2;
         final bottom = (pageSize.height - drawHeight) / 2;
 
+        final pageWriting = Stopwatch()..start();
         await writeObject(
           baseId,
           '<< /Type /Page /Parent 2 0 R '
@@ -137,6 +177,14 @@ class ImagePdfGenerationService {
           '<< /Length ${content.length} >>',
           Uint8List.fromList(content),
         );
+        pageWriting.stop();
+        pageWritingTotalMs += pageWriting.elapsedMilliseconds;
+        if (profilingTag != null) {
+          developer.log(
+            'Page ${index + 1} PDF object writing: ${pageWriting.elapsedMilliseconds} ms',
+            name: profilingTag,
+          );
+        }
       }
 
       final xrefOffset = position;
@@ -149,10 +197,33 @@ class ImagePdfGenerationService {
       xref
         ..write('trailer\n<< /Size ${objectCount + 1} /Root 1 0 R >>\n')
         ..write('startxref\n$xrefOffset\n%%EOF\n');
+      final pdfSerialization = Stopwatch()..start();
       await writeRaw(latin1.encode(xref.toString()));
       await file.flush();
       await file.close();
       closed = true;
+      pdfSerialization.stop();
+      if (profilingTag != null) {
+        developer.log(
+          'PDF final serialization and flush: ${pdfSerialization.elapsedMilliseconds} ms',
+          name: profilingTag,
+        );
+        developer.log(
+          'Total PDF image processing: $imageProcessingTotalMs ms',
+          name: profilingTag,
+        );
+        developer.log(
+          'Total PDF page object writing: $pageWritingTotalMs ms',
+          name: profilingTag,
+        );
+      }
+      final generatedLength = await output.length();
+      if (profilingTag != null) {
+        developer.log(
+          'Generated PDF size: $generatedLength bytes',
+          name: profilingTag,
+        );
+      }
       if (!saveToDownloads) return output.path;
       return await publishTemporaryPdf(output.path, '$baseName.pdf');
     } catch (_) {
@@ -167,6 +238,7 @@ class ImagePdfGenerationService {
       }
       rethrow;
     } finally {
+      rawPageProcessor?.dispose();
       if (!closed) await file.close();
     }
   }
@@ -179,9 +251,35 @@ class ImagePdfGenerationService {
   /// temporary copy only after Android confirms the save.
   static Future<String> publishTemporaryPdf(
     String temporaryPath,
-    String fileName,
-  ) async {
+    String fileName, {
+    String? profilingTag,
+  }) async {
+    final temporaryFile = File(temporaryPath);
+    final generatedBytes = await temporaryFile.length();
+    final saveWatch = Stopwatch()..start();
     final savedPath = await _publishToDownloads(temporaryPath, fileName);
+    saveWatch.stop();
+    if (profilingTag != null) {
+      developer.log(
+        'Saving final PDF to Downloads: ${saveWatch.elapsedMilliseconds} ms',
+        name: profilingTag,
+      );
+      developer.log(
+        'Generated PDF size: $generatedBytes bytes',
+        name: profilingTag,
+      );
+      try {
+        final savedFile = File(savedPath);
+        if (await savedFile.exists()) {
+          developer.log(
+            'Saved PDF size: ${await savedFile.length()} bytes',
+            name: profilingTag,
+          );
+        }
+      } on FileSystemException {
+        // MediaStore can return a URI that cannot be inspected as a file.
+      }
+    }
     try {
       await File(temporaryPath).delete();
     } on FileSystemException {
@@ -207,6 +305,12 @@ class ImagePdfGenerationService {
 
 ({int width, int height}) _a4ForImage(int width, int height) =>
     width >= height ? (width: 842, height: 595) : (width: 595, height: 842);
+
+({int width, int height}) _pageSizeForImage(int width, int height) {
+  const longestSide = 842.0;
+  final scale = longestSide / math.max(width, height);
+  return (width: (width * scale).round(), height: (height * scale).round());
+}
 
 String _pdfNumber(double value) => value.toStringAsFixed(3);
 
@@ -273,6 +377,136 @@ void _pdfRasterWorker(List<Object?> message) {
       'error': error.toString(),
       'stackTrace': stackTrace.toString(),
     });
+  }
+}
+
+/// One worker is reused for every slide in a conversion. Messages contain only
+/// send ports, primitive dimensions, and transferable pixel buffers.
+void _pdfRawRasterWorker(SendPort readyPort) {
+  final requestPort = ReceivePort();
+  readyPort.send(requestPort.sendPort);
+  requestPort.listen((dynamic message) {
+    if (message == null) {
+      requestPort.close();
+      return;
+    }
+    final sendPort = (message as List<Object?>)[0] as SendPort;
+    try {
+      final width = message[1] as int;
+      final height = message[2] as int;
+      final rgba = (message[3] as TransferableTypedData)
+          .materialize()
+          .asUint8List();
+      if (width <= 0 ||
+          height <= 0 ||
+          rgba.lengthInBytes != width * height * 4) {
+        throw const FormatException('Invalid slide pixel buffer.');
+      }
+      final rgb = Uint8List(width * height * 3);
+      final alpha = Uint8List(width * height);
+      var rgbIndex = 0;
+      var alphaIndex = 0;
+      for (var pixelIndex = 0; pixelIndex < rgba.length; pixelIndex += 4) {
+        rgb[rgbIndex++] = rgba[pixelIndex];
+        rgb[rgbIndex++] = rgba[pixelIndex + 1];
+        rgb[rgbIndex++] = rgba[pixelIndex + 2];
+        alpha[alphaIndex++] = rgba[pixelIndex + 3];
+      }
+      sendPort.send(<String, Object>{
+        'width': width,
+        'height': height,
+        'rgb': TransferableTypedData.fromList(<Uint8List>[
+          Uint8List.fromList(ZLibEncoder(level: 6).convert(rgb)),
+        ]),
+        'alpha': TransferableTypedData.fromList(<Uint8List>[
+          Uint8List.fromList(ZLibEncoder(level: 6).convert(alpha)),
+        ]),
+      });
+    } catch (error, stackTrace) {
+      sendPort.send(<String, String>{
+        'error': error.toString(),
+        'stackTrace': stackTrace.toString(),
+      });
+    }
+  });
+}
+
+class _PersistentPdfRasterProcessor {
+  _PersistentPdfRasterProcessor(this._isolate, this._sendPort);
+
+  final Isolate _isolate;
+  final SendPort _sendPort;
+
+  static Future<_PersistentPdfRasterProcessor> start() async {
+    final readyPort = ReceivePort();
+    final errorPort = ReceivePort();
+    try {
+      final isolate = await Isolate.spawn<SendPort>(
+        _pdfRawRasterWorker,
+        readyPort.sendPort,
+        onError: errorPort.sendPort,
+        errorsAreFatal: true,
+      );
+      final sendPort = await Future.any<Object?>([
+        readyPort.first,
+        errorPort.first.then<Object?>((error) {
+          throw StateError('PDF processing worker failed: $error');
+        }),
+      ]);
+      if (sendPort is! SendPort) {
+        isolate.kill(priority: Isolate.immediate);
+        throw StateError('PDF processing worker did not initialize.');
+      }
+      return _PersistentPdfRasterProcessor(isolate, sendPort);
+    } finally {
+      readyPort.close();
+      errorPort.close();
+    }
+  }
+
+  Future<({int width, int height, Uint8List rgb, Uint8List alpha})> process(
+    PdfRawPage page,
+  ) async {
+    if (page.width <= 0 ||
+        page.height <= 0 ||
+        page.rgba.lengthInBytes != page.width * page.height * 4) {
+      throw const FormatException(
+        'The slide renderer returned invalid pixels.',
+      );
+    }
+    final responsePort = ReceivePort();
+    try {
+      _sendPort.send(<Object?>[
+        responsePort.sendPort,
+        page.width,
+        page.height,
+        TransferableTypedData.fromList(<Uint8List>[page.rgba]),
+      ]);
+      final response = await responsePort.first;
+      if (response is! Map<Object?, Object?>) {
+        throw const FormatException('Image processing returned invalid data.');
+      }
+      if (response['error'] != null) {
+        throw FormatException(response['error'].toString());
+      }
+      return (
+        width: response['width'] as int,
+        height: response['height'] as int,
+        rgb: (response['rgb'] as TransferableTypedData)
+            .materialize()
+            .asUint8List(),
+        alpha: (response['alpha'] as TransferableTypedData)
+            .materialize()
+            .asUint8List(),
+      );
+    } finally {
+      responsePort.close();
+    }
+  }
+
+  void dispose() {
+    _sendPort.send(null);
+    _isolate.kill(priority: Isolate.immediate);
   }
 }
 

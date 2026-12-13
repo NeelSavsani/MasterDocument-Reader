@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_edit_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
@@ -17,6 +19,7 @@ class ImageToPdfScreen extends StatefulWidget {
 class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   List<GalleryAlbum> _albums = const [];
   List<GalleryImage> _images = const [];
+  final List<GalleryImage> _cameraImages = <GalleryImage>[];
   GalleryAlbum? _selectedAlbum;
   final Set<String> _selectedImageIds = <String>{};
   bool _loading = true;
@@ -268,7 +271,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
           image: image,
           albumName: _selectedAlbum?.name ?? 'All Images',
           position: index + 1,
-          total: _images.length,
+          total: _visibleImages.length,
           initiallySelected: _selectedImageIds.contains(image.id),
           onSelectionChanged: (selected) => _setImageSelected(image, selected),
         ),
@@ -277,15 +280,58 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   }
 
   void _toggleSelectAll() {
+    final visibleImages = _visibleImages;
     setState(() {
-      if (_images.isNotEmpty && _selectedImageIds.length == _images.length) {
+      if (visibleImages.isNotEmpty &&
+          visibleImages.every(
+            (image) => _selectedImageIds.contains(image.id),
+          )) {
         _selectedImageIds.clear();
       } else {
         _selectedImageIds
           ..clear()
-          ..addAll(_images.map((image) => image.id));
+          ..addAll(visibleImages.map((image) => image.id));
       }
     });
+  }
+
+  List<GalleryImage> get _visibleImages => <GalleryImage>[
+    ..._cameraImages,
+    ..._images,
+  ];
+
+  Future<void> _openCamera() async {
+    final capturedImages = await Navigator.of(context).push<List<GalleryImage>>(
+      MaterialPageRoute<List<GalleryImage>>(
+        builder: (_) =>
+            const ScanToPdfCameraScreen(returnCapturedImagesToCaller: true),
+      ),
+    );
+    if (!mounted || capturedImages == null || capturedImages.isEmpty) return;
+
+    final knownIds = _cameraImages.map((image) => image.id).toSet();
+    final knownPaths = _cameraImages.map((image) => image.path).toSet();
+    final newImages = capturedImages
+        .where(
+          (image) =>
+              !knownIds.contains(image.id) && !knownPaths.contains(image.path),
+        )
+        .toList(growable: false);
+    if (newImages.isNotEmpty) setState(() => _cameraImages.addAll(newImages));
+  }
+
+  Future<void> _deleteCameraImages() async {
+    final images = List<GalleryImage>.of(_cameraImages);
+    _cameraImages.clear();
+    _selectedImageIds.removeAll(images.map((image) => image.id));
+    for (final image in images) {
+      try {
+        final file = File(image.path);
+        if (await file.exists()) await file.delete();
+      } on FileSystemException {
+        // Ignore a file already removed by the operating system.
+      }
+    }
   }
 
   Future<void> _openEditor(List<GalleryImage> selectedImages) async {
@@ -300,6 +346,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       ),
     );
     if (pdfPath == null || !mounted) return;
+    // The editor and PDF writer have finished reading the camera source files.
+    await _deleteCameraImages();
+    if (!mounted) return;
     final fileName = pdfPath.split(Platform.pathSeparator).last;
     await Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
@@ -310,9 +359,19 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   }
 
   @override
+  void dispose() {
+    // Keep camera files alive while child editor routes are using them; this
+    // cleanup runs when the selection flow itself is finally closed.
+    unawaited(_deleteCameraImages());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final visibleImages = _visibleImages;
     final allSelected =
-        _images.isNotEmpty && _selectedImageIds.length == _images.length;
+        visibleImages.isNotEmpty &&
+        visibleImages.every((image) => _selectedImageIds.contains(image.id));
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
       body: SafeArea(
@@ -366,7 +425,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                   const Spacer(),
                   IconButton(
                     tooltip: allSelected ? 'Deselect all' : 'Select all',
-                    onPressed: _images.isEmpty ? null : _toggleSelectAll,
+                    onPressed: visibleImages.isEmpty ? null : _toggleSelectAll,
                     icon: Icon(
                       allSelected
                           ? Icons.check_box
@@ -402,14 +461,14 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         ],
                       ),
                     )
-                  : _images.isEmpty
+                  : visibleImages.isEmpty
                   ? GridView.count(
                       padding: const EdgeInsets.all(14),
                       crossAxisCount: 3,
                       crossAxisSpacing: 8,
                       mainAxisSpacing: 8,
                       children: [
-                        const _CameraTile(),
+                        _CameraTile(onTap: _openCamera),
                         Center(
                           child: Text(
                             'No images in this album',
@@ -420,7 +479,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                     )
                   : GridView.builder(
                       padding: const EdgeInsets.all(14),
-                      itemCount: _images.length + 1,
+                      itemCount: visibleImages.length + 1,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 3,
@@ -428,8 +487,8 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                             mainAxisSpacing: 8,
                           ),
                       itemBuilder: (context, index) {
-                        if (index == 0) return const _CameraTile();
-                        final image = _images[index - 1];
+                        if (index == 0) return _CameraTile(onTap: _openCamera);
+                        final image = visibleImages[index - 1];
                         final selected = _selectedImageIds.contains(image.id);
                         final selectionOrder = selected
                             ? _selectedImageIds.toList().indexOf(image.id) + 1
@@ -475,7 +534,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                       height: 42,
                       child: FilledButton(
                         onPressed: () {
-                          final selectedImages = _images
+                          final selectedImages = visibleImages
                               .where(
                                 (image) => _selectedImageIds.contains(image.id),
                               )
@@ -509,17 +568,23 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
 }
 
 class _CameraTile extends StatelessWidget {
-  const _CameraTile();
+  const _CameraTile({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: const Color(0xFF18354F),
-      border: Border.all(color: AppColors.selectedBlue),
-      borderRadius: BorderRadius.circular(9),
-    ),
-    child: const Center(
-      child: Icon(Icons.camera_alt, color: AppColors.selectedBlue, size: 25),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(9),
+    child: Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF18354F),
+        border: Border.all(color: AppColors.selectedBlue),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: const Center(
+        child: Icon(Icons.camera_alt, color: AppColors.selectedBlue, size: 25),
+      ),
     ),
   );
 }

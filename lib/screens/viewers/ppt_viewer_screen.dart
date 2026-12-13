@@ -1,18 +1,29 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:office_viewer/office_viewer.dart';
 
-import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' show showDocumentDetailsSheet;
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart'
+    show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/services/office_to_pdf_conversion_service.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class PptViewerScreen extends StatefulWidget {
-  const PptViewerScreen({super.key, required this.document});
+  const PptViewerScreen({
+    super.key,
+    required this.document,
+    this.showConvertToPdfAction = false,
+  });
 
   final SupportedDocument document;
+  final bool showConvertToPdfAction;
 
   @override
   State<PptViewerScreen> createState() => _PptViewerScreenState();
@@ -27,6 +38,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
   bool _searchOpen = false;
   bool _bookmarked = false;
   bool _presenting = false;
+  bool _convertingToPdf = false;
 
   @override
   void initState() {
@@ -104,6 +116,92 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
         content: Text('Printing PowerPoint files is not available yet.'),
       ),
     );
+  }
+
+  String get _suggestedPdfName => widget.document.name.replaceFirst(
+    RegExp(r'\.(pptx|ppt)$', caseSensitive: false),
+    '',
+  );
+
+  Future<void> _convertToPdf() async {
+    if (_convertingToPdf || _presenting) return;
+    String? temporaryPdf;
+    setState(() => _convertingToPdf = true);
+    try {
+      temporaryPdf = await OfficeToPdfConversionService.createTemporaryPdf(
+        widget.document.path,
+        expectedPartKind: PartKind.slide,
+      );
+    } catch (error) {
+      debugPrint('PowerPoint to PDF conversion failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_conversionErrorMessage(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _convertingToPdf = false);
+    }
+    if (!mounted || temporaryPdf == null) return;
+
+    try {
+      final savedPdf = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => DocumentFileNameDialog(
+          initialName: _suggestedPdfName.isEmpty
+              ? 'Converted_Presentation'
+              : _suggestedPdfName,
+          extension: '.pdf',
+          onCreate: (baseName) => ImagePdfGenerationService.publishTemporaryPdf(
+            temporaryPdf!,
+            '$baseName.pdf',
+            profilingTag: 'PPT_TO_PDF',
+          ),
+          onError: (error) {
+            if (error is PlatformException && error.code == 'FILE_EXISTS') {
+              return 'A PDF with this name already exists. Choose another name.';
+            }
+            return 'Could not save the PDF. Please try again.';
+          },
+        ),
+      );
+      if (savedPdf == null || !mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfSuccessScreen(
+            filePath: savedPdf,
+            fileName: savedPdf.split(Platform.pathSeparator).last,
+            conversionNotice: 'Slides are exported as rendered images. Text in the PDF is not selectable.',
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not save converted PowerPoint PDF: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the converted PDF.')),
+        );
+      }
+    } finally {
+      try {
+        final temporary = File(temporaryPdf);
+        if (await temporary.exists()) await temporary.delete();
+      } on FileSystemException {
+        // A published PDF remains available even if temporary cleanup fails.
+      }
+    }
+  }
+
+  String _conversionErrorMessage(Object error) {
+    if (error is FileSystemException) {
+      return 'The selected presentation cannot be read.';
+    }
+    if (error is FormatException) return error.message.toString();
+    if (error.toString().toLowerCase().contains('password')) {
+      return 'Password-protected presentations cannot be converted.';
+    }
+    return 'Could not convert this presentation. Please try again.';
   }
 
   Future<void> _showMoreMenu() async {
@@ -201,7 +299,66 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
     },
     child: Scaffold(
       backgroundColor: AppColors.mainBackground,
-      body: _buildReader(),
+      body: Stack(
+        children: [
+          _buildReader(),
+          if (_convertingToPdf)
+            Positioned.fill(
+              child: ColoredBox(
+                color: Colors.black54,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBackground,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Center(
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: AppColors.selectedBlue,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Converting to PDF...',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: widget.showConvertToPdfAction && !_presenting
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: _convertingToPdf ? null : _convertToPdf,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Convert to PDF'),
+                  ),
+                ),
+              ),
+            )
+          : null,
     ),
   );
 

@@ -26,15 +26,7 @@ echo.
 echo Project: %PROJECT%
 echo.
 
-echo [1/3] Cleaning Flutter project...
-call flutter clean
-
-if errorlevel 1 goto prerequisite_error
-
-echo SUCCESS: Flutter clean completed!
-
-echo.
-echo [2/3] Getting Flutter dependencies...
+echo [1/2] Getting Flutter dependencies...
 call flutter pub get
 
 if errorlevel 1 goto prerequisite_error
@@ -42,7 +34,7 @@ if errorlevel 1 goto prerequisite_error
 echo SUCCESS: Dependencies installed!
 
 echo.
-echo [3/3] Building Release APK...
+echo [2/2] Building Release APK...
 call flutter build apk --release
 
 if errorlevel 1 goto build_failed
@@ -74,7 +66,7 @@ exit /b 1
 
 :prerequisite_error
 echo.
-echo ERROR: Clean or Pub Get failed.
+echo ERROR: Dependency resolution failed.
 echo APK build was not started.
 pause
 exit /b 1
