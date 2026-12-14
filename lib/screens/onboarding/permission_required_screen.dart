@@ -125,7 +125,7 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
                     ),
                     TextSpan(
                       text: 'Master Document Reader',
-                      style: TextStyle(color: AppColors.selectedBlue),
+                      style: TextStyle(color: AppColors.bookmarkHeader, fontWeight: FontWeight.bold),
                     ),
                     TextSpan(text: ' to access\nall your files'),
                   ],
