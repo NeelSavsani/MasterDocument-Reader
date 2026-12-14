@@ -15,6 +15,130 @@ typedef PdfRawPage = ({int width, int height, Uint8List rgba});
 class ImagePdfGenerationService {
   ImagePdfGenerationService._();
 
+  /// Creates a vector-based PDF from the blank-paper templates. All geometry
+  /// is written as PDF drawing commands, so the chosen page size and color are
+  /// preserved without rasterizing the page.
+  static Future<String> createConfiguredPdf({
+    required String fileName,
+    required int pageCount,
+    required double pageWidthMm,
+    required double pageHeightMm,
+    required int backgroundRed,
+    required int backgroundGreen,
+    required int backgroundBlue,
+    required String template,
+  }) async {
+    if (pageCount < 1) throw ArgumentError.value(pageCount, 'pageCount');
+    final baseName = fileName.trim().replaceFirst(
+      RegExp(r'\.pdf$', caseSensitive: false),
+      '',
+    );
+    if (baseName.isEmpty ||
+        RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(baseName)) {
+      throw ArgumentError.value(fileName, 'fileName', 'Invalid PDF filename.');
+    }
+
+    final pageWidth = pageWidthMm * 72 / 25.4;
+    final pageHeight = pageHeightMm * 72 / 25.4;
+    final tempDirectory = await getTemporaryDirectory();
+    final output = File(
+      '${tempDirectory.path}${Platform.pathSeparator}'
+      '${baseName}_${DateTime.now().microsecondsSinceEpoch}.pdf',
+    );
+    await output.create(exclusive: true);
+    final file = await output.open(mode: FileMode.write);
+    final objectCount = 2 + pageCount * 2;
+    final offsets = List<int>.filled(objectCount + 1, 0);
+    var position = 0;
+    var closed = false;
+
+    Future<void> writeBytes(List<int> bytes) async {
+      await file.writeFrom(bytes);
+      position += bytes.length;
+    }
+
+    Future<void> writeObject(int id, String body) async {
+      offsets[id] = position;
+      await writeBytes(latin1.encode('$id 0 obj\n$body\nendobj\n'));
+    }
+
+    try {
+      await writeBytes(<int>[
+        ...latin1.encode('%PDF-1.4\n%'),
+        0xE2,
+        0xE3,
+        0xCF,
+        0xD3,
+        0x0A,
+      ]);
+      await writeObject(1, '<< /Type /Catalog /Pages 2 0 R >>');
+      final kids = List<String>.generate(
+        pageCount,
+        (index) => '${3 + index * 2} 0 R',
+      );
+      await writeObject(
+        2,
+        '<< /Type /Pages /Count $pageCount /Kids [${kids.join(' ')}] >>',
+      );
+
+      for (var index = 0; index < pageCount; index++) {
+        final pageId = 3 + index * 2;
+        final contentId = pageId + 1;
+        final content = _templatePageContent(
+          template: template,
+          width: pageWidth,
+          height: pageHeight,
+          red: backgroundRed,
+          green: backgroundGreen,
+          blue: backgroundBlue,
+        );
+        await writeObject(
+          pageId,
+          '<< /Type /Page /Parent 2 0 R '
+          '/MediaBox [0 0 ${_pdfNumber(pageWidth)} ${_pdfNumber(pageHeight)}] '
+          '/Resources << >> /Contents $contentId 0 R >>',
+        );
+        offsets[contentId] = position;
+        await writeBytes(
+          latin1.encode(
+            '$contentId 0 obj\n<< /Length ${content.length} >>\nstream\n',
+          ),
+        );
+        await writeBytes(content);
+        await writeBytes(latin1.encode('\nendstream\nendobj\n'));
+      }
+
+      final xrefOffset = position;
+      final xref = StringBuffer()
+        ..write('xref\n0 ${objectCount + 1}\n')
+        ..write('0000000000 65535 f \n');
+      for (var id = 1; id <= objectCount; id++) {
+        xref.write('${offsets[id].toString().padLeft(10, '0')} 00000 n \n');
+      }
+      xref
+        ..write('trailer\n<< /Size ${objectCount + 1} /Root 1 0 R >>\n')
+        ..write('startxref\n$xrefOffset\n%%EOF\n');
+      await writeBytes(latin1.encode(xref.toString()));
+      await file.flush();
+      await file.close();
+      closed = true;
+      return await publishTemporaryPdf(output.path, '$baseName.pdf');
+    } catch (_) {
+      if (!closed) {
+        await file.close();
+        closed = true;
+      }
+      try {
+        if (await output.exists()) await output.delete();
+      } on FileSystemException {
+        // Keep the original PDF generation or publishing error.
+      }
+      rethrow;
+    } finally {
+      if (!closed) await file.close();
+    }
+  }
+
   static Future<String> createPdf(
     List<ProcessedGalleryImage> pages, {
     required String fileName,
@@ -313,6 +437,55 @@ class ImagePdfGenerationService {
 }
 
 String _pdfNumber(double value) => value.toStringAsFixed(3);
+
+Uint8List _templatePageContent({
+  required String template,
+  required double width,
+  required double height,
+  required int red,
+  required int green,
+  required int blue,
+}) {
+  final commands = StringBuffer();
+  commands.write(
+    '${_pdfNumber(red / 255)} ${_pdfNumber(green / 255)} '
+    '${_pdfNumber(blue / 255)} rg\n',
+  );
+  commands.write('0 0 ${_pdfNumber(width)} ${_pdfNumber(height)} re f\n');
+  if (template != 'Blank') {
+    const margin = 34.0;
+    const spacing = 24.0;
+    final lineColor = template == 'Notes' ? '0.85 0.48 0.52' : '0.78 0.80 0.83';
+    commands.write('0.78 w\n$lineColor RG\n');
+    for (var y = height - margin; y > margin; y -= spacing) {
+      commands.write(
+        '${_pdfNumber(margin)} ${_pdfNumber(y)} m '
+        '${_pdfNumber(width - margin)} ${_pdfNumber(y)} l S\n',
+      );
+    }
+    if (template == 'Notes') {
+      final x = margin + 22;
+      commands.write(
+        '${_pdfNumber(x)} ${_pdfNumber(margin)} m '
+        '${_pdfNumber(x)} ${_pdfNumber(height - margin)} l S\n',
+      );
+    } else if (template == 'Cornell') {
+      final dividerX = width * 0.34;
+      final dividerY = height * 0.24;
+      commands
+        ..write('1 w\n0.67 0.69 0.72 RG\n')
+        ..write(
+          '${_pdfNumber(dividerX)} ${_pdfNumber(dividerY)} m '
+          '${_pdfNumber(dividerX)} ${_pdfNumber(height - margin)} l S\n',
+        )
+        ..write(
+          '${_pdfNumber(margin)} ${_pdfNumber(dividerY)} m '
+          '${_pdfNumber(width - margin)} ${_pdfNumber(dividerY)} l S\n',
+        );
+    }
+  }
+  return Uint8List.fromList(latin1.encode(commands.toString()));
+}
 
 Future<({int width, int height, Uint8List rgb, Uint8List alpha})>
 _processImageInIsolate(Uint8List sourceBytes) async {
