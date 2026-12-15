@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/services/pdf_page_management_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 
@@ -18,16 +19,26 @@ class ImagePdfSortResult {
 }
 
 class ImageToPdfSortScreen extends StatefulWidget {
-  const ImageToPdfSortScreen({super.key, required this.pages});
+  const ImageToPdfSortScreen({
+    super.key,
+    this.pages = const [],
+    this.pdfSource,
+  });
 
   final List<ProcessedGalleryImage> pages;
+  final PdfPageSortSource? pdfSource;
 
   @override
   State<ImageToPdfSortScreen> createState() => _ImageToPdfSortScreenState();
 }
 
 class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
-  late final List<ProcessedGalleryImage> _pages = List.of(widget.pages);
+  late final List<_SortablePage> _pages = widget.pdfSource == null
+      ? widget.pages.map(_SortablePage.image).toList()
+      : List<_SortablePage>.generate(
+          widget.pdfSource!.pageCount,
+          (index) => _SortablePage.pdf(widget.pdfSource!, index),
+        );
   final GlobalKey<AnimatedGridState> _gridKey = GlobalKey<AnimatedGridState>();
   final GlobalKey _gridViewportKey = GlobalKey();
   final ScrollController _gridScrollController = ScrollController();
@@ -41,6 +52,8 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   int? _hoveredIndex;
   bool _converting = false;
 
+  bool get _isManagingPdf => widget.pdfSource != null;
+
   static const _gridAnimationDuration = Duration(milliseconds: 220);
   static const _autoScrollEdgeZone = 82.0;
   static const _maxAutoScrollSpeed = 680.0;
@@ -48,7 +61,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   void _returnToEditor() {
     Navigator.of(context).pop(
       ImagePdfSortResult(
-        pages: List<ProcessedGalleryImage>.unmodifiable(_pages),
+        pages: List<ProcessedGalleryImage>.unmodifiable(
+          _pages.map((page) => page.image).whereType<ProcessedGalleryImage>(),
+        ),
       ),
     );
   }
@@ -100,7 +115,7 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
     );
     setState(() {
       _pages.removeAt(index);
-      _pageKeys.remove(page.source.id);
+      _pageKeys.remove(page.id);
     });
   }
 
@@ -191,7 +206,7 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       var targetIndex = -1;
       for (var index = 0; index < _pages.length; index++) {
         final page = _pages[index];
-        final renderObject = _pageKeys[page.source.id]?.currentContext
+        final renderObject = _pageKeys[page.id]?.currentContext
             ?.findRenderObject();
         if (renderObject is RenderBox &&
             renderObject.hasSize &&
@@ -255,9 +270,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       );
     }
     final page = _pages[index];
-    final itemKey = _pageKeys.putIfAbsent(page.source.id, GlobalKey.new);
+    final itemKey = _pageKeys.putIfAbsent(page.id, GlobalKey.new);
     final thumbnail = _PdfPageTile(
-      key: ValueKey(page.source.id),
+      key: ValueKey(page.id),
       page: page,
       onRemove: _converting ? null : () => _removePage(index),
       highlighted: _hoveredIndex == index,
@@ -309,11 +324,14 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   void dispose() {
     _stopAutoScroll();
     _gridScrollController.dispose();
+    final pdfSource = widget.pdfSource;
+    if (pdfSource != null) unawaited(pdfSource.dispose());
     super.dispose();
   }
 
   Future<void> _addPages() async {
-    final existingIds = _pages.map((page) => page.source.id).toSet();
+    if (_isManagingPdf) return;
+    final existingIds = _pages.map((page) => page.image!.source.id).toSet();
     final added = await Navigator.of(context).push<List<GalleryImage>>(
       MaterialPageRoute<List<GalleryImage>>(
         builder: (_) => _AddPdfPagesScreen(existingIds: existingIds),
@@ -323,11 +341,13 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
     final grid = _gridKey.currentState;
     var insertedAny = false;
     for (final image in added) {
-      if (_pages.any((page) => page.source.id == image.id)) continue;
-      final page = ProcessedGalleryImage(
-        source: image,
-        outputPath: image.path,
-        filter: ImageFilterPreset.original,
+      if (_pages.any((page) => page.image?.source.id == image.id)) continue;
+      final page = _SortablePage.image(
+        ProcessedGalleryImage(
+          source: image,
+          outputPath: image.path,
+          filter: ImageFilterPreset.original,
+        ),
       );
       final insertionIndex = _pages.length;
       grid?.insertItem(insertionIndex, duration: _gridAnimationDuration);
@@ -343,7 +363,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => DocumentFileNameDialog(
-        initialName: _defaultPdfFileName(DateTime.now()),
+        initialName: _isManagingPdf
+            ? _managedPdfFileName(widget.pdfSource!.fileName)
+            : _defaultPdfFileName(DateTime.now()),
         extension: '.pdf',
         onCreate: _createPdf,
         onError: _pdfCreationError,
@@ -353,7 +375,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
     Navigator.of(context).pop(
       ImagePdfSortResult(
         pdfPath: pdfPath,
-        pages: List<ProcessedGalleryImage>.unmodifiable(_pages),
+        pages: List<ProcessedGalleryImage>.unmodifiable(
+          _pages.map((page) => page.image).whereType<ProcessedGalleryImage>(),
+        ),
       ),
     );
   }
@@ -361,8 +385,15 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   Future<String> _createPdf(String fileName) async {
     setState(() => _converting = true);
     try {
+      if (_isManagingPdf) {
+        return await PdfPageManagementService.reorderAndSave(
+          sourcePath: widget.pdfSource!.path,
+          outputName: fileName,
+          pageOrder: _pages.map((page) => page.originalPageIndex!).toList(),
+        );
+      }
       return await ImagePdfGenerationService.createPdf(
-        _pages,
+        _pages.map((page) => page.image!).toList(growable: false),
         fileName: fileName,
       );
     } finally {
@@ -377,6 +408,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       '${now.hour.toString().padLeft(2, '0')}'
       '${now.minute.toString().padLeft(2, '0')}';
 
+  String _managedPdfFileName(String name) =>
+      '${name.replaceFirst(RegExp(r'(?:\.pdf)+$', caseSensitive: false), '')}_managed';
+
   String _pdfCreationError(Object error) {
     debugPrint('PDF creation failed: $error');
     if (error is PlatformException && error.code == 'FILE_EXISTS') {
@@ -388,6 +422,7 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       return 'A PDF with this name already exists. Choose another name.';
     }
     if (error is FormatException) {
+      if (_isManagingPdf) return error.message;
       return 'One of the selected images could not be read.';
     }
     if (error is StateError) {
@@ -424,9 +459,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                       color: Colors.white,
                     ),
                   ),
-                  const Text(
-                    'Image to PDF',
-                    style: TextStyle(
+                  Text(
+                    _isManagingPdf ? 'Manage Pages' : 'Image to PDF',
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
@@ -446,11 +481,16 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
               ),
             ),
             if (_pages.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 10),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
-                  'Add at least one image to create a PDF.',
-                  style: TextStyle(color: AppColors.mainGrey, fontSize: 13),
+                  _isManagingPdf
+                      ? 'Keep at least one page to save the PDF.'
+                      : 'Add at least one image to create a PDF.',
+                  style: const TextStyle(
+                    color: AppColors.mainGrey,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             Expanded(
@@ -460,7 +500,7 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                   key: _gridKey,
                   controller: _gridScrollController,
                   padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
-                  initialItemCount: _pages.length + 1,
+                  initialItemCount: _pages.length + (_isManagingPdf ? 0 : 1),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
@@ -497,8 +537,8 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
-                            'Convert to PDF',
+                        : Text(
+                            _isManagingPdf ? 'Save Changes' : 'Convert to PDF',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -515,6 +555,23 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   );
 }
 
+class _SortablePage {
+  const _SortablePage.image(this.image)
+    : pdfSource = null,
+      originalPageIndex = null;
+
+  const _SortablePage.pdf(this.pdfSource, this.originalPageIndex)
+    : image = null;
+
+  final ProcessedGalleryImage? image;
+  final PdfPageSortSource? pdfSource;
+  final int? originalPageIndex;
+
+  String get id =>
+      image?.source.id ?? '${pdfSource!.path}#page-$originalPageIndex';
+  String get name => image?.source.name ?? 'Page ${originalPageIndex! + 1}';
+}
+
 class _PdfPageTile extends StatelessWidget {
   const _PdfPageTile({
     super.key,
@@ -523,7 +580,7 @@ class _PdfPageTile extends StatelessWidget {
     this.highlighted = false,
   });
 
-  final ProcessedGalleryImage page;
+  final _SortablePage page;
   final VoidCallback? onRemove;
   final bool highlighted;
 
@@ -541,18 +598,7 @@ class _PdfPageTile extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.file(
-            File(page.outputPath),
-            cacheWidth: 600,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => const ColoredBox(
-              color: AppColors.cardBackground,
-              child: Icon(
-                Icons.broken_image_outlined,
-                color: AppColors.mainGrey,
-              ),
-            ),
-          ),
+          _buildPagePreview(),
           Positioned(
             left: 8,
             bottom: 8,
@@ -563,7 +609,7 @@ class _PdfPageTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                page.source.name,
+                page.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white, fontSize: 11),
@@ -592,6 +638,51 @@ class _PdfPageTile extends StatelessWidget {
         ],
       ),
     ),
+  );
+
+  Widget _buildPagePreview() {
+    final image = page.image;
+    if (image != null) {
+      return Image.file(
+        File(image.outputPath),
+        cacheWidth: 600,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _brokenPreview(),
+      );
+    }
+    return FutureBuilder<Uint8List?>(
+      future: page.pdfSource!.thumbnail(page.originalPageIndex!),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes != null) {
+          return Image.memory(
+            bytes,
+            cacheWidth: 260,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => _brokenPreview(),
+          );
+        }
+        if (snapshot.hasError) return _brokenPreview();
+        return const ColoredBox(
+          color: AppColors.cardBackground,
+          child: Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.selectedBlue,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _brokenPreview() => const ColoredBox(
+    color: AppColors.cardBackground,
+    child: Icon(Icons.broken_image_outlined, color: AppColors.mainGrey),
   );
 }
 

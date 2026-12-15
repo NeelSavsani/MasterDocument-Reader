@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
+import 'package:masterdocumentreader/services/pdf_page_management_service.dart';
+import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class PdfMergeSelectionScreen extends StatefulWidget {
@@ -12,10 +16,12 @@ class PdfMergeSelectionScreen extends StatefulWidget {
     super.key,
     this.initialSelection = const [],
     this.singleSelection = false,
+    this.managePagesMode = false,
   });
 
   final List<SupportedDocument> initialSelection;
   final bool singleSelection;
+  final bool managePagesMode;
 
   @override
   State<PdfMergeSelectionScreen> createState() =>
@@ -31,6 +37,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
   bool _hasAccess = false;
   bool _searchOpen = false;
   bool _requestingAccess = false;
+  bool _openingManagePages = false;
 
   @override
   void initState() {
@@ -114,9 +121,56 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
 
   void _selectDocument(SupportedDocument document) {
     if (widget.singleSelection) {
+      if (widget.managePagesMode) {
+        unawaited(_openManagePages(document));
+        return;
+      }
       Navigator.of(context).pop(document);
     } else {
       _toggleSelection(document);
+    }
+  }
+
+  Future<void> _openManagePages(SupportedDocument document) async {
+    if (_openingManagePages) return;
+    setState(() => _openingManagePages = true);
+    PdfPageSortSource? source;
+    try {
+      source = await PdfPageSortSource.open(
+        path: document.path,
+        fileName: document.name,
+      );
+      if (!mounted) {
+        await source.dispose();
+        return;
+      }
+      final result = await Navigator.of(context).push<ImagePdfSortResult>(
+        MaterialPageRoute<ImagePdfSortResult>(
+          builder: (_) => ImageToPdfSortScreen(pdfSource: source),
+        ),
+      );
+      if (!mounted || result?.pdfPath == null) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfSuccessScreen(
+            filePath: result!.pdfPath!,
+            fileName: result.pdfPath!.split(Platform.pathSeparator).last,
+            conversionNotice: 'PDF pages updated and saved in Downloads.',
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not manage PDF pages: $error');
+      if (mounted) {
+        _showMessage(
+          error is FormatException
+              ? error.message
+              : 'Could not open this PDF for page management.',
+        );
+      }
+    } finally {
+      if (source != null) await source.dispose();
+      if (mounted) setState(() => _openingManagePages = false);
     }
   }
 

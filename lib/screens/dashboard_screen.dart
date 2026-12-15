@@ -224,6 +224,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  Future<void> _startManagePages() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const PdfMergeSelectionScreen(
+          singleSelection: true,
+          managePagesMode: true,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openScanToPdfCamera() async {
     try {
       var permission = await Permission.camera.status;
@@ -488,6 +499,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? _startSplitPdf
             : tools[index].label == 'Compress PDF'
             ? _startCompressPdf
+            : tools[index].label == 'Manage Pages'
+            ? _startManagePages
             : null,
       ),
     );
