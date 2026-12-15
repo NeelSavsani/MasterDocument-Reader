@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/screens/directories_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/create_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_to_word_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_to_image_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/word_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/ppt_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
@@ -413,6 +414,12 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const CreatePdfScreen(),
+                ),
+              )
+            : tools[index].label == 'PDF to Image'
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PdfToImageScreen(),
                 ),
               )
             : tools[index].label == 'Word to PDF'

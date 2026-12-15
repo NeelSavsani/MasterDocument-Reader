@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:material_symbols_icons/symbols.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
@@ -14,6 +16,7 @@ import 'package:masterdocumentreader/services/image_pdf_generation_service.dart'
 import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
+import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
 enum _EditorTool { text, addText, image, annotate, sign }
 
@@ -60,6 +63,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   Color _brushColor = const Color(0xFFE53935);
   double _brushSize = 4;
   bool _eraseMode = false;
+  bool _eraseUndoRecorded = false;
+  Offset? _lastErasePoint;
 
   CreatePdfConfiguration get _config => widget.configuration;
   DocumentEditorPage get _currentPage => _pages[_activePage];
@@ -124,6 +129,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         _pages[i].strokes
           ..clear()
           ..addAll(previous[i].strokes);
+        _annotationRevisions[i].value++;
       }
       _selectedObjectId = null;
       _dirty = _undoHistory.isNotEmpty;
@@ -142,6 +148,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         _pages[i].strokes
           ..clear()
           ..addAll(next[i].strokes);
+        _annotationRevisions[i].value++;
       }
       _selectedObjectId = null;
       _dirty = true;
@@ -330,7 +337,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
     if (start.type == DocumentObjectType.image ||
         start.type == DocumentObjectType.signature) {
-      final ratio = start.sourceAspectRatio > 0 ? start.sourceAspectRatio : 1.0;
+      final sourceRatio = start.sourceAspectRatio > 0
+          ? start.sourceAspectRatio
+          : 1.0;
+      final ratio =
+          start.type == DocumentObjectType.image &&
+              start.rotationQuarterTurns.isOdd
+          ? 1 / sourceRatio
+          : sourceRatio;
       final widthFromHeight =
           (start.height + delta.dy / pageSize.height) *
           ratio *
@@ -397,6 +411,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         text: copy.text,
         imagePath: copy.imagePath,
         sourceAspectRatio: copy.sourceAspectRatio,
+        rotationQuarterTurns: copy.rotationQuarterTurns,
         paths: copy.paths,
         fontSize: copy.fontSize,
         color: copy.color,
@@ -410,6 +425,36 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       _currentPage.objects.add(duplicate);
       _selectedObjectId = duplicate.id;
     });
+  }
+
+  void _rotateSelectedImage() {
+    final selected = _selectedObject;
+    if (selected == null || selected.type != DocumentObjectType.image) return;
+
+    _recordChange();
+    final pageAspect = _config.pageWidthMm / _config.pageHeightMm;
+    var width = selected.height / pageAspect;
+    var height = selected.width * pageAspect;
+
+    // Keep the rotated image inside the page while preserving its center and
+    // aspect ratio if the new orientation would cross a page edge.
+    final scale = math.min(1.0, math.min(1 / width, 1 / height));
+    width *= scale;
+    height *= scale;
+    final centerX = selected.x + selected.width / 2;
+    final centerY = selected.y + selected.height / 2;
+    final x = (centerX - width / 2).clamp(0.0, 1 - width).toDouble();
+    final y = (centerY - height / 2).clamp(0.0, 1 - height).toDouble();
+
+    _replaceObject(
+      selected.copyWith(
+        x: x,
+        y: y,
+        width: width,
+        height: height,
+        rotationQuarterTurns: (selected.rotationQuarterTurns + 1) % 4,
+      ),
+    );
   }
 
   void _deleteSelected() {
@@ -600,9 +645,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     if (_tool != _EditorTool.annotate) return;
     final point = _pagePoint(details.localPosition, pageSize);
     if (_eraseMode) {
-      _recordChange();
-      setState(() {});
-      _eraseAt(point);
+      _eraseUndoRecorded = false;
+      _lastErasePoint = point;
+      _eraseAt(point, pageSize);
       return;
     }
     _recordChange();
@@ -622,28 +667,90 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     if (_tool != _EditorTool.annotate) return;
     if (_eraseMode) {
       final point = _pagePoint(details.localPosition, pageSize);
-      _eraseAt(point);
+      final previous = _lastErasePoint ?? point;
+      final distance = Offset(
+        (point.dx - previous.dx) * pageSize.width,
+        (point.dy - previous.dy) * pageSize.height,
+      ).distance;
+      final step = math.max(1.0, _brushSize / 400 * pageSize.width);
+      final steps = (distance / step).ceil().clamp(1, 256);
+      for (var i = 1; i <= steps; i++) {
+        final progress = i / steps;
+        _eraseAt(Offset.lerp(previous, point, progress)!, pageSize);
+      }
+      _lastErasePoint = point;
       return;
     }
     _activeStrokePoints.add(_pagePoint(details.localPosition, pageSize));
     _annotationRevisions[_activePage].value++;
   }
 
-  void _eraseAt(Offset point) {
-    final radius = math.max(.012, _brushSize / 200);
-    final radiusSquared = radius * radius;
-    _currentPage.strokes.removeWhere(
-      (stroke) => stroke.points.any((p) {
-        final dx = p.dx - point.dx;
-        final dy = p.dy - point.dy;
-        return dx * dx + dy * dy < radiusSquared;
-      }),
+  void _eraseAt(Offset point, Size pageSize) {
+    final eraserCenter = Offset(
+      point.dx * pageSize.width,
+      point.dy * pageSize.height,
     );
+    final radius = _brushSize / 200 * pageSize.width;
+    final hitStrokes = _currentPage.strokes
+        .where(
+          (stroke) => _strokeIntersectsEraser(
+            stroke,
+            eraserCenter,
+            radius,
+            pageSize.width,
+            pageSize.height,
+          ),
+        )
+        .toList();
+    if (hitStrokes.isEmpty) return;
+
+    if (!_eraseUndoRecorded) {
+      _recordChange();
+      _eraseUndoRecorded = true;
+      setState(() {});
+    }
+    _currentPage.strokes.removeWhere(hitStrokes.contains);
     _annotationRevisions[_activePage].value++;
+  }
+
+  bool _strokeIntersectsEraser(
+    DocumentEditorStroke stroke,
+    Offset center,
+    double eraserRadius,
+    double pageWidth,
+    double pageHeight,
+  ) {
+    if (stroke.points.isEmpty) return false;
+    final hitRadius = eraserRadius + stroke.width * pageWidth / 2;
+    final hitRadiusSquared = hitRadius * hitRadius;
+    Offset toPixels(Offset point) =>
+        Offset(point.dx * pageWidth, point.dy * pageHeight);
+
+    final points = stroke.points.map(toPixels).toList(growable: false);
+    if (points.length == 1) {
+      return (points.single - center).distanceSquared <= hitRadiusSquared;
+    }
+    for (var i = 0; i < points.length - 1; i++) {
+      final start = points[i];
+      final segment = points[i + 1] - start;
+      final lengthSquared = segment.distanceSquared;
+      final projection = lengthSquared == 0
+          ? 0.0
+          : (((center - start).dx * segment.dx +
+                        (center - start).dy * segment.dy) /
+                    lengthSquared)
+                .clamp(0.0, 1.0)
+                .toDouble();
+      final closest = start + segment * projection;
+      if ((closest - center).distanceSquared <= hitRadiusSquared) return true;
+    }
+    return false;
   }
 
   void _finishAnnotation() {
     _activeStrokePoints = [];
+    _eraseUndoRecorded = false;
+    _lastErasePoint = null;
   }
 
   void _showMessage(String message) {
@@ -780,17 +887,28 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         final bytes = await File(object.imagePath!).readAsBytes();
         final codec = await ui.instantiateImageCodec(bytes);
         final frame = await codec.getNextFrame();
-        canvas.drawImageRect(
-          frame.image,
-          Rect.fromLTWH(
-            0,
-            0,
-            frame.image.width.toDouble(),
-            frame.image.height.toDouble(),
-          ),
-          rect,
-          Paint()..filterQuality = FilterQuality.high,
+        final turns = object.rotationQuarterTurns % 4;
+        final source = Rect.fromLTWH(
+          0,
+          0,
+          frame.image.width.toDouble(),
+          frame.image.height.toDouble(),
         );
+        final paint = Paint()..filterQuality = FilterQuality.high;
+        if (turns == 0) {
+          canvas.drawImageRect(frame.image, source, rect, paint);
+        } else {
+          canvas.save();
+          canvas.translate(rect.center.dx, rect.center.dy);
+          canvas.rotate(turns * math.pi / 2);
+          final drawRect = Rect.fromCenter(
+            center: Offset.zero,
+            width: turns.isOdd ? rect.height : rect.width,
+            height: turns.isOdd ? rect.width : rect.height,
+          );
+          canvas.drawImageRect(frame.image, source, drawRect, paint);
+          canvas.restore();
+        }
         frame.image.dispose();
         codec.dispose();
       } else if (object.type == DocumentObjectType.signature) {
@@ -937,7 +1055,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           IconButton(
             tooltip: 'Create PDF',
             onPressed: _saving ? null : _confirmDocument,
-            color: const Color(0xFFFF6B19),
+            color: AppColors.selectedBlue,
             icon: _saving
                 ? const SizedBox(
                     width: 20,
@@ -1050,11 +1168,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     final height = pageSize.height * object.height;
     Widget child;
     if (object.type == DocumentObjectType.image && object.imagePath != null) {
-      child = Image.file(
-        File(object.imagePath!),
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) =>
-            const Center(child: Icon(Icons.broken_image)),
+      child = RotatedBox(
+        quarterTurns: object.rotationQuarterTurns % 4,
+        child: Image.file(
+          File(object.imagePath!),
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) =>
+              const Center(child: Icon(Icons.broken_image)),
+        ),
       );
     } else if (object.type == DocumentObjectType.signature) {
       child = CustomPaint(
@@ -1186,6 +1307,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   Widget _buildObjectActions() {
     final canEditText = _selectedObject?.type == DocumentObjectType.text;
+    final canRotateImage = _selectedObject?.type == DocumentObjectType.image;
     return Container(
       height: 46,
       color: AppColors.cardBackground,
@@ -1194,6 +1316,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         children: [
           if (canEditText)
             _contextAction(Icons.edit_outlined, 'Edit', _editSelectedText),
+          if (canRotateImage)
+            _contextAction(Icons.rotate_right, 'Rotate', _rotateSelectedImage),
           _contextAction(Icons.copy_outlined, 'Duplicate', _duplicateSelected),
           _contextAction(Icons.delete_outline, 'Delete', _deleteSelected),
         ],
@@ -1352,47 +1476,84 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   );
 
   Widget _buildAnnotationControls() => Container(
-    height: 54,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
     color: AppColors.cardBackground,
-    child: Row(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final color in _palette.take(8))
-          GestureDetector(
-            onTap: () => setState(() {
-              _brushColor = color;
-              _eraseMode = false;
-            }),
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: 23,
-              height: 23,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white54),
+        SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final color in _palette.take(8))
+                        GestureDetector(
+                          onTap: () => setState(() {
+                            _brushColor = color;
+                            _eraseMode = false;
+                          }),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: 23,
+                            height: 23,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white54,
+                                width: !_eraseMode && color == _brushColor
+                                    ? 1.5
+                                    : 1,
+                              ),
+                            ),
+                            child: !_eraseMode && color == _brushColor
+                                ? Icon(
+                                    Icons.check,
+                                    size: 14,
+                                    color: color.computeLuminance() > .5
+                                        ? Colors.black
+                                        : Colors.white,
+                                  )
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-        Expanded(
-          child: Slider(
-            min: 2,
-            max: 20,
-            value: _brushSize.clamp(2, 20).toDouble(),
-            activeColor: AppColors.selectedBlue,
-            onChanged: (value) => setState(() => _brushSize = value),
+              TextButton.icon(
+                onPressed: () => setState(() => _eraseMode = true),
+                style: TextButton.styleFrom(
+                  foregroundColor: _eraseMode
+                      ? AppColors.selectedBlue
+                      : Colors.white70,
+                  backgroundColor: _eraseMode
+                      ? AppColors.selectedBlue.withValues(alpha: .14)
+                      : Colors.transparent,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(Symbols.ink_eraser, size: 18),
+                label: const Text('Eraser', style: TextStyle(fontSize: 12)),
+              ),
+              IconButton(
+                tooltip: 'Clear annotations on this page',
+                onPressed: _clearAnnotations,
+                icon: const Icon(Icons.delete_outline, color: Colors.white70),
+              ),
+            ],
           ),
         ),
-        IconButton(
-          tooltip: 'Eraser',
-          color: _eraseMode ? AppColors.selectedBlue : Colors.white70,
-          onPressed: () => setState(() => _eraseMode = !_eraseMode),
-          icon: const Icon(Icons.auto_fix_normal_outlined),
-        ),
-        IconButton(
-          tooltip: 'Clear annotations on this page',
-          onPressed: _clearAnnotations,
-          icon: const Icon(Icons.delete_outline, color: Colors.white70),
+        EditorValueSliderRow(
+          label: 'Brush size',
+          value: _brushSize,
+          min: 2,
+          max: 20,
+          onChanged: (value) => setState(() => _brushSize = value),
         ),
       ],
     ),

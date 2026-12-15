@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
 class _ImageText {
   const _ImageText({
@@ -508,41 +509,20 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
     ),
   );
 
-  Widget _buildSizeControl() => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
-    child: Row(
-      children: [
-        const SizedBox(
-          width: 58,
-          child: Text('Font size', style: TextStyle(color: Colors.white)),
-        ),
-        Expanded(
-          child: Slider(
-            value: ((_selected?.size ?? 0.075) * 100).clamp(2, 20),
-            min: 2,
-            max: 20,
-            activeColor: AppColors.selectedBlue,
-            onChangeStart: (_) {
-              if (_selected != null) _recordChange();
-            },
-            onChanged: _selected == null
-                ? null
-                : (value) => _updateSelected(
-                    _selected!,
-                    (item) => item.copyWith(size: value / 100),
-                  ),
+  Widget _buildSizeControl() => EditorValueSliderRow(
+    label: 'Font size',
+    value: ((_selected?.size ?? 0.075) * 100).toDouble(),
+    min: 2,
+    max: 20,
+    onChangeStart: (_) {
+      if (_selected != null) _recordChange();
+    },
+    onChanged: _selected == null
+        ? null
+        : (value) => _updateSelected(
+            _selected!,
+            (item) => item.copyWith(size: value / 100),
           ),
-        ),
-        SizedBox(
-          width: 28,
-          child: Text(
-            '${((_selected?.size ?? 0.075) * 100).round()}',
-            textAlign: TextAlign.end,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
-          ),
-        ),
-      ],
-    ),
   );
 
   Widget _buildPalette() => SizedBox(

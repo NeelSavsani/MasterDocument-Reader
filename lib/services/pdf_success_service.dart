@@ -22,8 +22,11 @@ class PdfSuccessService {
     return result;
   }
 
-  static Future<void> openLocation(String path) => _channel.invokeMethod<void>(
-    'openPdfLocation',
-    <String, String>{'path': path},
-  );
+  static Future<void> openLocation(
+    String path, {
+    String mimeType = 'application/pdf',
+  }) => _channel.invokeMethod<void>('openPdfLocation', <String, String>{
+    'path': path,
+    'mimeType': mimeType,
+  });
 }

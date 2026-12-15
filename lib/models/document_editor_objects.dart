@@ -14,6 +14,7 @@ class DocumentEditorObject {
     this.text = '',
     this.imagePath,
     this.sourceAspectRatio = 1,
+    this.rotationQuarterTurns = 0,
     this.paths = const [],
     this.fontSize = 24,
     this.color = Colors.black,
@@ -34,6 +35,7 @@ class DocumentEditorObject {
   final String text;
   final String? imagePath;
   final double sourceAspectRatio;
+  final int rotationQuarterTurns;
   final List<List<Offset>> paths;
   final double fontSize;
   final Color color;
@@ -52,6 +54,7 @@ class DocumentEditorObject {
     String? text,
     String? imagePath,
     double? sourceAspectRatio,
+    int? rotationQuarterTurns,
     List<List<Offset>>? paths,
     double? fontSize,
     Color? color,
@@ -71,6 +74,7 @@ class DocumentEditorObject {
     text: text ?? this.text,
     imagePath: imagePath ?? this.imagePath,
     sourceAspectRatio: sourceAspectRatio ?? this.sourceAspectRatio,
+    rotationQuarterTurns: rotationQuarterTurns ?? this.rotationQuarterTurns,
     paths: paths ?? this.paths,
     fontSize: fontSize ?? this.fontSize,
     color: color ?? this.color,

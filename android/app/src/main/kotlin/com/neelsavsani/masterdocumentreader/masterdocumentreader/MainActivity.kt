@@ -232,6 +232,36 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
+                if (call.method == "saveImagesToDownloads") {
+                    val sourcePaths = call.argument<List<String>>("paths")
+                    val fileNames = call.argument<List<String>>("fileNames")
+                    val mimeType = call.argument<String>("mimeType") ?: "image/png"
+                    if (sourcePaths.isNullOrEmpty() ||
+                        fileNames == null ||
+                        sourcePaths.size != fileNames.size
+                    ) {
+                        result.error("INVALID_FILES", "Image files or names are missing.", null)
+                        return@setMethodCallHandler
+                    }
+                    documentScanExecutor.execute {
+                        try {
+                            val savedPaths = saveImagesToDownloads(
+                                sourcePaths,
+                                fileNames,
+                                mimeType,
+                            )
+                            runOnUiThread { result.success(savedPaths) }
+                        } catch (error: Exception) {
+                            val code = if (error.message?.contains("FILE_EXISTS") == true) {
+                                "FILE_EXISTS"
+                            } else {
+                                "SAVE_FAILED"
+                            }
+                            runOnUiThread { result.error(code, error.message, null) }
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method == "renamePdf" || call.method == "renameDocument") {
                     val path = call.argument<String>("path")
                     val fileName = call.argument<String>("fileName")
@@ -317,6 +347,49 @@ class MainActivity : FlutterActivity() {
                             "Android file access settings could not be opened.",
                             null,
                         )
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "shareFiles") {
+                    val paths = call.argument<List<String>>("paths")
+                    val names = call.argument<List<String>>("fileNames")
+                    val mimeType = call.argument<String>("mimeType") ?: "image/png"
+                    if (paths.isNullOrEmpty() || names == null || paths.size != names.size) {
+                        result.error("INVALID_FILES", "Files to share are missing.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val uris = paths.map { path ->
+                            val file = File(path)
+                            if (!file.isFile) {
+                                throw java.io.IOException("A converted image is unavailable.")
+                            }
+                            FileProvider.getUriForFile(
+                                this,
+                                "$packageName.fileprovider",
+                                file,
+                            )
+                        }
+                        val sendIntent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                            type = mimeType
+                            putParcelableArrayListExtra(
+                                Intent.EXTRA_STREAM,
+                                ArrayList(uris),
+                            )
+                            putExtra(Intent.EXTRA_TITLE, "Share images")
+                            clipData = ClipData.newUri(
+                                contentResolver,
+                                names.first(),
+                                uris.first(),
+                            ).apply {
+                                uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+                            }
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(sendIntent, "Share images"))
+                        result.success(null)
+                    } catch (error: Exception) {
+                        result.error("SHARE_FAILED", error.message, null)
                     }
                     return@setMethodCallHandler
                 }
@@ -499,6 +572,110 @@ class MainActivity : FlutterActivity() {
             return destination.absolutePath
         } catch (error: Exception) {
             destination.delete()
+            throw error
+        }
+    }
+
+    private fun saveImagesToDownloads(
+        sourcePaths: List<String>,
+        fileNames: List<String>,
+        mimeType: String,
+    ): List<String> {
+        if (mimeType != "image/png" || fileNames.any { !it.endsWith(".png", true) }) {
+            throw java.io.IOException("Only PNG images can be saved here.")
+        }
+        if (fileNames.distinct().size != fileNames.size ||
+            fileNames.any { it.isBlank() || it.contains('/') || it.contains('\\') }
+        ) {
+            throw java.io.IOException("The image filenames are invalid.")
+        }
+        val sources = sourcePaths.map { path ->
+            File(path).takeIf { it.isFile }
+                ?: throw java.io.IOException("A generated image is missing.")
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val downloadsUri = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            val relativePath = Environment.DIRECTORY_DOWNLOADS + File.separator
+            for (name in fileNames) {
+                val duplicate = contentResolver.query(
+                    downloadsUri,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
+                        "${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                    arrayOf(name, relativePath),
+                    null,
+                )?.use { it.moveToFirst() } ?: false
+                if (duplicate) throw java.io.IOException("FILE_EXISTS: $name")
+            }
+
+            val inserted = mutableListOf<Uri>()
+            try {
+                val savedPaths = sources.zip(fileNames).map { (source, name) ->
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
+                    }
+                    val uri = contentResolver.insert(downloadsUri, values)
+                        ?: throw java.io.IOException("Could not create a Downloads image.")
+                    inserted.add(uri)
+                    val output = contentResolver.openOutputStream(uri, "w")
+                        ?: throw java.io.IOException("Could not open Downloads output.")
+                    output.use { stream -> source.inputStream().use { it.copyTo(stream) } }
+                    contentResolver.update(
+                        uri,
+                        ContentValues().apply {
+                            put(MediaStore.MediaColumns.IS_PENDING, 0)
+                        },
+                        null,
+                        null,
+                    )
+                    @Suppress("DEPRECATION")
+                    val savedPath = File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        name,
+                    ).absolutePath
+                    savedPath
+                }
+                return savedPaths
+            } catch (error: Exception) {
+                inserted.forEach { contentResolver.delete(it, null, null) }
+                throw error
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!downloads.exists() && !downloads.mkdirs()) {
+            throw java.io.IOException("Could not access the Downloads folder.")
+        }
+        val destinations = fileNames.map { File(downloads, it) }
+        destinations.firstOrNull { it.exists() }?.let {
+            throw java.io.IOException("FILE_EXISTS: ${it.name}")
+        }
+        val created = mutableListOf<File>()
+        try {
+            destinations.forEach { destination ->
+                if (!destination.createNewFile()) {
+                    throw java.io.IOException("FILE_EXISTS: ${destination.name}")
+                }
+                created.add(destination)
+            }
+            sources.zip(destinations).forEach { (source, destination) ->
+                source.inputStream().use { input ->
+                    FileOutputStream(destination).use { output -> input.copyTo(output) }
+                }
+            }
+            MediaScannerConnection.scanFile(
+                this,
+                destinations.map { it.absolutePath }.toTypedArray(),
+                List(destinations.size) { mimeType }.toTypedArray(),
+                null,
+            )
+            return destinations.map { it.absolutePath }
+        } catch (error: Exception) {
+            created.forEach { it.delete() }
             throw error
         }
     }

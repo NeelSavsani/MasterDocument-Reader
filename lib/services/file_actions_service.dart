@@ -93,6 +93,33 @@ class FileActionsService {
             : null,
       );
 
+  static Future<void> shareFiles(
+    BuildContext context,
+    List<String> paths, {
+    required List<String> fileNames,
+    required String mimeType,
+  }) async {
+    try {
+      await _channel.invokeMethod<void>('shareFiles', <String, Object>{
+        'paths': paths,
+        'fileNames': fileNames,
+        'mimeType': mimeType,
+      });
+    } on PlatformException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message ?? 'Unable to share these files.'),
+        ),
+      );
+    } on MissingPluginException {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sharing is unavailable on this device.')),
+      );
+    }
+  }
+
   static Future<void> showDetails(
     BuildContext context,
     SupportedDocument document,

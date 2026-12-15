@@ -12,7 +12,7 @@ import 'package:masterdocumentreader/services/pdf_to_word_conversion_service.dar
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-enum PdfSuccessDocumentType { pdf, word }
+enum PdfSuccessDocumentType { pdf, word, images }
 
 class PdfSuccessScreen extends StatefulWidget {
   const PdfSuccessScreen({
@@ -22,6 +22,8 @@ class PdfSuccessScreen extends StatefulWidget {
     this.documentType = PdfSuccessDocumentType.pdf,
     this.sourcePdfPath,
     this.conversionNotice,
+    this.generatedImagePaths = const [],
+    this.generatedImageCount = 0,
   });
 
   final String filePath;
@@ -29,6 +31,8 @@ class PdfSuccessScreen extends StatefulWidget {
   final PdfSuccessDocumentType documentType;
   final String? sourcePdfPath;
   final String? conversionNotice;
+  final List<String> generatedImagePaths;
+  final int generatedImageCount;
 
   @override
   State<PdfSuccessScreen> createState() => _PdfSuccessScreenState();
@@ -43,8 +47,10 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   bool _renaming = false;
 
   bool get _isWord => widget.documentType == PdfSuccessDocumentType.word;
-  String get _extension => _isWord ? '.docx' : '.pdf';
-  String get _fileTypeLabel => _isWord ? 'Word document' : 'PDF';
+  bool get _isImages => widget.documentType == PdfSuccessDocumentType.images;
+  String get _extension => _isWord ? '.docx' : (_isImages ? '.png' : '.pdf');
+  String get _fileTypeLabel =>
+      _isWord ? 'Word document' : (_isImages ? 'images' : 'PDF');
 
   @override
   void initState() {
@@ -58,6 +64,23 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
 
   Future<void> _loadCover() async {
     try {
+      if (_isImages) {
+        final bytes = await File(_filePath).readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        try {
+          if (mounted) {
+            setState(() {
+              _coverBytes = Uint8List.fromList(bytes);
+              _coverAspectRatio = frame.image.width / frame.image.height;
+            });
+          }
+        } finally {
+          frame.image.dispose();
+          codec.dispose();
+        }
+        return;
+      }
       final previewPath = _isWord ? widget.sourcePdfPath : _filePath;
       if (previewPath == null || !await File(previewPath).exists()) {
         throw FileSystemException('Generated $_fileTypeLabel not found.');
@@ -219,6 +242,17 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   }
 
   Future<void> _share() async {
+    if (_isImages) {
+      await FileActionsService.shareFiles(
+        context,
+        widget.generatedImagePaths,
+        fileNames: widget.generatedImagePaths
+            .map(_basename)
+            .toList(growable: false),
+        mimeType: 'image/png',
+      );
+      return;
+    }
     final document = await _document();
     if (document != null && mounted) {
       await FileActionsService.share(context, document);
@@ -229,6 +263,8 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
     try {
       if (_isWord) {
         await PdfToWordConversionService.openLocation(_filePath);
+      } else if (_isImages) {
+        await PdfSuccessService.openLocation(_filePath, mimeType: 'image/png');
       } else {
         await PdfSuccessService.openLocation(_filePath);
       }
@@ -240,6 +276,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   }
 
   Future<void> _openInternally() async {
+    if (_isImages) return;
     final document = await _document();
     if (document == null || !mounted) return;
     try {
@@ -311,7 +348,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             border: Border.all(color: AppColors.selectedBlue),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(
                                 Icons.check_circle,
@@ -321,7 +358,9 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                               SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Converted Successfully',
+                                  _isImages
+                                      ? 'Images Converted Successfully'
+                                      : 'Converted Successfully',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 17,
@@ -333,7 +372,16 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                           ),
                         ),
                         const SizedBox(height: 28),
-                        if (_isWord) ...[
+                        if (_isImages) ...[
+                          const Text(
+                            'Converted image preview',
+                            style: TextStyle(
+                              color: AppColors.mainGrey,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ] else if (_isWord) ...[
                           const Text(
                             'Source PDF preview',
                             style: TextStyle(
@@ -369,10 +417,14 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                                         child: Icon(
                                           _isWord
                                               ? Icons.description_outlined
-                                              : Icons.picture_as_pdf,
+                                              : (_isImages
+                                                    ? Icons.image_outlined
+                                                    : Icons.picture_as_pdf),
                                           color: _isWord
                                               ? AppColors.wordHeader
-                                              : AppColors.pdfHeader,
+                                              : (_isImages
+                                                    ? AppColors.selectedBlue
+                                                    : AppColors.pdfHeader),
                                           size: 70,
                                         ),
                                       ),
@@ -380,7 +432,16 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             ),
                           ),
                         ),
-                        if (_isWord) ...[
+                        if (_isImages) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            '${widget.generatedImageCount} images generated',
+                            style: const TextStyle(
+                              color: AppColors.mainGrey,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ] else if (_isWord) ...[
                           const SizedBox(height: 8),
                           const Text(
                             'Text and paragraphs were converted on this device. Images and complex layouts may differ.',
@@ -433,29 +494,30 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              IconButton(
-                                tooltip: 'Rename $_fileTypeLabel',
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 36,
-                                  height: 48,
-                                ),
-                                padding: EdgeInsets.zero,
-                                onPressed: _renaming ? null : _rename,
-                                icon: _renaming
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
+                              if (!_isImages)
+                                IconButton(
+                                  tooltip: 'Rename $_fileTypeLabel',
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 36,
+                                    height: 48,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  onPressed: _renaming ? null : _rename,
+                                  icon: _renaming
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.edit_outlined,
+                                          color: AppColors.selectedBlue,
+                                          size: 20,
                                         ),
-                                      )
-                                    : const Icon(
-                                        Icons.edit_outlined,
-                                        color: AppColors.selectedBlue,
-                                        size: 20,
-                                      ),
-                              ),
+                                ),
                             ],
                           ),
                         ),
@@ -490,31 +552,33 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: OutlinedButton.icon(
-                            onPressed: _openInternally,
-                            icon: const Icon(Icons.picture_as_pdf_outlined),
-                            label: const Text(
-                              'Open',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                        if (!_isImages) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 52,
+                            child: OutlinedButton.icon(
+                              onPressed: _openInternally,
+                              icon: const Icon(Icons.picture_as_pdf_outlined),
+                              label: const Text(
+                                'Open',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.selectedBlue,
-                              side: const BorderSide(
-                                color: AppColors.selectedBlue,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(13),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.selectedBlue,
+                                side: const BorderSide(
+                                  color: AppColors.selectedBlue,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(13),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
