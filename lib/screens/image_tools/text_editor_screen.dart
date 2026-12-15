@@ -145,7 +145,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   Future<String?> _requestText({String initial = ''}) async {
     return showDialog<String>(
       context: context,
-      builder: (_) => _TextInputDialog(initial: initial),
+      builder: (_) => ImageEditorTextInputDialog(initial: initial),
     );
   }
 
@@ -638,27 +638,36 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   }
 }
 
-class _TextInputDialog extends StatefulWidget {
-  const _TextInputDialog({required this.initial});
+/// The text entry dialog shared by image text overlays and document text.
+///
+/// Keeping this as the shared editor surface ensures both workflows use the
+/// same keyboard behavior, input styling, and confirmation lifecycle.
+class ImageEditorTextInputDialog extends StatefulWidget {
+  const ImageEditorTextInputDialog({super.key, required this.initial});
 
   final String initial;
 
   @override
-  State<_TextInputDialog> createState() => _TextInputDialogState();
+  State<ImageEditorTextInputDialog> createState() =>
+      _ImageEditorTextInputDialogState();
 }
 
-class _TextInputDialogState extends State<_TextInputDialog> {
+class _ImageEditorTextInputDialogState
+    extends State<ImageEditorTextInputDialog> {
   late final TextEditingController _controller;
+  late final FocusNode _focusNode;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initial);
+    _focusNode = FocusNode();
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -666,7 +675,9 @@ class _TextInputDialogState extends State<_TextInputDialog> {
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: AppColors.cardBackground,
     title: Text(
-      widget.initial.isEmpty || widget.initial == 'Tap to enter'
+      widget.initial.isEmpty ||
+              widget.initial == 'Tap to enter' ||
+              widget.initial == 'Tap to edit'
           ? 'Add text'
           : 'Edit text',
       style: const TextStyle(color: Colors.white),
@@ -674,8 +685,11 @@ class _TextInputDialogState extends State<_TextInputDialog> {
     content: TextField(
       controller: _controller,
       autofocus: true,
+      focusNode: _focusNode,
       maxLines: 4,
       minLines: 1,
+      keyboardType: TextInputType.multiline,
+      textInputAction: TextInputAction.newline,
       style: const TextStyle(color: Colors.white),
       decoration: InputDecoration(
         hintText: 'Enter text',
@@ -690,13 +704,13 @@ class _TextInputDialogState extends State<_TextInputDialog> {
     ),
     actions: [
       TextButton(
-        onPressed: () => Navigator.pop(context),
+        onPressed: () => Navigator.of(context).pop(),
         child: const Text('Cancel'),
       ),
       FilledButton(
         onPressed: () {
           final text = _controller.text.trim();
-          if (text.isNotEmpty) Navigator.pop(context, text);
+          if (text.isNotEmpty) Navigator.of(context).pop(text);
         },
         child: const Text('Apply'),
       ),

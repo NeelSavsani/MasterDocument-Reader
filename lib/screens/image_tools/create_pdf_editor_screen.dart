@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
+    show ImageEditorTextInputDialog;
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
 import 'package:masterdocumentreader/services/page_template_geometry.dart';
@@ -142,51 +144,20 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     }
   }
 
-  Future<String?> _textDialog({String initialText = ''}) async {
-    final controller = TextEditingController(text: initialText);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.cardBackground,
-        title: Text(
-          initialText.isEmpty ? 'Add text' : 'Edit text',
-          style: const TextStyle(color: Colors.white),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 4,
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
-            hintText: 'Enter text',
-            hintStyle: TextStyle(color: AppColors.mainGrey),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Apply'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    return result;
-  }
+  Future<String?> _requestText({required String initialText}) =>
+      showDialog<String>(
+        context: context,
+        builder: (_) => ImageEditorTextInputDialog(initial: initialText),
+      );
 
   Future<void> _addText() async {
-    final text = await _textDialog();
-    if (!mounted || text == null || text.trim().isEmpty) return;
+    if (_saving) return;
     _recordChange();
     setState(() {
       final object = DocumentEditorObject(
         id: _nextObjectId++,
         type: DocumentObjectType.text,
-        text: text.trim(),
+        text: 'Tap to edit',
         x: .12,
         y: .14,
         width: .72,
@@ -204,14 +175,36 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   Future<void> _editSelectedText() async {
     final selected = _selectedObject;
-    if (selected == null || selected.type != DocumentObjectType.text) {
-      await _addText();
-      return;
+    if (selected == null || selected.type != DocumentObjectType.text) return;
+    await _editTextObject(selected, _activePage);
+  }
+
+  Future<void> _editTextObject(
+    DocumentEditorObject object,
+    int pageIndex,
+  ) async {
+    if (object.type != DocumentObjectType.text || _saving) return;
+    if (pageIndex < 0 || pageIndex >= _pages.length) return;
+    setState(() {
+      _activePage = pageIndex;
+      _selectedObjectId = object.id;
+      _tool = _EditorTool.text;
+    });
+    final updatedText = await _requestText(initialText: object.text);
+    if (!mounted || updatedText == null || updatedText.trim().isEmpty) return;
+    DocumentEditorObject? current;
+    for (final page in _pages) {
+      for (final item in page.objects) {
+        if (item.id == object.id) {
+          current = item;
+          break;
+        }
+      }
+      if (current != null) break;
     }
-    final updatedText = await _textDialog(initialText: selected.text);
-    if (!mounted || updatedText == null) return;
+    if (current == null) return;
     _recordChange();
-    _replaceObject(selected.copyWith(text: updatedText));
+    _replaceObject(current.copyWith(text: updatedText.trim()));
   }
 
   void _replaceObject(DocumentEditorObject updated) {
@@ -984,7 +977,12 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       height: height,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _selectObject(object, pageIndex),
+        onTap: () async {
+          _selectObject(object, pageIndex);
+          if (object.type == DocumentObjectType.text) {
+            await _editTextObject(object, pageIndex);
+          }
+        },
         onPanStart: _tool == _EditorTool.annotate
             ? null
             : (_) {

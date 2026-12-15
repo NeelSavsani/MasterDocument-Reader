@@ -70,80 +70,12 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
       _landscape ? _paperSize.widthMm : _paperSize.heightMm;
 
   Future<void> _editFileName() async {
-    final controller = TextEditingController(
-      text: _fileName.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), ''),
-    );
-    String? error;
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.cardBackground,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: const Text('File Name', style: TextStyle(color: Colors.white)),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            style: const TextStyle(color: Colors.white),
-            inputFormatters: [
-              FilteringTextInputFormatter.deny(
-                RegExp(r'[<>:"/\\|?*\x00-\x1F]'),
-              ),
-            ],
-            decoration: InputDecoration(
-              hintText: 'Enter file name',
-              errorText: error,
-              filled: true,
-              fillColor: AppColors.mainBackground,
-              suffixIcon: IconButton(
-                tooltip: 'Clear',
-                onPressed: () => controller.clear(),
-                icon: const Icon(Icons.close, color: AppColors.mainGrey),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white70),
-              ),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.selectedBlue,
-              ),
-              onPressed: () {
-                final name = controller.text.trim().replaceFirst(
-                  RegExp(r'\.pdf$', caseSensitive: false),
-                  '',
-                );
-                if (name.isEmpty) {
-                  setDialogState(() => error = 'Enter a file name.');
-                  return;
-                }
-                if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name)) {
-                  setDialogState(
-                    () => error = 'The file name contains invalid characters.',
-                  );
-                  return;
-                }
-                Navigator.pop(dialogContext, '$name.pdf');
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _FileNameDialog(initialName: _fileName),
     );
-    controller.dispose();
-    if (result != null && mounted) setState(() => _fileName = result);
+    if (!mounted || result == null) return;
+    setState(() => _fileName = result);
   }
 
   Future<void> _choosePageSize() async {
@@ -721,6 +653,117 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
         ),
       ],
     ),
+  );
+}
+
+class _FileNameDialog extends StatefulWidget {
+  const _FileNameDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_FileNameDialog> createState() => _FileNameDialogState();
+}
+
+class _FileNameDialogState extends State<_FileNameDialog> {
+  static final _invalidFileNameCharacters = RegExp(r'[<>:"/\\|?*\x00-\x1F]');
+  static final _pdfSuffix = RegExp(r'\.pdf$', caseSensitive: false);
+
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+  String? _error;
+  bool _closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: _withoutPdfSuffix(widget.initialName),
+    );
+    _focusNode = FocusNode();
+    _controller.addListener(_clearErrorWhileEditing);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_clearErrorWhileEditing);
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  static String _withoutPdfSuffix(String value) {
+    var name = value.trim();
+    while (_pdfSuffix.hasMatch(name)) {
+      name = name.replaceFirst(_pdfSuffix, '');
+    }
+    return name;
+  }
+
+  void _clearErrorWhileEditing() {
+    if (_error != null && mounted) setState(() => _error = null);
+  }
+
+  void _save() {
+    if (_closing) return;
+    final name = _withoutPdfSuffix(_controller.text);
+    if (name.isEmpty) {
+      setState(() => _error = 'Enter a file name.');
+      return;
+    }
+    if (_invalidFileNameCharacters.hasMatch(name)) {
+      setState(() => _error = 'The file name contains invalid characters.');
+      return;
+    }
+    _closing = true;
+    Navigator.of(context).pop('$name.pdf');
+  }
+
+  void _cancel() {
+    if (_closing) return;
+    _closing = true;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: AppColors.cardBackground,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    title: const Text('File Name', style: TextStyle(color: Colors.white)),
+    content: TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      autofocus: true,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _save(),
+      style: const TextStyle(color: Colors.white),
+      inputFormatters: [
+        FilteringTextInputFormatter.deny(_invalidFileNameCharacters),
+      ],
+      decoration: InputDecoration(
+        hintText: 'Enter file name',
+        errorText: _error,
+        filled: true,
+        fillColor: AppColors.mainBackground,
+        suffixIcon: IconButton(
+          tooltip: 'Clear',
+          onPressed: _controller.clear,
+          icon: const Icon(Icons.close, color: AppColors.mainGrey),
+        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: _closing ? null : _cancel,
+        child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(backgroundColor: AppColors.selectedBlue),
+        onPressed: _closing ? null : _save,
+        child: const Text('Save'),
+      ),
+    ],
   );
 }
 
