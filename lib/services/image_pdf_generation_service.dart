@@ -9,6 +9,7 @@ import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 import 'image_filter_service.dart';
+import 'page_template_geometry.dart';
 
 typedef PdfRawPage = ({int width, int height, Uint8List rgba});
 
@@ -27,6 +28,7 @@ class ImagePdfGenerationService {
     required int backgroundGreen,
     required int backgroundBlue,
     required String template,
+    Future<Uint8List> Function(int pageIndex)? pageImageLoader,
   }) async {
     if (pageCount < 1) throw ArgumentError.value(pageCount, 'pageCount');
     final baseName = fileName.trim().replaceFirst(
@@ -47,7 +49,8 @@ class ImagePdfGenerationService {
     );
     await output.create(exclusive: true);
     final file = await output.open(mode: FileMode.write);
-    final objectCount = 2 + pageCount * 2;
+    final objectsPerPage = pageImageLoader == null ? 2 : 4;
+    final objectCount = 2 + pageCount * objectsPerPage;
     final offsets = List<int>.filled(objectCount + 1, 0);
     var position = 0;
     var closed = false;
@@ -62,6 +65,17 @@ class ImagePdfGenerationService {
       await writeBytes(latin1.encode('$id 0 obj\n$body\nendobj\n'));
     }
 
+    Future<void> writeStreamObject(
+      int id,
+      String dictionary,
+      Uint8List stream,
+    ) async {
+      offsets[id] = position;
+      await writeBytes(latin1.encode('$id 0 obj\n$dictionary\nstream\n'));
+      await writeBytes(stream);
+      await writeBytes(latin1.encode('\nendstream\nendobj\n'));
+    }
+
     try {
       await writeBytes(<int>[
         ...latin1.encode('%PDF-1.4\n%'),
@@ -72,40 +86,81 @@ class ImagePdfGenerationService {
         0x0A,
       ]);
       await writeObject(1, '<< /Type /Catalog /Pages 2 0 R >>');
-      final kids = List<String>.generate(
-        pageCount,
-        (index) => '${3 + index * 2} 0 R',
-      );
+      final kids = List<String>.generate(pageCount, (index) {
+        return '${3 + index * objectsPerPage} 0 R';
+      });
       await writeObject(
         2,
         '<< /Type /Pages /Count $pageCount /Kids [${kids.join(' ')}] >>',
       );
 
       for (var index = 0; index < pageCount; index++) {
-        final pageId = 3 + index * 2;
-        final contentId = pageId + 1;
-        final content = _templatePageContent(
-          template: template,
-          width: pageWidth,
-          height: pageHeight,
-          red: backgroundRed,
-          green: backgroundGreen,
-          blue: backgroundBlue,
+        final pageId = 3 + index * objectsPerPage;
+        if (pageImageLoader == null) {
+          final contentId = pageId + 1;
+          final content = _templatePageContent(
+            template: template,
+            width: pageWidth,
+            height: pageHeight,
+            red: backgroundRed,
+            green: backgroundGreen,
+            blue: backgroundBlue,
+          );
+          await writeObject(
+            pageId,
+            '<< /Type /Page /Parent 2 0 R '
+            '/MediaBox [0 0 ${_pdfNumber(pageWidth)} ${_pdfNumber(pageHeight)}] '
+            '/Resources << >> /Contents $contentId 0 R >>',
+          );
+          offsets[contentId] = position;
+          await writeBytes(
+            latin1.encode(
+              '$contentId 0 obj\n<< /Length ${content.length} >>\nstream\n',
+            ),
+          );
+          await writeBytes(content);
+          await writeBytes(latin1.encode('\nendstream\nendobj\n'));
+          continue;
+        }
+
+        final imageId = pageId + 1;
+        final maskId = pageId + 2;
+        final contentId = pageId + 3;
+        final raster = await _processImageInIsolate(
+          await pageImageLoader(index),
         );
         await writeObject(
           pageId,
           '<< /Type /Page /Parent 2 0 R '
           '/MediaBox [0 0 ${_pdfNumber(pageWidth)} ${_pdfNumber(pageHeight)}] '
-          '/Resources << >> /Contents $contentId 0 R >>',
+          '/Resources << /XObject << /Im0 $imageId 0 R >> >> '
+          '/Contents $contentId 0 R >>',
         );
-        offsets[contentId] = position;
-        await writeBytes(
-          latin1.encode(
-            '$contentId 0 obj\n<< /Length ${content.length} >>\nstream\n',
-          ),
+        await writeStreamObject(
+          imageId,
+          '<< /Type /XObject /Subtype /Image /Width ${raster.width} '
+          '/Height ${raster.height} /ColorSpace /DeviceRGB '
+          '/BitsPerComponent 8 /Filter /FlateDecode /SMask $maskId 0 R '
+          '/Length ${raster.rgb.length} >>',
+          raster.rgb,
         );
-        await writeBytes(content);
-        await writeBytes(latin1.encode('\nendstream\nendobj\n'));
+        await writeStreamObject(
+          maskId,
+          '<< /Type /XObject /Subtype /Image /Width ${raster.width} '
+          '/Height ${raster.height} /ColorSpace /DeviceGray '
+          '/BitsPerComponent 8 /Filter /FlateDecode '
+          '/Length ${raster.alpha.length} >>',
+          raster.alpha,
+        );
+        final content = latin1.encode(
+          'q\n${_pdfNumber(pageWidth)} 0 0 ${_pdfNumber(pageHeight)} '
+          '0 0 cm\n/Im0 Do\nQ',
+        );
+        await writeStreamObject(
+          contentId,
+          '<< /Length ${content.length} >>',
+          Uint8List.fromList(content),
+        );
       }
 
       final xrefOffset = position;
@@ -452,37 +507,22 @@ Uint8List _templatePageContent({
     '${_pdfNumber(blue / 255)} rg\n',
   );
   commands.write('0 0 ${_pdfNumber(width)} ${_pdfNumber(height)} re f\n');
-  if (template != 'Blank') {
-    const margin = 34.0;
-    const spacing = 24.0;
-    final lineColor = template == 'Notes' ? '0.85 0.48 0.52' : '0.78 0.80 0.83';
-    commands.write('0.78 w\n$lineColor RG\n');
-    for (var y = height - margin; y > margin; y -= spacing) {
-      commands.write(
-        '${_pdfNumber(margin)} ${_pdfNumber(y)} m '
-        '${_pdfNumber(width - margin)} ${_pdfNumber(y)} l S\n',
-      );
-    }
-    if (template == 'Notes') {
-      final x = margin + 22;
-      commands.write(
-        '${_pdfNumber(x)} ${_pdfNumber(margin)} m '
-        '${_pdfNumber(x)} ${_pdfNumber(height - margin)} l S\n',
-      );
-    } else if (template == 'Cornell') {
-      final dividerX = width * 0.34;
-      final dividerY = height * 0.24;
-      commands
-        ..write('1 w\n0.67 0.69 0.72 RG\n')
-        ..write(
-          '${_pdfNumber(dividerX)} ${_pdfNumber(dividerY)} m '
-          '${_pdfNumber(dividerX)} ${_pdfNumber(height - margin)} l S\n',
-        )
-        ..write(
-          '${_pdfNumber(margin)} ${_pdfNumber(dividerY)} m '
-          '${_pdfNumber(width - margin)} ${_pdfNumber(dividerY)} l S\n',
-        );
-    }
+  for (final segment in PageTemplateGeometry.segmentsFor(template)) {
+    final (red, green, blue, strokeWidth) = switch (segment.stroke) {
+      PageTemplateStroke.rule => (0.79, 0.80, 0.82, 0.8),
+      PageTemplateStroke.divider => (0.61, 0.63, 0.65, 1.0),
+      PageTemplateStroke.margin => (0.90, 0.49, 0.52, 1.0),
+    };
+    final startX = segment.x1 * width;
+    final startY = (1 - segment.y1) * height;
+    final endX = segment.x2 * width;
+    final endY = (1 - segment.y2) * height;
+    commands.write(
+      '${_pdfNumber(red)} ${_pdfNumber(green)} ${_pdfNumber(blue)} RG\n'
+      '${_pdfNumber(strokeWidth)} w\n'
+      '${_pdfNumber(startX)} ${_pdfNumber(startY)} m '
+      '${_pdfNumber(endX)} ${_pdfNumber(endY)} l S\n',
+    );
   }
   return Uint8List.fromList(latin1.encode(commands.toString()));
 }

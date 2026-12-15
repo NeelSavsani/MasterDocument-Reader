@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
-import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
+import 'package:masterdocumentreader/screens/image_tools/create_pdf_editor_screen.dart';
+import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class CreatePdfScreen extends StatefulWidget {
@@ -41,7 +42,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   Color _pageColor = _pageColors.first.color;
   bool _landscape = false;
   int _pageCount = 1;
-  bool _creating = false;
+  bool _openingEditor = false;
 
   @override
   void initState() {
@@ -59,7 +60,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   String _defaultFileName() {
     final now = DateTime.now();
     String two(int value) => value.toString().padLeft(2, '0');
-    return 'OneRead_${now.year}${two(now.month)}${two(now.day)}_'
+    return 'MDR_${now.year}${two(now.month)}${two(now.day)}_'
         '${two(now.hour)}${two(now.minute)}.pdf';
   }
 
@@ -313,8 +314,8 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     if (result != null && mounted) setState(() => _paperSize = result);
   }
 
-  Future<void> _createPdf() async {
-    if (_creating) return;
+  Future<void> _openDocumentEditor() async {
+    if (_openingEditor) return;
     final baseName = _fileName.trim().replaceFirst(
       RegExp(r'\.pdf$', caseSensitive: false),
       '',
@@ -326,41 +327,28 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
       );
       return;
     }
-    setState(() => _creating = true);
+    setState(() => _openingEditor = true);
     try {
-      final savedPath = await ImagePdfGenerationService.createConfiguredPdf(
-        fileName: baseName,
-        pageCount: _pageCount,
-        pageWidthMm: _pageWidthMm,
-        pageHeightMm: _pageHeightMm,
-        backgroundRed: (_pageColor.r * 255).round(),
-        backgroundGreen: (_pageColor.g * 255).round(),
-        backgroundBlue: (_pageColor.b * 255).round(),
-        template: _templates[_templateIndex],
-      );
-      if (!mounted) return;
-      await Navigator.of(context).pushReplacement(
+      await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              PdfSuccessScreen(filePath: savedPath, fileName: '$baseName.pdf'),
+          builder: (_) => CreatePdfEditorScreen(
+            configuration: CreatePdfConfiguration(
+              template: _templates[_templateIndex],
+              fileName: '$baseName.pdf',
+              paperSize: _paperSize.name,
+              pageWidthMm: _pageWidthMm,
+              pageHeightMm: _pageHeightMm,
+              pageColor: _pageColor,
+              orientation: _landscape
+                  ? CreatePdfOrientation.landscape
+                  : CreatePdfOrientation.portrait,
+              pageCount: _pageCount,
+            ),
+          ),
         ),
       );
-    } on PlatformException catch (error) {
-      if (mounted) {
-        final message = error.code == 'FILE_EXISTS'
-            ? 'A PDF with this name already exists in Downloads. Choose another name.'
-            : 'Could not create the PDF. Please try again.';
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not create the PDF: $error')),
-        );
-      }
     } finally {
-      if (mounted) setState(() => _creating = false);
+      if (mounted) setState(() => _openingEditor = false);
     }
   }
 
@@ -457,7 +445,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
                 width: double.infinity,
                 height: 54,
                 child: FilledButton(
-                  onPressed: _creating ? null : _createPdf,
+                  onPressed: _openingEditor ? null : _openDocumentEditor,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.selectedBlue,
                     disabledBackgroundColor: AppColors.selectedBlue.withValues(
@@ -467,7 +455,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: _creating
+                  child: _openingEditor
                       ? const SizedBox(
                           width: 22,
                           height: 22,
@@ -588,7 +576,6 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     ),
   );
 
-
   Widget _pageColorRow() => Padding(
     padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
     child: Row(
@@ -613,15 +600,11 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
             final selected = option.color == _pageColor;
 
             return Padding(
-              padding: EdgeInsets.only(
-                left: index == 0 ? 0 : 18,
-              ),
+              padding: EdgeInsets.only(left: index == 0 ? 0 : 18),
               child: Tooltip(
                 message: option.name,
                 child: InkWell(
-                  onTap: () => setState(
-                        () => _pageColor = option.color,
-                  ),
+                  onTap: () => setState(() => _pageColor = option.color),
                   borderRadius: BorderRadius.circular(7),
                   child: Container(
                     width: 28,
@@ -638,12 +621,12 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
                     ),
                     child: selected
                         ? Icon(
-                      Icons.check,
-                      size: 20,
-                      color: option.color.computeLuminance() > 0.5
-                          ? AppColors.mainBackground
-                          : Colors.white,
-                    )
+                            Icons.check,
+                            size: 20,
+                            color: option.color.computeLuminance() > 0.5
+                                ? AppColors.mainBackground
+                                : Colors.white,
+                          )
                         : null,
                   ),
                 ),
@@ -814,39 +797,20 @@ class _TemplatePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final linePaint = Paint()
-      ..color = const Color(0xFFC9CDD1)
-      ..strokeWidth = .8;
-    if (name == 'Blank') return;
-    final top = size.height * .11;
-    final bottom = size.height * .9;
-    final left = size.width * .12;
-    final right = size.width * .9;
-    for (var y = top; y < bottom; y += size.height * .075) {
-      canvas.drawLine(Offset(left, y), Offset(right, y), linePaint);
-    }
-    if (name == 'Notes') {
-      final marginPaint = Paint()
-        ..color = const Color(0xFFE67C84)
-        ..strokeWidth = 1;
+    for (final segment in PageTemplateGeometry.segmentsFor(name)) {
+      final isMargin = segment.stroke == PageTemplateStroke.margin;
+      final isDivider = segment.stroke == PageTemplateStroke.divider;
+      final paint = Paint()
+        ..color = isMargin
+            ? const Color(0xFFE67C84)
+            : isDivider
+            ? const Color(0xFF9CA1A6)
+            : const Color(0xFFC9CDD1)
+        ..strokeWidth = isMargin || isDivider ? 1 : .8;
       canvas.drawLine(
-        Offset(size.width * .25, top),
-        Offset(size.width * .25, bottom),
-        marginPaint,
-      );
-    } else if (name == 'Cornell') {
-      final dividerPaint = Paint()
-        ..color = const Color(0xFF9CA1A6)
-        ..strokeWidth = 1;
-      canvas.drawLine(
-        Offset(size.width * .38, top),
-        Offset(size.width * .38, size.height * .72),
-        dividerPaint,
-      );
-      canvas.drawLine(
-        Offset(left, size.height * .76),
-        Offset(right, size.height * .76),
-        dividerPaint,
+        Offset(segment.x1 * size.width, segment.y1 * size.height),
+        Offset(segment.x2 * size.width, segment.y2 * size.height),
+        paint,
       );
     }
   }

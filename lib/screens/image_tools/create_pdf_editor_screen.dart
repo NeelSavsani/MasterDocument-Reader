@@ -1,0 +1,1595 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
+import 'package:masterdocumentreader/models/document_editor_objects.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/services/image_gallery_service.dart';
+import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/services/page_template_geometry.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/widgets/document_template_page.dart';
+
+enum _EditorTool { text, addText, image, annotate, sign }
+
+class CreatePdfEditorScreen extends StatefulWidget {
+  const CreatePdfEditorScreen({super.key, required this.configuration});
+
+  final CreatePdfConfiguration configuration;
+
+  @override
+  State<CreatePdfEditorScreen> createState() => _CreatePdfEditorScreenState();
+}
+
+class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
+  static const _palette = <Color>[
+    Colors.black,
+    Colors.white,
+    Colors.red,
+    Colors.green,
+    Colors.blue,
+    Colors.cyan,
+    Color(0xFFE91E63),
+    Colors.orange,
+    Color(0xFF795548),
+  ];
+
+  late final List<DocumentEditorPage> _pages;
+  final ScrollController _pageScroll = ScrollController();
+  final List<List<DocumentEditorPage>> _undoHistory = [];
+  final List<List<DocumentEditorPage>> _redoHistory = [];
+  final List<List<List<Offset>>> _savedSignatures = [];
+  List<Offset> _activeStrokePoints = [];
+  int _nextObjectId = 0;
+  int? _selectedObjectId;
+  int _activePage = 0;
+  bool _saving = false;
+  bool _dirty = false;
+  _EditorTool _tool = _EditorTool.text;
+  Color _brushColor = const Color(0xFFE53935);
+  double _brushWidth = 0.004;
+  bool _eraseMode = false;
+
+  CreatePdfConfiguration get _config => widget.configuration;
+  DocumentEditorPage get _currentPage => _pages[_activePage];
+
+  DocumentEditorObject? get _selectedObject {
+    for (final object in _currentPage.objects) {
+      if (object.id == _selectedObjectId) return object;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = List<DocumentEditorPage>.generate(
+      _config.pageCount,
+      (_) => DocumentEditorPage(),
+    );
+    _pageScroll.addListener(_updateActivePageFromScroll);
+  }
+
+  @override
+  void dispose() {
+    _pageScroll
+      ..removeListener(_updateActivePageFromScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  List<DocumentEditorPage> _copyPages(List<DocumentEditorPage> pages) =>
+      pages.map((page) => page.deepCopy()).toList();
+
+  void _recordChange() {
+    _undoHistory.add(_copyPages(_pages));
+    _redoHistory.clear();
+    _dirty = true;
+  }
+
+  void _undo() {
+    if (_undoHistory.isEmpty || _saving) return;
+    _redoHistory.add(_copyPages(_pages));
+    final previous = _undoHistory.removeLast();
+    setState(() {
+      for (var i = 0; i < _pages.length; i++) {
+        _pages[i].objects
+          ..clear()
+          ..addAll(previous[i].objects);
+        _pages[i].strokes
+          ..clear()
+          ..addAll(previous[i].strokes);
+      }
+      _selectedObjectId = null;
+      _dirty = _undoHistory.isNotEmpty;
+    });
+  }
+
+  void _redo() {
+    if (_redoHistory.isEmpty || _saving) return;
+    _undoHistory.add(_copyPages(_pages));
+    final next = _redoHistory.removeLast();
+    setState(() {
+      for (var i = 0; i < _pages.length; i++) {
+        _pages[i].objects
+          ..clear()
+          ..addAll(next[i].objects);
+        _pages[i].strokes
+          ..clear()
+          ..addAll(next[i].strokes);
+      }
+      _selectedObjectId = null;
+      _dirty = true;
+    });
+  }
+
+  void _updateActivePageFromScroll() {
+    if (!_pageScroll.hasClients) return;
+    final screenWidth = MediaQuery.sizeOf(context).width - 32;
+    final pageHeight =
+        screenWidth / (_config.pageWidthMm / _config.pageHeightMm);
+    final pageIndex = ((_pageScroll.offset + 1) / (pageHeight + 20))
+        .floor()
+        .clamp(0, _pages.length - 1);
+    if (pageIndex != _activePage && mounted) {
+      setState(() {
+        _activePage = pageIndex;
+        _selectedObjectId = null;
+      });
+    }
+  }
+
+  Future<String?> _textDialog({String initialText = ''}) async {
+    final controller = TextEditingController(text: initialText);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.cardBackground,
+        title: Text(
+          initialText.isEmpty ? 'Add text' : 'Edit text',
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 4,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            hintText: 'Enter text',
+            hintStyle: TextStyle(color: AppColors.mainGrey),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _addText() async {
+    final text = await _textDialog();
+    if (!mounted || text == null || text.trim().isEmpty) return;
+    _recordChange();
+    setState(() {
+      final object = DocumentEditorObject(
+        id: _nextObjectId++,
+        type: DocumentObjectType.text,
+        text: text.trim(),
+        x: .12,
+        y: .14,
+        width: .72,
+        height: .16,
+        fontSize: 24,
+        color: _config.pageColor.computeLuminance() > .45
+            ? Colors.black
+            : Colors.white,
+      );
+      _currentPage.objects.add(object);
+      _selectedObjectId = object.id;
+      _tool = _EditorTool.text;
+    });
+  }
+
+  Future<void> _editSelectedText() async {
+    final selected = _selectedObject;
+    if (selected == null || selected.type != DocumentObjectType.text) {
+      await _addText();
+      return;
+    }
+    final updatedText = await _textDialog(initialText: selected.text);
+    if (!mounted || updatedText == null) return;
+    _recordChange();
+    _replaceObject(selected.copyWith(text: updatedText));
+  }
+
+  void _replaceObject(DocumentEditorObject updated) {
+    for (final page in _pages) {
+      final index = page.objects.indexWhere(
+        (object) => object.id == updated.id,
+      );
+      if (index < 0) continue;
+      setState(() => page.objects[index] = updated);
+      return;
+    }
+  }
+
+  void _selectObject(DocumentEditorObject object, int pageIndex) {
+    setState(() {
+      _activePage = pageIndex;
+      _selectedObjectId = object.id;
+      _tool = object.type == DocumentObjectType.text ? _EditorTool.text : _tool;
+    });
+  }
+
+  void _beginObjectTransform(DocumentEditorObject object, int pageIndex) {
+    _recordChange();
+    setState(() {
+      _activePage = pageIndex;
+      _selectedObjectId = object.id;
+    });
+  }
+
+  void _moveObject(
+    DocumentEditorObject object,
+    DragUpdateDetails details,
+    Size pageSize,
+  ) {
+    final x = (object.x + details.delta.dx / pageSize.width).clamp(
+      0.0,
+      1 - object.width,
+    );
+    final y = (object.y + details.delta.dy / pageSize.height).clamp(
+      0.0,
+      1 - object.height,
+    );
+    _replaceObject(object.copyWith(x: x, y: y));
+  }
+
+  void _resizeObject(
+    DocumentEditorObject object,
+    DragUpdateDetails details,
+    Size pageSize,
+  ) {
+    var width = (object.width + details.delta.dx / pageSize.width).clamp(
+      .08,
+      1 - object.x,
+    );
+    var height = (object.height + details.delta.dy / pageSize.height).clamp(
+      .06,
+      1 - object.y,
+    );
+    if (object.type != DocumentObjectType.text) {
+      final ratio = object.sourceAspectRatio;
+      height = width / ratio * pageSize.width / pageSize.height;
+      if (height > 1 - object.y) {
+        height = 1 - object.y;
+        width = height * ratio * pageSize.height / pageSize.width;
+      }
+    }
+    _replaceObject(object.copyWith(width: width, height: height));
+  }
+
+  void _duplicateSelected() {
+    final selected = _selectedObject;
+    if (selected == null) return;
+    _recordChange();
+    setState(() {
+      final copy = selected.copyWith(
+        x: (selected.x + .04).clamp(0.0, 1 - selected.width),
+        y: (selected.y + .04).clamp(0.0, 1 - selected.height),
+      );
+      final duplicate = DocumentEditorObject(
+        id: _nextObjectId++,
+        type: copy.type,
+        x: copy.x,
+        y: copy.y,
+        width: copy.width,
+        height: copy.height,
+        text: copy.text,
+        imagePath: copy.imagePath,
+        sourceAspectRatio: copy.sourceAspectRatio,
+        paths: copy.paths,
+        fontSize: copy.fontSize,
+        color: copy.color,
+        fontFamily: copy.fontFamily,
+        bold: copy.bold,
+        italic: copy.italic,
+        underline: copy.underline,
+        strikethrough: copy.strikethrough,
+        alignment: copy.alignment,
+      );
+      _currentPage.objects.add(duplicate);
+      _selectedObjectId = duplicate.id;
+    });
+  }
+
+  void _deleteSelected() {
+    final selected = _selectedObject;
+    if (selected == null) return;
+    _recordChange();
+    setState(() {
+      _currentPage.objects.removeWhere((object) => object.id == selected.id);
+      _selectedObjectId = null;
+    });
+  }
+
+  void _clearAnnotations() {
+    if (_currentPage.strokes.isEmpty) return;
+    _recordChange();
+    setState(_currentPage.strokes.clear);
+  }
+
+  Future<void> _pickImages() async {
+    try {
+      final albums = await ImageGalleryService.getAlbums();
+      if (!mounted) return;
+      if (albums.isEmpty) {
+        _showMessage('No images were found in the gallery.');
+        return;
+      }
+      final selectedAlbum = await showModalBottomSheet<GalleryAlbum>(
+        context: context,
+        backgroundColor: AppColors.cardBackground,
+        builder: (context) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(
+                title: Text(
+                  'Choose an album',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+              for (final album in albums)
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_album_outlined,
+                    color: AppColors.selectedBlue,
+                  ),
+                  title: Text(
+                    album.name,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  subtitle: Text(
+                    '${album.count} images',
+                    style: const TextStyle(color: AppColors.mainGrey),
+                  ),
+                  onTap: () => Navigator.pop(context, album),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (selectedAlbum == null || !mounted) return;
+      final images = await ImageGalleryService.getImages(selectedAlbum.id);
+      if (!mounted || images.isEmpty) return;
+      final selectedPaths = await _chooseGalleryImages(images);
+      if (!mounted || selectedPaths == null || selectedPaths.isEmpty) return;
+      for (final path in selectedPaths) {
+        final bytes = await File(path).readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        final ratio = frame.image.width / frame.image.height;
+        frame.image.dispose();
+        codec.dispose();
+        final pageRatio = _config.pageWidthMm / _config.pageHeightMm;
+        final width = math.min(.54, .65 * ratio * pageRatio);
+        final height = width / ratio * pageRatio;
+        _recordChange();
+        setState(() {
+          final object = DocumentEditorObject(
+            id: _nextObjectId++,
+            type: DocumentObjectType.image,
+            imagePath: path,
+            sourceAspectRatio: ratio,
+            x: .18,
+            y: .18,
+            width: width,
+            height: height,
+          );
+          _currentPage.objects.add(object);
+          _selectedObjectId = object.id;
+          _tool = _EditorTool.text;
+        });
+      }
+    } on PlatformException catch (error) {
+      _showMessage(error.message ?? 'Could not open the image gallery.');
+    } catch (error) {
+      _showMessage('Could not add the selected image: $error');
+    }
+  }
+
+  Future<List<String>?> _chooseGalleryImages(List<GalleryImage> images) =>
+      showDialog<List<String>>(
+        context: context,
+        builder: (dialogContext) => _GalleryImagePickerDialog(images: images),
+      );
+
+  Future<void> _createSignature() async {
+    final paths = await showDialog<List<List<Offset>>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const _SignatureCreationDialog(),
+    );
+    if (!mounted || paths == null || paths.isEmpty) return;
+    _savedSignatures.add(paths);
+    _placeSignature(paths);
+  }
+
+  Future<void> _fillAndSign() async {
+    setState(() => _tool = _EditorTool.sign);
+    if (_savedSignatures.isEmpty) {
+      await _createSignature();
+      return;
+    }
+    final action = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AppColors.cardBackground,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Fill & Sign', style: TextStyle(color: Colors.white)),
+            ),
+            for (var index = 0; index < _savedSignatures.length; index++)
+              ListTile(
+                leading: const Icon(Icons.draw, color: AppColors.selectedBlue),
+                title: Text(
+                  'Signature ${index + 1}',
+                  style: const TextStyle(color: Colors.white),
+                ),
+                onTap: () => Navigator.pop(context, index),
+              ),
+            ListTile(
+              leading: const Icon(Icons.add, color: AppColors.selectedBlue),
+              title: const Text(
+                'Create new signature',
+                style: TextStyle(color: Colors.white),
+              ),
+              onTap: () => Navigator.pop(context, -1),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action < 0) {
+      await _createSignature();
+    } else {
+      _placeSignature(_savedSignatures[action]);
+    }
+  }
+
+  void _placeSignature(List<List<Offset>> paths) {
+    _recordChange();
+    setState(() {
+      final signature = DocumentEditorObject(
+        id: _nextObjectId++,
+        type: DocumentObjectType.signature,
+        x: .34,
+        y: .42,
+        width: .32,
+        height: .16,
+        color: Colors.black,
+        paths: paths.map((path) => List<Offset>.unmodifiable(path)).toList(),
+        sourceAspectRatio: 2,
+      );
+      _currentPage.objects.add(signature);
+      _selectedObjectId = signature.id;
+      _tool = _EditorTool.text;
+    });
+  }
+
+  Offset _pagePoint(Offset local, Size pageSize) => Offset(
+    (local.dx / pageSize.width).clamp(0.0, 1.0),
+    (local.dy / pageSize.height).clamp(0.0, 1.0),
+  );
+
+  void _startAnnotation(DragStartDetails details, Size pageSize) {
+    if (_tool != _EditorTool.annotate) return;
+    final point = _pagePoint(details.localPosition, pageSize);
+    if (_eraseMode) {
+      _recordChange();
+      setState(() {
+        _currentPage.strokes.removeWhere(
+          (stroke) => stroke.points.any((p) {
+            final dx = p.dx - point.dx;
+            final dy = p.dy - point.dy;
+            return dx * dx + dy * dy < .0016;
+          }),
+        );
+      });
+      return;
+    }
+    _recordChange();
+    _activeStrokePoints = [point];
+    setState(() {
+      _currentPage.strokes.add(
+        DocumentEditorStroke(
+          points: List.unmodifiable(_activeStrokePoints),
+          color: _brushColor,
+          width: _brushWidth,
+        ),
+      );
+    });
+  }
+
+  void _updateAnnotation(DragUpdateDetails details, Size pageSize) {
+    if (_tool != _EditorTool.annotate) return;
+    if (_eraseMode) {
+      final point = _pagePoint(details.localPosition, pageSize);
+      setState(() {
+        _currentPage.strokes.removeWhere(
+          (stroke) => stroke.points.any((p) {
+            final dx = p.dx - point.dx;
+            final dy = p.dy - point.dy;
+            return dx * dx + dy * dy < .0016;
+          }),
+        );
+      });
+      return;
+    }
+    _activeStrokePoints = [
+      ..._activeStrokePoints,
+      _pagePoint(details.localPosition, pageSize),
+    ];
+    setState(() {
+      _currentPage.strokes[_currentPage.strokes.length -
+          1] = DocumentEditorStroke(
+        points: List.unmodifiable(_activeStrokePoints),
+        color: _brushColor,
+        width: _brushWidth,
+      );
+    });
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _closeEditor() async {
+    if (!_dirty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.cardBackground,
+        title: const Text(
+          'Discard changes?',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          'Your document edits have not been saved.',
+          style: TextStyle(color: AppColors.mainGrey),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _showHelp() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: AppColors.cardBackground,
+      title: const Text('Editor tips', style: TextStyle(color: Colors.white)),
+      content: const Text(
+        'Use the toolbar to add text, images, freehand annotations or a signature. Tap an object to select it, drag it to move, and use its corner handle to resize. Undo and redo are in the top bar. Confirm to create your PDF.',
+        style: TextStyle(color: AppColors.mainGrey),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Got it'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _confirmDocument() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final baseName = _config.fileName.replaceFirst(
+        RegExp(r'\.pdf$', caseSensitive: false),
+        '',
+      );
+      final path = await ImagePdfGenerationService.createConfiguredPdf(
+        fileName: baseName,
+        pageCount: _config.pageCount,
+        pageWidthMm: _config.pageWidthMm,
+        pageHeightMm: _config.pageHeightMm,
+        backgroundRed: (_config.pageColor.r * 255).round(),
+        backgroundGreen: (_config.pageColor.g * 255).round(),
+        backgroundBlue: (_config.pageColor.b * 255).round(),
+        template: _config.template,
+        pageImageLoader: _renderPagePng,
+      );
+      if (!mounted) return;
+      _dirty = false;
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PdfSuccessScreen(filePath: path, fileName: '$baseName.pdf'),
+        ),
+      );
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showMessage(
+          error.code == 'FILE_EXISTS'
+              ? 'A PDF with this name already exists in Downloads. Choose another name.'
+              : 'Could not create the PDF. Please try again.',
+        );
+      }
+    } catch (error) {
+      _showMessage('Could not create the PDF: $error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<Uint8List> _renderPagePng(int pageIndex) async {
+    final width = (_config.pageWidthMm * 180 / 25.4).round();
+    final height = (_config.pageHeightMm * 180 / 25.4).round();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final pageRect = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
+    canvas.drawRect(pageRect, Paint()..color = _config.pageColor);
+    _drawTemplate(canvas, width.toDouble(), height.toDouble());
+
+    final page = _pages[pageIndex];
+    for (final stroke in page.strokes) {
+      _drawNormalizedPath(
+        canvas,
+        stroke.points,
+        Size(width.toDouble(), height.toDouble()),
+        Paint()
+          ..color = stroke.color
+          ..strokeWidth = stroke.width * width
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..style = PaintingStyle.stroke,
+      );
+    }
+
+    final widthInPoints = _config.pageWidthMm * 72 / 25.4;
+    for (final object in page.objects) {
+      final rect = Rect.fromLTWH(
+        object.x * width,
+        object.y * height,
+        object.width * width,
+        object.height * height,
+      );
+      if (object.type == DocumentObjectType.image && object.imagePath != null) {
+        final bytes = await File(object.imagePath!).readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        canvas.drawImageRect(
+          frame.image,
+          Rect.fromLTWH(
+            0,
+            0,
+            frame.image.width.toDouble(),
+            frame.image.height.toDouble(),
+          ),
+          rect,
+          Paint()..filterQuality = FilterQuality.high,
+        );
+        frame.image.dispose();
+        codec.dispose();
+      } else if (object.type == DocumentObjectType.signature) {
+        final signatureSize = Size(rect.width, rect.height);
+        for (final path in object.paths) {
+          _drawNormalizedPath(
+            canvas,
+            path,
+            signatureSize,
+            Paint()
+              ..color = object.color
+              ..strokeWidth = math.max(2, width * .002)
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round
+              ..style = PaintingStyle.stroke,
+            offset: rect.topLeft,
+          );
+        }
+      } else if (object.type == DocumentObjectType.text) {
+        final decorations = <TextDecoration>[];
+        if (object.underline) decorations.add(TextDecoration.underline);
+        if (object.strikethrough) decorations.add(TextDecoration.lineThrough);
+        final text = TextPainter(
+          text: TextSpan(
+            text: object.text,
+            style: TextStyle(
+              color: object.color,
+              fontSize: object.fontSize * width / widthInPoints,
+              fontFamily: object.fontFamily,
+              fontWeight: object.bold ? FontWeight.bold : FontWeight.normal,
+              fontStyle: object.italic ? FontStyle.italic : FontStyle.normal,
+              decoration: decorations.isEmpty
+                  ? TextDecoration.none
+                  : TextDecoration.combine(decorations),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          textAlign: object.alignment,
+        )..layout(maxWidth: rect.width);
+        canvas.save();
+        canvas.clipRect(rect);
+        text.paint(canvas, rect.topLeft);
+        canvas.restore();
+      }
+    }
+
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(width, height);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    if (data == null) {
+      throw const FormatException('Could not render a PDF page.');
+    }
+    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  void _drawTemplate(Canvas canvas, double width, double height) {
+    for (final segment in PageTemplateGeometry.segmentsFor(_config.template)) {
+      final paint = Paint()
+        ..color = switch (segment.stroke) {
+          PageTemplateStroke.rule => const Color(0xFFC9CDD1),
+          PageTemplateStroke.divider => const Color(0xFF9CA1A6),
+          PageTemplateStroke.margin => const Color(0xFFE67C84),
+        }
+        ..strokeWidth = segment.stroke == PageTemplateStroke.rule ? 1.4 : 1.7;
+      canvas.drawLine(
+        Offset(segment.x1 * width, segment.y1 * height),
+        Offset(segment.x2 * width, segment.y2 * height),
+        paint,
+      );
+    }
+  }
+
+  void _drawNormalizedPath(
+    Canvas canvas,
+    List<Offset> points,
+    Size size,
+    Paint paint, {
+    Offset offset = Offset.zero,
+  }) {
+    if (points.isEmpty) return;
+    final path = Path()
+      ..moveTo(
+        offset.dx + points.first.dx * size.width,
+        offset.dy + points.first.dy * size.height,
+      );
+    for (final point in points.skip(1)) {
+      path.lineTo(
+        offset.dx + point.dx * size.width,
+        offset.dy + point.dy * size.height,
+      );
+    }
+    if (points.length == 1) {
+      canvas.drawCircle(
+        Offset(
+          offset.dx + points.first.dx * size.width,
+          offset.dy + points.first.dy * size.height,
+        ),
+        paint.strokeWidth / 2,
+        paint,
+      );
+    } else {
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final aspectRatio = _config.pageWidthMm / _config.pageHeightMm;
+    final pageWidth = MediaQuery.sizeOf(context).width - 32;
+    final pageHeight = pageWidth / aspectRatio;
+    return Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.cardBackground,
+        leading: IconButton(
+          tooltip: 'Close editor',
+          onPressed: _saving ? null : _closeEditor,
+          icon: const Icon(Icons.close),
+        ),
+        title: Text(
+          _config.fileName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 15, color: Colors.white),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Help',
+            onPressed: _showHelp,
+            icon: const Icon(Icons.help_outline),
+          ),
+          IconButton(
+            tooltip: 'Undo',
+            onPressed: _undoHistory.isEmpty || _saving ? null : _undo,
+            icon: const Icon(Icons.undo),
+          ),
+          IconButton(
+            tooltip: 'Redo',
+            onPressed: _redoHistory.isEmpty || _saving ? null : _redo,
+            icon: const Icon(Icons.redo),
+          ),
+          IconButton(
+            tooltip: 'Create PDF',
+            onPressed: _saving ? null : _confirmDocument,
+            color: const Color(0xFFFF6B19),
+            icon: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check_circle),
+          ),
+        ],
+      ),
+      body: ListView.separated(
+        controller: _pageScroll,
+        physics: _tool == _EditorTool.annotate
+            ? const NeverScrollableScrollPhysics()
+            : const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 30),
+        itemCount: _pages.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 20),
+        itemBuilder: (context, pageIndex) =>
+            _buildPage(pageIndex, pageWidth, pageHeight, aspectRatio),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_selectedObject?.type == DocumentObjectType.text)
+              _buildTextFormatPanel(_selectedObject!),
+            if (_selectedObject != null) _buildObjectActions(),
+            if (_tool == _EditorTool.annotate) _buildAnnotationControls(),
+            _buildBottomToolbar(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPage(int pageIndex, double width, double height, double ratio) {
+    final page = _pages[pageIndex];
+    final size = Size(width, height);
+    return GestureDetector(
+      key: ValueKey('page-canvas-$pageIndex'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() {
+        _activePage = pageIndex;
+        _selectedObjectId = null;
+      }),
+      onPanStart: _tool == _EditorTool.annotate
+          ? (details) {
+              _activePage = pageIndex;
+              _startAnnotation(details, size);
+            }
+          : null,
+      onPanUpdate: _tool == _EditorTool.annotate
+          ? (details) => _updateAnnotation(details, size)
+          : null,
+      child: AspectRatio(
+        aspectRatio: ratio,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned.fill(
+              child: DocumentTemplatePage(
+                template: _config.template,
+                pageColor: _config.pageColor,
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(painter: _AnnotationPainter(page.strokes)),
+              ),
+            ),
+            for (final object in page.objects)
+              _buildObject(object, size, pageIndex),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildObject(
+    DocumentEditorObject object,
+    Size pageSize,
+    int pageIndex,
+  ) {
+    final selected = pageIndex == _activePage && object.id == _selectedObjectId;
+    final width = pageSize.width * object.width;
+    final height = pageSize.height * object.height;
+    Widget child;
+    if (object.type == DocumentObjectType.image && object.imagePath != null) {
+      child = Image.file(
+        File(object.imagePath!),
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) =>
+            const Center(child: Icon(Icons.broken_image)),
+      );
+    } else if (object.type == DocumentObjectType.signature) {
+      child = CustomPaint(
+        painter: _SignatureObjectPainter(object.paths, object.color),
+        child: const SizedBox.expand(),
+      );
+    } else {
+      final decorations = <TextDecoration>[];
+      if (object.underline) decorations.add(TextDecoration.underline);
+      if (object.strikethrough) decorations.add(TextDecoration.lineThrough);
+      child = Align(
+        alignment: Alignment.topLeft,
+        child: Text(
+          object.text,
+          textAlign: object.alignment,
+          style: TextStyle(
+            color: object.color,
+            fontSize:
+                object.fontSize *
+                pageSize.width /
+                (_config.pageWidthMm * 72 / 25.4),
+            fontFamily: object.fontFamily,
+            fontWeight: object.bold ? FontWeight.bold : FontWeight.normal,
+            fontStyle: object.italic ? FontStyle.italic : FontStyle.normal,
+            decoration: decorations.isEmpty
+                ? TextDecoration.none
+                : TextDecoration.combine(decorations),
+          ),
+        ),
+      );
+    }
+    return Positioned(
+      left: pageSize.width * object.x,
+      top: pageSize.height * object.y,
+      width: width,
+      height: height,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _selectObject(object, pageIndex),
+        onPanStart: _tool == _EditorTool.annotate
+            ? null
+            : (_) {
+                _beginObjectTransform(object, pageIndex);
+              },
+        onPanUpdate: _tool == _EditorTool.annotate
+            ? null
+            : (details) {
+                _activePage = pageIndex;
+                _moveObject(object, details, pageSize);
+              },
+        child: DecoratedBox(
+          decoration: selected
+              ? BoxDecoration(
+                  border: Border.all(color: AppColors.selectedBlue, width: 1.5),
+                )
+              : const BoxDecoration(),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: child),
+              if (selected)
+                Positioned(
+                  right: -7,
+                  bottom: -7,
+                  child: GestureDetector(
+                    onPanStart: (_) => _beginObjectTransform(object, pageIndex),
+                    onPanUpdate: (details) =>
+                        _resizeObject(object, details, pageSize),
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: AppColors.selectedBlue,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildObjectActions() {
+    final canEditText = _selectedObject?.type == DocumentObjectType.text;
+    return Container(
+      height: 46,
+      color: AppColors.cardBackground,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (canEditText)
+            _contextAction(Icons.edit_outlined, 'Edit', _editSelectedText),
+          _contextAction(Icons.copy_outlined, 'Duplicate', _duplicateSelected),
+          _contextAction(Icons.delete_outline, 'Delete', _deleteSelected),
+        ],
+      ),
+    );
+  }
+
+  Widget _contextAction(IconData icon, String label, VoidCallback onPressed) =>
+      TextButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 17),
+        label: Text(label, style: const TextStyle(fontSize: 12)),
+      );
+
+  Widget _buildTextFormatPanel(DocumentEditorObject selected) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+    color: AppColors.cardBackground,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 36,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _palette.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final color = _palette[index];
+              return InkWell(
+                onTap: () {
+                  _recordChange();
+                  _replaceObject(selected.copyWith(color: color));
+                },
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected.color == color
+                          ? AppColors.selectedBlue
+                          : Colors.white54,
+                      width: selected.color == color ? 2.5 : 1,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Row(
+          children: [
+            const Text(
+              'Size',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            Expanded(
+              child: Slider(
+                min: 8,
+                max: 48,
+                value: selected.fontSize.clamp(8, 48),
+                activeColor: AppColors.selectedBlue,
+                onChangeStart: (_) => _recordChange(),
+                onChanged: (value) =>
+                    _replaceObject(selected.copyWith(fontSize: value)),
+              ),
+            ),
+            Text(
+              selected.fontSize.toStringAsFixed(0),
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(width: 6),
+            DropdownButton<String>(
+              value: selected.fontFamily,
+              dropdownColor: AppColors.cardBackground,
+              underline: const SizedBox.shrink(),
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+              items: const [
+                DropdownMenuItem(value: 'Roboto', child: Text('Roboto')),
+                DropdownMenuItem(value: 'serif', child: Text('Serif')),
+                DropdownMenuItem(value: 'monospace', child: Text('Mono')),
+              ],
+              onChanged: (family) {
+                if (family == null) return;
+                _recordChange();
+                _replaceObject(selected.copyWith(fontFamily: family));
+              },
+            ),
+          ],
+        ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 4,
+          children: [
+            _formatToggle(
+              Icons.format_bold,
+              selected.bold,
+              () => selected.copyWith(bold: !selected.bold),
+              selected,
+            ),
+            _formatToggle(
+              Icons.format_italic,
+              selected.italic,
+              () => selected.copyWith(italic: !selected.italic),
+              selected,
+            ),
+            _formatToggle(
+              Icons.format_underline,
+              selected.underline,
+              () => selected.copyWith(underline: !selected.underline),
+              selected,
+            ),
+            _formatToggle(
+              Icons.format_strikethrough,
+              selected.strikethrough,
+              () => selected.copyWith(strikethrough: !selected.strikethrough),
+              selected,
+            ),
+            for (final entry in <(TextAlign, IconData)>[
+              (TextAlign.left, Icons.format_align_left),
+              (TextAlign.center, Icons.format_align_center),
+              (TextAlign.right, Icons.format_align_right),
+              (TextAlign.justify, Icons.format_align_justify),
+            ])
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                color: selected.alignment == entry.$1
+                    ? AppColors.selectedBlue
+                    : Colors.white70,
+                onPressed: () {
+                  _recordChange();
+                  _replaceObject(selected.copyWith(alignment: entry.$1));
+                },
+                icon: Icon(entry.$2, size: 18),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _formatToggle(
+    IconData icon,
+    bool active,
+    DocumentEditorObject Function() update,
+    DocumentEditorObject selected,
+  ) => IconButton(
+    visualDensity: VisualDensity.compact,
+    color: active ? AppColors.selectedBlue : Colors.white70,
+    onPressed: () {
+      _recordChange();
+      _replaceObject(update());
+    },
+    icon: Icon(icon, size: 18),
+  );
+
+  Widget _buildAnnotationControls() => Container(
+    height: 54,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    color: AppColors.cardBackground,
+    child: Row(
+      children: [
+        for (final color in _palette.take(8))
+          GestureDetector(
+            onTap: () => setState(() {
+              _brushColor = color;
+              _eraseMode = false;
+            }),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: 23,
+              height: 23,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white54),
+              ),
+            ),
+          ),
+        Expanded(
+          child: Slider(
+            min: .001,
+            max: .014,
+            value: _brushWidth.clamp(.001, .014),
+            onChanged: (value) => setState(() => _brushWidth = value),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Eraser',
+          color: _eraseMode ? AppColors.selectedBlue : Colors.white70,
+          onPressed: () => setState(() => _eraseMode = !_eraseMode),
+          icon: const Icon(Icons.auto_fix_normal_outlined),
+        ),
+        IconButton(
+          tooltip: 'Clear annotations on this page',
+          onPressed: _clearAnnotations,
+          icon: const Icon(Icons.delete_outline, color: Colors.white70),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildBottomToolbar() => Container(
+    color: AppColors.cardBackground,
+    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+    child: Row(
+      children: [
+        _toolButton(
+          _EditorTool.text,
+          Icons.edit_note,
+          'Edit Text',
+          _editSelectedText,
+        ),
+        _toolButton(
+          _EditorTool.addText,
+          Icons.text_fields,
+          'Add Text',
+          _addText,
+        ),
+        _toolButton(
+          _EditorTool.image,
+          Icons.image_outlined,
+          'Add Image',
+          _pickImages,
+        ),
+        _toolButton(
+          _EditorTool.annotate,
+          Icons.draw_outlined,
+          'Annotate',
+          () async {
+            setState(() {
+              _tool = _EditorTool.annotate;
+              _selectedObjectId = null;
+            });
+          },
+        ),
+        _toolButton(
+          _EditorTool.sign,
+          Icons.gesture,
+          'Fill & Sign',
+          _fillAndSign,
+        ),
+      ],
+    ),
+  );
+
+  Widget _toolButton(
+    _EditorTool tool,
+    IconData icon,
+    String label,
+    Future<void> Function() onTap,
+  ) {
+    final active = _tool == tool;
+    return Expanded(
+      child: InkWell(
+        onTap: _saving ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                color: active ? AppColors.selectedBlue : Colors.white70,
+                size: 22,
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: active ? AppColors.selectedBlue : Colors.white70,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnnotationPainter extends CustomPainter {
+  const _AnnotationPainter(this.strokes);
+  final List<DocumentEditorStroke> strokes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final stroke in strokes) {
+      if (stroke.points.isEmpty) continue;
+      final paint = Paint()
+        ..color = stroke.color
+        ..strokeWidth = stroke.width * size.width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke;
+      final path = Path()
+        ..moveTo(
+          stroke.points.first.dx * size.width,
+          stroke.points.first.dy * size.height,
+        );
+      for (final point in stroke.points.skip(1)) {
+        path.lineTo(point.dx * size.width, point.dy * size.height);
+      }
+      if (stroke.points.length == 1) {
+        canvas.drawCircle(
+          Offset(
+            stroke.points.first.dx * size.width,
+            stroke.points.first.dy * size.height,
+          ),
+          paint.strokeWidth / 2,
+          paint,
+        );
+      } else {
+        canvas.drawPath(path, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AnnotationPainter oldDelegate) =>
+      !identical(strokes, oldDelegate.strokes);
+}
+
+class _SignatureObjectPainter extends CustomPainter {
+  const _SignatureObjectPainter(this.paths, this.color);
+  final List<List<Offset>> paths;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = math.max(1.5, size.width * .012)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    for (final points in paths) {
+      if (points.isEmpty) continue;
+      final path = Path()
+        ..moveTo(points.first.dx * size.width, points.first.dy * size.height);
+      for (final point in points.skip(1)) {
+        path.lineTo(point.dx * size.width, point.dy * size.height);
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SignatureObjectPainter oldDelegate) =>
+      paths != oldDelegate.paths || color != oldDelegate.color;
+}
+
+class _GalleryImagePickerDialog extends StatefulWidget {
+  const _GalleryImagePickerDialog({required this.images});
+  final List<GalleryImage> images;
+
+  @override
+  State<_GalleryImagePickerDialog> createState() =>
+      _GalleryImagePickerDialogState();
+}
+
+class _GalleryImagePickerDialogState extends State<_GalleryImagePickerDialog> {
+  final Set<String> _selected = {};
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    backgroundColor: AppColors.mainBackground,
+    insetPadding: const EdgeInsets.all(16),
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * .72,
+      child: Column(
+        children: [
+          ListTile(
+            title: const Text(
+              'Add images',
+              style: TextStyle(color: Colors.white),
+            ),
+            subtitle: Text(
+              '${_selected.length} selected',
+              style: const TextStyle(color: AppColors.mainGrey),
+            ),
+            trailing: IconButton(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close, color: Colors.white70),
+            ),
+          ),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.all(8),
+              itemCount: widget.images.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 7,
+                mainAxisSpacing: 7,
+              ),
+              itemBuilder: (context, index) {
+                final image = widget.images[index];
+                final selected = _selected.contains(image.path);
+                return GestureDetector(
+                  onTap: () => setState(
+                    () => selected
+                        ? _selected.remove(image.path)
+                        : _selected.add(image.path),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.file(
+                        File(image.path),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const ColoredBox(color: AppColors.cardBackground),
+                      ),
+                      if (selected)
+                        Container(
+                          color: AppColors.selectedBlue.withValues(alpha: .35),
+                        ),
+                      Positioned(
+                        right: 5,
+                        top: 5,
+                        child: Icon(
+                          selected
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, _selected.toList()),
+                child: const Text('Add selected images'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _SignatureCreationDialog extends StatefulWidget {
+  const _SignatureCreationDialog();
+
+  @override
+  State<_SignatureCreationDialog> createState() =>
+      _SignatureCreationDialogState();
+}
+
+class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
+  final List<List<Offset>> _paths = [];
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: AppColors.cardBackground,
+    title: const Text(
+      'Create signature',
+      style: TextStyle(color: Colors.white),
+    ),
+    content: SizedBox(
+      width: 320,
+      height: 180,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          return GestureDetector(
+            onPanStart: (details) => setState(
+              () => _paths.add([
+                Offset(
+                  details.localPosition.dx / size.width,
+                  details.localPosition.dy / size.height,
+                ),
+              ]),
+            ),
+            onPanUpdate: (details) => setState(
+              () => _paths.last.add(
+                Offset(
+                  (details.localPosition.dx / size.width).clamp(0.0, 1.0),
+                  (details.localPosition.dy / size.height).clamp(0.0, 1.0),
+                ),
+              ),
+            ),
+            child: ColoredBox(
+              color: Colors.white,
+              child: CustomPaint(
+                painter: _SignatureDialogPainter(_paths),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => setState(_paths.clear),
+        child: const Text('Clear'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _paths.isEmpty
+            ? null
+            : () =>
+                  Navigator.pop(context, _paths.map(List<Offset>.of).toList()),
+        child: const Text('Use signature'),
+      ),
+    ],
+  );
+}
+
+class _SignatureDialogPainter extends CustomPainter {
+  const _SignatureDialogPainter(this.paths);
+  final List<List<Offset>> paths;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.black
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (final points in paths) {
+      if (points.isEmpty) continue;
+      final path = Path()
+        ..moveTo(points.first.dx * size.width, points.first.dy * size.height);
+      for (final point in points.skip(1)) {
+        path.lineTo(point.dx * size.width, point.dy * size.height);
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SignatureDialogPainter oldDelegate) => true;
+}

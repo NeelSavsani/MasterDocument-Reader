@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+
+enum DocumentObjectType { text, image, signature }
+
+@immutable
+class DocumentEditorObject {
+  const DocumentEditorObject({
+    required this.id,
+    required this.type,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    this.text = '',
+    this.imagePath,
+    this.sourceAspectRatio = 1,
+    this.paths = const [],
+    this.fontSize = 24,
+    this.color = Colors.black,
+    this.fontFamily = 'Roboto',
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strikethrough = false,
+    this.alignment = TextAlign.left,
+  });
+
+  final int id;
+  final DocumentObjectType type;
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final String text;
+  final String? imagePath;
+  final double sourceAspectRatio;
+  final List<List<Offset>> paths;
+  final double fontSize;
+  final Color color;
+  final String fontFamily;
+  final bool bold;
+  final bool italic;
+  final bool underline;
+  final bool strikethrough;
+  final TextAlign alignment;
+
+  DocumentEditorObject copyWith({
+    double? x,
+    double? y,
+    double? width,
+    double? height,
+    String? text,
+    String? imagePath,
+    double? sourceAspectRatio,
+    List<List<Offset>>? paths,
+    double? fontSize,
+    Color? color,
+    String? fontFamily,
+    bool? bold,
+    bool? italic,
+    bool? underline,
+    bool? strikethrough,
+    TextAlign? alignment,
+  }) => DocumentEditorObject(
+    id: id,
+    type: type,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    text: text ?? this.text,
+    imagePath: imagePath ?? this.imagePath,
+    sourceAspectRatio: sourceAspectRatio ?? this.sourceAspectRatio,
+    paths: paths ?? this.paths,
+    fontSize: fontSize ?? this.fontSize,
+    color: color ?? this.color,
+    fontFamily: fontFamily ?? this.fontFamily,
+    bold: bold ?? this.bold,
+    italic: italic ?? this.italic,
+    underline: underline ?? this.underline,
+    strikethrough: strikethrough ?? this.strikethrough,
+    alignment: alignment ?? this.alignment,
+  );
+
+  DocumentEditorObject deepCopy() => copyWith(
+    paths: paths.map((path) => List<Offset>.unmodifiable(path)).toList(),
+  );
+}
+
+@immutable
+class DocumentEditorStroke {
+  const DocumentEditorStroke({
+    required this.points,
+    required this.color,
+    required this.width,
+  });
+
+  final List<Offset> points;
+  final Color color;
+  final double width;
+
+  DocumentEditorStroke deepCopy() => DocumentEditorStroke(
+    points: List<Offset>.unmodifiable(points),
+    color: color,
+    width: width,
+  );
+}
+
+class DocumentEditorPage {
+  DocumentEditorPage({
+    List<DocumentEditorObject>? objects,
+    List<DocumentEditorStroke>? strokes,
+  }) : objects = objects ?? <DocumentEditorObject>[],
+       strokes = strokes ?? <DocumentEditorStroke>[];
+
+  final List<DocumentEditorObject> objects;
+  final List<DocumentEditorStroke> strokes;
+
+  DocumentEditorPage deepCopy() => DocumentEditorPage(
+    objects: objects.map((object) => object.deepCopy()).toList(),
+    strokes: strokes.map((stroke) => stroke.deepCopy()).toList(),
+  );
+}
