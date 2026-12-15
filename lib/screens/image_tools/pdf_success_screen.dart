@@ -23,6 +23,7 @@ class PdfSuccessScreen extends StatefulWidget {
     this.documentType = PdfSuccessDocumentType.pdf,
     this.sourcePdfPath,
     this.conversionNotice,
+    this.successTitle,
     this.generatedImagePaths = const [],
     this.generatedImageCount = 0,
     this.generatedPdfPaths = const [],
@@ -34,6 +35,7 @@ class PdfSuccessScreen extends StatefulWidget {
   final PdfSuccessDocumentType documentType;
   final String? sourcePdfPath;
   final String? conversionNotice;
+  final String? successTitle;
   final List<String> generatedImagePaths;
   final int generatedImageCount;
   final List<String> generatedPdfPaths;
@@ -380,11 +382,12 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                               SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  _isCompressedPdf
-                                      ? 'Compressed Successfully'
-                                      : _isImages
-                                      ? 'Images Converted Successfully'
-                                      : 'Converted Successfully',
+                                  widget.successTitle ??
+                                      (_isCompressedPdf
+                                          ? 'Compressed Successfully'
+                                          : _isImages
+                                          ? 'Images Converted Successfully'
+                                          : 'Converted Successfully'),
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 17,

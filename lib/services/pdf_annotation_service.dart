@@ -21,6 +21,7 @@ class PdfAnnotationService {
   static Future<String> saveAnnotatedCopy({
     required String sourcePath,
     required List<List<PdfInkStroke>> pageStrokes,
+    String outputSuffix = '_Edited',
   }) async {
     if (pageStrokes.every((strokes) => strokes.isEmpty)) {
       throw const FormatException('Add an annotation before saving.');
@@ -84,7 +85,7 @@ class PdfAnnotationService {
       }
 
       final sourceName = p.basenameWithoutExtension(sourcePath);
-      final baseName = '${sourceName}_Edited';
+      final baseName = '$sourceName$outputSuffix';
       for (var suffix = 0; suffix < 100; suffix++) {
         final candidate = suffix == 0 ? baseName : '${baseName}_$suffix';
         try {

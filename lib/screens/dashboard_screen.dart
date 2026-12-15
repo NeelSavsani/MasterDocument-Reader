@@ -246,6 +246,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  Future<void> _startFillSignPdf() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const PdfMergeSelectionScreen(
+          singleSelection: true,
+          fillSignPdfMode: true,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openScanToPdfCamera() async {
     try {
       var permission = await Permission.camera.status;
@@ -514,6 +525,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? _startManagePages
             : tools[index].label == 'Annotate PDF'
             ? _startAnnotatePdf
+            : tools[index].label == 'Fill & Sign PDF'
+            ? _startFillSignPdf
             : null,
       ),
     );
