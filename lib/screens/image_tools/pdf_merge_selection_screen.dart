@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/services/pdf_page_management_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_annotate_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
@@ -17,11 +18,13 @@ class PdfMergeSelectionScreen extends StatefulWidget {
     this.initialSelection = const [],
     this.singleSelection = false,
     this.managePagesMode = false,
+    this.annotatePdfMode = false,
   });
 
   final List<SupportedDocument> initialSelection;
   final bool singleSelection;
   final bool managePagesMode;
+  final bool annotatePdfMode;
 
   @override
   State<PdfMergeSelectionScreen> createState() =>
@@ -125,6 +128,10 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         unawaited(_openManagePages(document));
         return;
       }
+      if (widget.annotatePdfMode) {
+        unawaited(_openAnnotatePdf(document));
+        return;
+      }
       Navigator.of(context).pop(document);
     } else {
       _toggleSelection(document);
@@ -170,6 +177,26 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       }
     } finally {
       if (source != null) await source.dispose();
+      if (mounted) setState(() => _openingManagePages = false);
+    }
+  }
+
+  Future<void> _openAnnotatePdf(SupportedDocument document) async {
+    if (_openingManagePages) return;
+    setState(() => _openingManagePages = true);
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfAnnotateScreen(
+            filePath: document.path,
+            fileName: document.name,
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not open PDF annotator: $error');
+      if (mounted) _showMessage('Could not open this PDF for annotation.');
+    } finally {
       if (mounted) setState(() => _openingManagePages = false);
     }
   }

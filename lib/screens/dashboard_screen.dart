@@ -235,6 +235,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  Future<void> _startAnnotatePdf() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const PdfMergeSelectionScreen(
+          singleSelection: true,
+          annotatePdfMode: true,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openScanToPdfCamera() async {
     try {
       var permission = await Permission.camera.status;
@@ -501,6 +512,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? _startCompressPdf
             : tools[index].label == 'Manage Pages'
             ? _startManagePages
+            : tools[index].label == 'Annotate PDF'
+            ? _startAnnotatePdf
             : null,
       ),
     );
