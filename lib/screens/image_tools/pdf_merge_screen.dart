@@ -1,0 +1,331 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_merge_selection_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/pdf_merge_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+
+class PdfMergeScreen extends StatefulWidget {
+  const PdfMergeScreen({super.key, required this.documents});
+
+  final List<SupportedDocument> documents;
+
+  @override
+  State<PdfMergeScreen> createState() => _PdfMergeScreenState();
+}
+
+class _PdfMergeScreenState extends State<PdfMergeScreen> {
+  late List<SupportedDocument> _documents;
+  final Map<String, int?> _pageCounts = <String, int?>{};
+  bool _loadingPageCounts = true;
+  bool _merging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _documents = List<SupportedDocument>.of(widget.documents);
+    unawaited(_loadPageCounts());
+  }
+
+  Future<void> _loadPageCounts() async {
+    if (mounted) setState(() => _loadingPageCounts = true);
+    for (final document in List<SupportedDocument>.of(_documents)) {
+      if (_pageCounts.containsKey(document.path)) continue;
+      int? count;
+      try {
+        count = await PdfMergeService.pageCount(document.path);
+        if (count <= 0) count = null;
+      } catch (error) {
+        debugPrint('Could not read PDF pages for ${document.name}: $error');
+      }
+      if (!mounted) return;
+      setState(() => _pageCounts[document.path] = count);
+    }
+    if (mounted) setState(() => _loadingPageCounts = false);
+  }
+
+  Future<void> _addPdfs() async {
+    final result = await Navigator.of(context).push<List<SupportedDocument>>(
+      MaterialPageRoute<List<SupportedDocument>>(
+        builder: (_) => PdfMergeSelectionScreen(
+          initialSelection: List<SupportedDocument>.of(_documents),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    final unique = <String, SupportedDocument>{};
+    for (final document in result) {
+      unique.putIfAbsent(document.path, () => document);
+    }
+    setState(() => _documents = unique.values.toList());
+    await _loadPageCounts();
+  }
+
+  void _removePdf(int index) {
+    final removed = _documents.removeAt(index);
+    setState(() => _pageCounts.remove(removed.path));
+  }
+
+  void _reorderPdfs(int oldIndex, int newIndex) {
+    if (oldIndex == newIndex) return;
+    setState(() {
+      final document = _documents.removeAt(oldIndex);
+      _documents.insert(newIndex, document);
+    });
+  }
+
+  bool get _canMerge =>
+      !_merging &&
+      !_loadingPageCounts &&
+      _documents.length >= 2 &&
+      _documents.every((document) => (_pageCounts[document.path] ?? 0) > 0);
+
+  String _mergedBaseName() {
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return 'Merged_${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}${two(now.second)}';
+  }
+
+  Future<void> _merge() async {
+    if (!_canMerge) return;
+    setState(() => _merging = true);
+    try {
+      final outputPath = await PdfMergeService.merge(
+        List<SupportedDocument>.of(_documents),
+        outputBaseName: _mergedBaseName(),
+      );
+      if (!mounted) return;
+      final fileName = outputPath.split(Platform.pathSeparator).last;
+      await Navigator.of(context).pushReplacement<void, void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfSuccessScreen(
+            filePath: outputPath,
+            fileName: fileName,
+            documentType: PdfSuccessDocumentType.pdf,
+            conversionNotice:
+                '${_documents.length} PDFs merged in the order shown.',
+          ),
+        ),
+      );
+    } on FileSystemException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on FormatException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on ArgumentError catch (error) {
+      if (mounted) {
+        _showMessage(error.message?.toString() ?? 'Select valid PDFs.');
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showMessage(
+          error.code == 'FILE_EXISTS'
+              ? 'A file with that name already exists. Try again.'
+              : 'Could not save the merged PDF to Downloads.',
+        );
+      }
+    } catch (error) {
+      debugPrint('PDF merge failed: $error');
+      if (mounted) {
+        _showMessage(
+          'One or more PDFs could not be read. They may be damaged or password-protected.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _merging = false);
+    }
+  }
+
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: const SystemUiOverlayStyle(
+      statusBarColor: AppColors.mainBackground,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: AppColors.mainBackground,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+    child: Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 54,
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: _merging
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                    color: Colors.white,
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'Merge PDF',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _merging ? null : _addPdfs,
+                    tooltip: 'Add PDFs',
+                    icon: const Icon(Icons.add, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: _buildPdfList()),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: SizedBox(
+            height: 54,
+            child: FilledButton(
+              onPressed: _canMerge ? _merge : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.selectedBlue,
+                disabledBackgroundColor: AppColors.cardBackground,
+                foregroundColor: Colors.white,
+                disabledForegroundColor: AppColors.mainGrey,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              child: _merging
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      'Merge (${_documents.length})',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildPdfList() {
+    if (_documents.isEmpty) {
+      return const Center(
+        child: Text(
+          'Add at least two PDFs',
+          style: TextStyle(color: AppColors.mainGrey),
+        ),
+      );
+    }
+    return ReorderableListView.builder(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+      itemCount: _documents.length,
+      autoScrollerVelocityScalar: 100,
+      onReorderItem: _reorderPdfs,
+      buildDefaultDragHandles: false,
+      itemBuilder: (context, index) {
+        final document = _documents[index];
+        final pageCount = _pageCounts[document.path];
+        return Container(
+          key: ValueKey<String>('merge-${document.path}'),
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.cardBackground,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: SizedBox(
+            height: 78,
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Remove ${document.name}',
+                  onPressed: _merging ? null : () => _removePdf(index),
+                  icon: const Icon(
+                    Icons.close,
+                    color: AppColors.mainGrey,
+                    size: 21,
+                  ),
+                ),
+                Image.asset(
+                  'assets/images/icons/pdf.png',
+                  width: 30,
+                  height: 40,
+                  fit: BoxFit.contain,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        document.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${_pageCounts.containsKey(document.path) ? (pageCount == null ? 'Unreadable PDF' : '$pageCount ${pageCount == 1 ? 'page' : 'pages'}') : 'Reading pages…'} · ${_formatBytes(document.sizeBytes)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color:
+                              pageCount == null &&
+                                  _pageCounts.containsKey(document.path)
+                              ? const Color(0xFFFF8A80)
+                              : AppColors.mainGrey,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ReorderableDragStartListener(
+                  index: index,
+                  enabled: !_merging,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                    child: Icon(Icons.drag_handle, color: AppColors.mainGrey),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+String _formatBytes(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  final kb = bytes / 1024;
+  if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+  return '${(kb / 1024).toStringAsFixed(1)} MB';
+}

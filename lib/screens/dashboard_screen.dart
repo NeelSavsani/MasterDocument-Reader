@@ -11,6 +11,8 @@ import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_screen.dar
 import 'package:masterdocumentreader/screens/image_tools/create_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_to_word_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_to_image_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_merge_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_merge_selection_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/word_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/ppt_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
@@ -172,6 +174,20 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
     await _loadSavedLists();
+  }
+
+  Future<void> _startMergePdf() async {
+    final selection = await Navigator.of(context).push<List<SupportedDocument>>(
+      MaterialPageRoute<List<SupportedDocument>>(
+        builder: (_) => const PdfMergeSelectionScreen(),
+      ),
+    );
+    if (!mounted || selection == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PdfMergeScreen(documents: selection),
+      ),
+    );
   }
 
   Future<void> _openScanToPdfCamera() async {
@@ -432,6 +448,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const PptToPdfScreen()),
               )
+            : tools[index].label == 'Merge PDF'
+            ? _startMergePdf
             : null,
       ),
     );

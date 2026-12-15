@@ -1,0 +1,366 @@
+import 'dart:async';
+import 'dart:collection';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/file_access_permission_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+
+class PdfMergeSelectionScreen extends StatefulWidget {
+  const PdfMergeSelectionScreen({super.key, this.initialSelection = const []});
+
+  final List<SupportedDocument> initialSelection;
+
+  @override
+  State<PdfMergeSelectionScreen> createState() =>
+      _PdfMergeSelectionScreenState();
+}
+
+class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final LinkedHashSet<String> _selectedPaths = LinkedHashSet<String>();
+  final LinkedHashSet<String> _newSelectionOrder = LinkedHashSet<String>();
+  List<SupportedDocument> _documents = const [];
+  bool _loading = true;
+  bool _hasAccess = false;
+  bool _searchOpen = false;
+  bool _requestingAccess = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final document in widget.initialSelection) {
+      if (document.category == 'pdf') _selectedPaths.add(document.path);
+    }
+    DocumentScannerService.documentsNotifier.addListener(
+      _onIndexedDocumentsChanged,
+    );
+    unawaited(_loadDocuments());
+  }
+
+  @override
+  void dispose() {
+    DocumentScannerService.documentsNotifier.removeListener(
+      _onIndexedDocumentsChanged,
+    );
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onIndexedDocumentsChanged() {
+    final documents = DocumentScannerService.documentsNotifier.value;
+    if (!mounted || documents == null) return;
+    final pdfs =
+        documents.where((document) => document.category == 'pdf').toList()
+          ..sort((a, b) => b.modified.compareTo(a.modified));
+    setState(() {
+      _hasAccess = true;
+      _documents = pdfs;
+      _loading = false;
+    });
+  }
+
+  Future<void> _loadDocuments({bool forceRefresh = false}) async {
+    setState(() => _loading = true);
+    var access = false;
+    List<SupportedDocument> pdfs = const [];
+    try {
+      access = await FileAccessPermissionService.hasFileAccess();
+      if (access) {
+        final documents = await DocumentScannerService.findSupportedDocuments(
+          forceRefresh: forceRefresh,
+        );
+        pdfs =
+            documents.where((document) => document.category == 'pdf').toList()
+              ..sort((a, b) => b.modified.compareTo(a.modified));
+      }
+    } catch (error) {
+      debugPrint('Could not load PDFs for merging: $error');
+    }
+    if (!mounted) return;
+    setState(() {
+      _hasAccess = access;
+      _documents = pdfs;
+      _loading = false;
+    });
+  }
+
+  List<SupportedDocument> get _visibleDocuments {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return _documents;
+    return _documents
+        .where((document) => document.name.toLowerCase().contains(query))
+        .toList();
+  }
+
+  void _toggleSelection(SupportedDocument document) {
+    setState(() {
+      if (!_selectedPaths.add(document.path)) {
+        _selectedPaths.remove(document.path);
+        _newSelectionOrder.remove(document.path);
+      } else if (!widget.initialSelection.any(
+        (item) => item.path == document.path,
+      )) {
+        _newSelectionOrder.add(document.path);
+      }
+    });
+  }
+
+  List<SupportedDocument> _selectionInOrder() {
+    final byPath = {for (final document in _documents) document.path: document};
+    for (final document in widget.initialSelection) {
+      byPath.putIfAbsent(document.path, () => document);
+    }
+    final result = <SupportedDocument>[];
+    final added = <String>{};
+    for (final document in widget.initialSelection) {
+      if (_selectedPaths.contains(document.path) && added.add(document.path)) {
+        result.add(document);
+      }
+    }
+    for (final path in _newSelectionOrder) {
+      final document = byPath[path];
+      if (_selectedPaths.contains(path) &&
+          document != null &&
+          added.add(path)) {
+        result.add(document);
+      }
+    }
+    // Covers any preselected path that became available only after indexing.
+    for (final document in _documents) {
+      if (_selectedPaths.contains(document.path) && added.add(document.path)) {
+        result.add(document);
+      }
+    }
+    return result;
+  }
+
+  Future<void> _requestAccess() async {
+    setState(() => _requestingAccess = true);
+    try {
+      await FileAccessPermissionService.requestFileAccess();
+      if (mounted) await _loadDocuments(forceRefresh: true);
+    } catch (error) {
+      debugPrint('Could not request file access: $error');
+      if (mounted) _showMessage('Could not access device files.');
+    } finally {
+      if (mounted) setState(() => _requestingAccess = false);
+    }
+  }
+
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: const SystemUiOverlayStyle(
+      statusBarColor: AppColors.mainBackground,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: AppColors.mainBackground,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+    child: Scaffold(
+      backgroundColor: AppColors.mainBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 54,
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                    color: Colors.white,
+                  ),
+                  Expanded(
+                    child: _searchOpen
+                        ? TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            onChanged: (_) => setState(() {}),
+                            style: const TextStyle(color: Colors.white),
+                            cursorColor: AppColors.selectedBlue,
+                            decoration: const InputDecoration(
+                              hintText: 'Search PDFs',
+                              hintStyle: TextStyle(color: AppColors.mainGrey),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          )
+                        : const Text(
+                            'Select a file',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                  IconButton(
+                    tooltip: _searchOpen ? 'Close search' : 'Search',
+                    onPressed: () => setState(() {
+                      _searchOpen = !_searchOpen;
+                      if (!_searchOpen) _searchController.clear();
+                    }),
+                    icon: Icon(
+                      _searchOpen ? Icons.close : Icons.search,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: _buildList()),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _selectionInOrder().length < 2
+                  ? null
+                  : () => Navigator.of(context).pop(_selectionInOrder()),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.selectedBlue,
+                disabledBackgroundColor: AppColors.cardBackground,
+                foregroundColor: Colors.white,
+                disabledForegroundColor: AppColors.mainGrey,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              child: Text(
+                'Continue${_selectedPaths.isEmpty ? '' : ' (${_selectedPaths.length})'}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildList() {
+    if (_loading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.selectedBlue),
+      );
+    }
+    if (!_hasAccess) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Storage access is needed to show PDFs',
+              style: TextStyle(color: AppColors.mainGrey),
+            ),
+            TextButton(
+              onPressed: _requestingAccess ? null : _requestAccess,
+              child: Text(
+                _requestingAccess
+                    ? 'Waiting for access…'
+                    : 'Allow storage access',
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final documents = _visibleDocuments;
+    if (documents.isEmpty) {
+      return Center(
+        child: Text(
+          _searchController.text.isEmpty
+              ? 'No PDF files found'
+              : 'No matching PDFs found',
+          style: const TextStyle(color: AppColors.mainGrey),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      color: AppColors.selectedBlue,
+      onRefresh: () => _loadDocuments(forceRefresh: true),
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: documents.length,
+        itemBuilder: (context, index) {
+          final document = documents[index];
+          final selected = _selectedPaths.contains(document.path);
+          return InkWell(
+            onTap: () => _toggleSelection(document),
+            child: SizedBox(
+              height: 70,
+              child: Row(
+                children: [
+                  const SizedBox(width: 14),
+                  Image.asset(
+                    'assets/images/icons/pdf.png',
+                    width: 30,
+                    height: 40,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          document.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_formatDate(document.modified)} · ${_formatBytes(document.sizeBytes)}',
+                          style: const TextStyle(
+                            color: AppColors.mainGrey,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Checkbox(
+                    value: selected,
+                    activeColor: AppColors.selectedBlue,
+                    onChanged: (_) => _toggleSelection(document),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+String _formatDate(DateTime date) =>
+    '${date.day.toString().padLeft(2, '0')}/'
+    '${date.month.toString().padLeft(2, '0')}/'
+    '${date.year.toString().padLeft(4, '0')}';
+
+String _formatBytes(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  final kb = bytes / 1024;
+  if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+  return '${(kb / 1024).toStringAsFixed(1)} MB';
+}
