@@ -24,6 +24,7 @@ class PdfSuccessScreen extends StatefulWidget {
     this.conversionNotice,
     this.generatedImagePaths = const [],
     this.generatedImageCount = 0,
+    this.generatedPdfPaths = const [],
   });
 
   final String filePath;
@@ -33,6 +34,7 @@ class PdfSuccessScreen extends StatefulWidget {
   final String? conversionNotice;
   final List<String> generatedImagePaths;
   final int generatedImageCount;
+  final List<String> generatedPdfPaths;
 
   @override
   State<PdfSuccessScreen> createState() => _PdfSuccessScreenState();
@@ -41,6 +43,7 @@ class PdfSuccessScreen extends StatefulWidget {
 class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   late String _filePath;
   late String _fileName;
+  late List<String> _generatedPdfPaths;
   Uint8List? _coverBytes;
   double _coverAspectRatio = 0.72;
   bool _loadingCover = true;
@@ -57,6 +60,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
     super.initState();
     _filePath = widget.filePath;
     _fileName = widget.fileName;
+    _generatedPdfPaths = List<String>.of(widget.generatedPdfPaths);
     _loadCover();
   }
 
@@ -199,8 +203,13 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
           : await PdfSuccessService.rename(_filePath, targetName);
       if (!mounted) return;
       setState(() {
+        final oldPath = _filePath;
         _filePath = renamedPath;
         _fileName = _basename(renamedPath);
+        final matchingIndex = _generatedPdfPaths.indexOf(oldPath);
+        if (matchingIndex >= 0) {
+          _generatedPdfPaths[matchingIndex] = renamedPath;
+        }
       });
       _showMessage('$_fileTypeLabel renamed successfully.');
     } on PlatformException catch (error) {
@@ -250,6 +259,15 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
             .map(_basename)
             .toList(growable: false),
         mimeType: 'image/png',
+      );
+      return;
+    }
+    if (_generatedPdfPaths.isNotEmpty) {
+      await FileActionsService.shareFiles(
+        context,
+        _generatedPdfPaths,
+        fileNames: _generatedPdfPaths.map(_basename).toList(growable: false),
+        mimeType: 'application/pdf',
       );
       return;
     }

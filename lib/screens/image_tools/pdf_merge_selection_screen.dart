@@ -8,9 +8,14 @@ import 'package:masterdocumentreader/services/file_access_permission_service.dar
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class PdfMergeSelectionScreen extends StatefulWidget {
-  const PdfMergeSelectionScreen({super.key, this.initialSelection = const []});
+  const PdfMergeSelectionScreen({
+    super.key,
+    this.initialSelection = const [],
+    this.singleSelection = false,
+  });
 
   final List<SupportedDocument> initialSelection;
+  final bool singleSelection;
 
   @override
   State<PdfMergeSelectionScreen> createState() =>
@@ -105,6 +110,14 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         _newSelectionOrder.add(document.path);
       }
     });
+  }
+
+  void _selectDocument(SupportedDocument document) {
+    if (widget.singleSelection) {
+      Navigator.of(context).pop(document);
+    } else {
+      _toggleSelection(document);
+    }
   }
 
   List<SupportedDocument> _selectionInOrder() {
@@ -217,36 +230,38 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-          child: SizedBox(
-            height: 52,
-            child: FilledButton(
-              onPressed: _selectionInOrder().length < 2
-                  ? null
-                  : () => Navigator.of(context).pop(_selectionInOrder()),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.selectedBlue,
-                disabledBackgroundColor: AppColors.cardBackground,
-                foregroundColor: Colors.white,
-                disabledForegroundColor: AppColors.mainGrey,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
-                ),
-              ),
-              child: Text(
-                'Continue${_selectedPaths.isEmpty ? '' : ' (${_selectedPaths.length})'}',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+      bottomNavigationBar: widget.singleSelection
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                child: SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: _selectionInOrder().length < 2
+                        ? null
+                        : () => Navigator.of(context).pop(_selectionInOrder()),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      disabledBackgroundColor: AppColors.cardBackground,
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: AppColors.mainGrey,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    child: Text(
+                      'Continue${_selectedPaths.isEmpty ? '' : ' (${_selectedPaths.length})'}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
     ),
   );
 
@@ -298,7 +313,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
           final document = documents[index];
           final selected = _selectedPaths.contains(document.path);
           return InkWell(
-            onTap: () => _toggleSelection(document),
+            onTap: () => _selectDocument(document),
             child: SizedBox(
               height: 70,
               child: Row(
@@ -337,12 +352,14 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                       ],
                     ),
                   ),
-                  Checkbox(
-                    value: selected,
-                    activeColor: AppColors.selectedBlue,
-                    onChanged: (_) => _toggleSelection(document),
-                  ),
-                  const SizedBox(width: 8),
+                  if (!widget.singleSelection) ...[
+                    Checkbox(
+                      value: selected,
+                      activeColor: AppColors.selectedBlue,
+                      onChanged: (_) => _toggleSelection(document),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ],
               ),
             ),

@@ -47,7 +47,6 @@ class PdfMergeService {
     await pdfrxFlutterInitialize();
     PdfDocument? destination;
     final sources = <PdfDocument>[];
-    File? temporaryFile;
     try {
       destination = await PdfDocument.createNew(
         sourceName: 'mdr-merge-${DateTime.now().microsecondsSinceEpoch}',
@@ -73,21 +72,79 @@ class PdfMergeService {
         throw const FormatException('The merged document is not a valid PDF.');
       }
 
-      final tempDirectory = await getTemporaryDirectory();
-      final safeBaseName = _validatedBaseName(outputBaseName);
-      temporaryFile = File(
-        '${tempDirectory.path}${Platform.pathSeparator}'
-        '${safeBaseName}_${DateTime.now().microsecondsSinceEpoch}.pdf',
-      );
-      await temporaryFile.writeAsBytes(pdfBytes, flush: true);
+      return await _publishPdfBytes(pdfBytes, outputBaseName);
+    } finally {
+      if (destination != null) await destination.dispose();
+      for (final source in sources.reversed) {
+        await source.dispose();
+      }
+    }
+  }
 
-      // Downloads publication rejects collisions. Retry with a numbered name;
-      // no existing file is overwritten and the temporary PDF is retained
-      // until publication succeeds.
+  /// Extracts the requested original pages into a new PDF without rasterizing.
+  /// Input page numbers are one-based; output pages retain their original order.
+  static Future<String> extractPages({
+    required String sourcePath,
+    required List<int> pageNumbers,
+    required String outputBaseName,
+  }) async {
+    if (pageNumbers.isEmpty) {
+      throw ArgumentError('Select at least one page to extract.');
+    }
+    if (!await File(sourcePath).exists()) {
+      throw FileSystemException('The selected PDF is unavailable.', sourcePath);
+    }
+    final orderedPages = pageNumbers.toSet().toList()..sort();
+    await pdfrxFlutterInitialize();
+    PdfDocument? source;
+    PdfDocument? destination;
+    try {
+      source = await PdfDocument.openFile(
+        sourcePath,
+        useProgressiveLoading: false,
+      );
+      if (orderedPages.any((page) => page < 1 || page > source!.pages.length)) {
+        throw const FormatException('A selected page number is invalid.');
+      }
+      destination = await PdfDocument.createNew(
+        sourceName: 'mdr-extract-${DateTime.now().microsecondsSinceEpoch}',
+      );
+      destination.pages = [
+        for (final pageNumber in orderedPages) source.pages[pageNumber - 1],
+      ];
+      if (!await destination.assemble()) {
+        throw StateError('PDFium could not extract the selected pages.');
+      }
+      final bytes = await destination.encodePdf();
+      if (bytes.length < 8 ||
+          !String.fromCharCodes(bytes.take(5)).startsWith('%PDF-')) {
+        throw const FormatException(
+          'The extracted document is not a valid PDF.',
+        );
+      }
+      return await _publishPdfBytes(bytes, outputBaseName);
+    } finally {
+      if (destination != null) await destination.dispose();
+      if (source != null) await source.dispose();
+    }
+  }
+
+  static Future<String> _publishPdfBytes(
+    Uint8List bytes,
+    String outputBaseName,
+  ) async {
+    final baseName = _validatedBaseName(outputBaseName);
+    final tempDirectory = await getTemporaryDirectory();
+    final temporaryFile = File(
+      '${tempDirectory.path}${Platform.pathSeparator}'
+      '${baseName}_${DateTime.now().microsecondsSinceEpoch}.pdf',
+    );
+    try {
+      await temporaryFile.writeAsBytes(bytes, flush: true);
+      // Downloads publication checks for existing names and rejects collisions;
+      // retry with a suffix without ever replacing an existing document.
       for (var suffix = 1; suffix <= 100; suffix++) {
-        final candidate = suffix == 1
-            ? safeBaseName
-            : '${safeBaseName}_$suffix';
+        final candidate = suffix == 1 ? baseName : '${baseName}_$suffix';
         try {
           return await ImagePdfGenerationService.publishTemporaryPdf(
             temporaryFile.path,
@@ -97,19 +154,13 @@ class PdfMergeService {
           if (error.code != 'FILE_EXISTS' || suffix == 100) rethrow;
         }
       }
-      throw StateError(
-        'Could not choose a unique filename for the merged PDF.',
-      );
+      throw StateError('Could not choose a unique filename for the PDF.');
     } finally {
-      if (destination != null) await destination.dispose();
-      for (final source in sources.reversed) {
-        await source.dispose();
-      }
-      if (temporaryFile != null && await temporaryFile.exists()) {
+      if (await temporaryFile.exists()) {
         try {
           await temporaryFile.delete();
         } on FileSystemException {
-          // A failed cleanup must not hide the merge/publication result.
+          // A failed cleanup must not hide the publication result.
         }
       }
     }
