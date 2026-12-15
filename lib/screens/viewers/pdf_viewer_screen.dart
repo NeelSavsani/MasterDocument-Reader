@@ -689,9 +689,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         profile: profile,
       );
       if (!mounted) return;
-      final notice = result.wasReduced
-          ? 'PDF compressed successfully and saved in Downloads.'
-          : 'This PDF was already optimized. A new copy was saved in Downloads.';
+      final notice = 'PDF compressed successfully and saved in Downloads.';
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
@@ -702,6 +700,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ),
         ),
       );
+    } on PdfCompressionException catch (error) {
+      if (mounted) _showCompressionError(error.message);
     } on FileSystemException catch (error) {
       if (mounted) _showCompressionError(error.message);
     } on FormatException catch (error) {
@@ -718,7 +718,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       debugPrint('PDF compression failed: $error');
       if (mounted) {
         _showCompressionError(
-          'Could not compress this PDF. Encrypted or digitally signed PDFs may need to be unlocked or saved without a signature first.',
+          'Could not safely compress this PDF. The original file was not changed.',
         );
       }
     } finally {
@@ -2129,5 +2129,7 @@ String _formatCompressionSize(int bytes) {
   if (bytes < 1024) return '$bytes B';
   final kb = bytes / 1024;
   if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
-  return '${(kb / 1024).toStringAsFixed(2)} MB';
+  final mb = kb / 1024;
+  if (mb < 1024) return '${mb.toStringAsFixed(2)} MB';
+  return '${(mb / 1024).toStringAsFixed(2)} GB';
 }
