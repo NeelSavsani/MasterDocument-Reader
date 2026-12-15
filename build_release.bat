@@ -16,7 +16,7 @@ if errorlevel 1 (
 )
 
 :: Sound configuration
-set "SOUND=%PROJECT%\sound"
+set "SOUND=%PROJECT%\sounds"
 set "PLAYER=%PROJECT%\play_sound.ps1"
 
 echo ========================================
