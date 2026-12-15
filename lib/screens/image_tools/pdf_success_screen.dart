@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/screens/viewers/word_viewer_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/pdf_success_service.dart';
+import 'package:masterdocumentreader/services/pdf_compression_service.dart';
 import 'package:masterdocumentreader/services/pdf_to_word_conversion_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -25,6 +26,7 @@ class PdfSuccessScreen extends StatefulWidget {
     this.generatedImagePaths = const [],
     this.generatedImageCount = 0,
     this.generatedPdfPaths = const [],
+    this.compressionResult,
   });
 
   final String filePath;
@@ -35,6 +37,7 @@ class PdfSuccessScreen extends StatefulWidget {
   final List<String> generatedImagePaths;
   final int generatedImageCount;
   final List<String> generatedPdfPaths;
+  final PdfCompressionResult? compressionResult;
 
   @override
   State<PdfSuccessScreen> createState() => _PdfSuccessScreenState();
@@ -51,6 +54,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
 
   bool get _isWord => widget.documentType == PdfSuccessDocumentType.word;
   bool get _isImages => widget.documentType == PdfSuccessDocumentType.images;
+  bool get _isCompressedPdf => widget.compressionResult != null;
   String get _extension => _isWord ? '.docx' : (_isImages ? '.png' : '.pdf');
   String get _fileTypeLabel =>
       _isWord ? 'Word document' : (_isImages ? 'images' : 'PDF');
@@ -376,7 +380,9 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                               SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  _isImages
+                                  _isCompressedPdf
+                                      ? 'Compressed Successfully'
+                                      : _isImages
                                       ? 'Images Converted Successfully'
                                       : 'Converted Successfully',
                                   style: TextStyle(
@@ -450,6 +456,10 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             ),
                           ),
                         ),
+                        if (_isCompressedPdf) ...[
+                          const SizedBox(height: 18),
+                          _buildCompressionSummary(widget.compressionResult!),
+                        ],
                         if (_isImages) ...[
                           const SizedBox(height: 8),
                           Text(
@@ -608,4 +618,77 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       ),
     ),
   );
+
+  Widget _buildCompressionSummary(PdfCompressionResult result) {
+    final saved = result.wasReduced
+        ? 'Saved ${_formatFileSize(result.savedBytes)}'
+        : 'No space saved';
+    final reduction = result.wasReduced
+        ? '${result.reductionPercentage.toStringAsFixed(1)}% reduction'
+        : (result.compressedSizeBytes > result.originalSizeBytes
+              ? 'Output is larger than the original'
+              : 'Output size is unchanged');
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Compression · ${result.profile.label}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _compressionValueRow('Original PDF', result.originalFileName),
+          _compressionValueRow(
+            'Original size',
+            _formatFileSize(result.originalSizeBytes),
+          ),
+          _compressionValueRow(
+            'Compressed size',
+            _formatFileSize(result.compressedSizeBytes),
+          ),
+          _compressionValueRow('Space saved', saved),
+          _compressionValueRow('Reduction', reduction),
+        ],
+      ),
+    );
+  }
+
+  Widget _compressionValueRow(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: AppColors.mainGrey, fontSize: 12),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  String _formatFileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    final kb = bytes / 1024;
+    if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+    return '${(kb / 1024).toStringAsFixed(2)} MB';
+  }
 }

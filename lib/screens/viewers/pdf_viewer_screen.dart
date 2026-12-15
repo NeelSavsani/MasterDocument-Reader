@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/services/pdf_to_word_conversion_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/services/pdf_compression_service.dart';
 import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
@@ -38,11 +40,13 @@ class PdfViewerScreen extends StatefulWidget {
     required this.filePath,
     required this.fileName,
     this.showConvertToWordAction = false,
+    this.showCompressAction = false,
   });
 
   final String filePath;
   final String fileName;
   final bool showConvertToWordAction;
+  final bool showCompressAction;
 
   @override
   State<PdfViewerScreen> createState() => _PdfViewerScreenState();
@@ -79,6 +83,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   bool _isGoToPageDialogOpen = false;
   bool _isBookmarked = false;
   bool _isConvertingToWord = false;
+  bool _isCompressingPdf = false;
   int _currentPage = 1;
   int _totalPages = 0;
   _PdfReadingLayout _readingLayout = _PdfReadingLayout.continuousVertical;
@@ -176,7 +181,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     PdfDocument document,
     PdfViewerController controller,
   ) {
-    if (widget.showConvertToWordAction && mounted) {
+    if ((widget.showConvertToWordAction || widget.showCompressAction) &&
+        mounted) {
       setState(() {
         _currentPage = controller.pageNumber ?? 1;
         _totalPages = document.pages.length;
@@ -620,6 +626,112 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
   }
 
+  Future<void> _showCompressionOptions() async {
+    if (_isCompressingPdf) return;
+    final stat = await File(widget.filePath).stat();
+    if (!mounted) return;
+    final selectedProfile = await showModalBottomSheet<PdfCompressionProfile>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      isScrollControlled: true,
+      builder: (_) => _PdfCompressionOptionsSheet(
+        fileName: widget.fileName,
+        fileSizeBytes: stat.size,
+        coverFuture: _loadCompressionCover(),
+      ),
+    );
+    if (selectedProfile != null && mounted) {
+      await _compressPdf(selectedProfile);
+    }
+  }
+
+  Future<Uint8List?> _loadCompressionCover() async {
+    PdfDocument? document;
+    try {
+      await pdfrxFlutterInitialize();
+      document = await PdfDocument.openFile(
+        widget.filePath,
+        useProgressiveLoading: false,
+      );
+      if (document.pages.isEmpty) return null;
+      final page = document.pages.first;
+      final image = await page.renderForDisplay(
+        fullWidth: 230,
+        fullHeight: 230 * page.height / page.width,
+        backgroundColor: 0xFFFFFFFF,
+      );
+      if (image == null) return null;
+      try {
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null) return null;
+        return Uint8List.fromList(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
+      } finally {
+        image.dispose();
+      }
+    } catch (error) {
+      debugPrint('Could not render compression thumbnail: $error');
+      return null;
+    } finally {
+      if (document != null) await document.dispose();
+    }
+  }
+
+  Future<void> _compressPdf(PdfCompressionProfile profile) async {
+    if (_isCompressingPdf) return;
+    setState(() => _isCompressingPdf = true);
+    try {
+      final result = await PdfCompressionService.compress(
+        sourcePath: widget.filePath,
+        sourceName: widget.fileName,
+        profile: profile,
+      );
+      if (!mounted) return;
+      final notice = result.wasReduced
+          ? 'PDF compressed successfully and saved in Downloads.'
+          : 'This PDF was already optimized. A new copy was saved in Downloads.';
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfSuccessScreen(
+            filePath: result.path,
+            fileName: result.fileName,
+            compressionResult: result,
+            conversionNotice: notice,
+          ),
+        ),
+      );
+    } on FileSystemException catch (error) {
+      if (mounted) _showCompressionError(error.message);
+    } on FormatException catch (error) {
+      if (mounted) _showCompressionError(error.message);
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showCompressionError(
+          error.code == 'FILE_EXISTS'
+              ? 'Could not choose an unused output filename.'
+              : error.message ?? 'Could not save the compressed PDF.',
+        );
+      }
+    } catch (error) {
+      debugPrint('PDF compression failed: $error');
+      if (mounted) {
+        _showCompressionError(
+          'Could not compress this PDF. Encrypted or digitally signed PDFs may need to be unlocked or saved without a signature first.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCompressingPdf = false);
+    }
+  }
+
+  void _showCompressionError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   String _sourceBaseName(String fileName) =>
       fileName.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '');
 
@@ -938,7 +1050,49 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: widget.showConvertToWordAction
+        child: widget.showCompressAction
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: SizedBox(
+                  height: 52,
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isCompressingPdf
+                        ? null
+                        : _showCompressionOptions,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: AppColors.cardBackground,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: _isCompressingPdf
+                        ? const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              SizedBox(width: 10),
+                              Text('Compressing PDF...'),
+                            ],
+                          )
+                        : const Text('Compress'),
+                  ),
+                ),
+              )
+            : widget.showConvertToWordAction
             ? Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 child: SizedBox(
@@ -1760,4 +1914,220 @@ class _ScrollThumbLine extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PdfCompressionOptionsSheet extends StatefulWidget {
+  const _PdfCompressionOptionsSheet({
+    required this.fileName,
+    required this.fileSizeBytes,
+    required this.coverFuture,
+  });
+
+  final String fileName;
+  final int fileSizeBytes;
+  final Future<Uint8List?> coverFuture;
+
+  @override
+  State<_PdfCompressionOptionsSheet> createState() =>
+      _PdfCompressionOptionsSheetState();
+}
+
+class _PdfCompressionOptionsSheetState
+    extends State<_PdfCompressionOptionsSheet> {
+  PdfCompressionProfile _selected = PdfCompressionProfile.small;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .88,
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+      decoration: const BoxDecoration(
+        color: AppColors.mainBackground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 34,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.mainGrey,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Compress PDF',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.cardBackground,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: SizedBox(
+                    width: 58,
+                    height: 74,
+                    child: FutureBuilder<Uint8List?>(
+                      future: widget.coverFuture,
+                      builder: (context, snapshot) => snapshot.data == null
+                          ? const ColoredBox(
+                              color: Colors.white,
+                              child: Icon(
+                                Icons.picture_as_pdf,
+                                color: AppColors.pdfHeader,
+                              ),
+                            )
+                          : Image.memory(snapshot.data!, fit: BoxFit.contain),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.fileName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Original size · ${_formatCompressionSize(widget.fileSizeBytes)}',
+                        style: const TextStyle(
+                          color: AppColors.mainGrey,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (final profile in PdfCompressionProfile.values) ...[
+            _CompressionProfileRow(
+              profile: profile,
+              selected: _selected == profile,
+              onTap: () => setState(() => _selected = profile),
+            ),
+            if (profile != PdfCompressionProfile.values.last)
+              const SizedBox(height: 9),
+          ],
+          const SizedBox(height: 15),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: FilledButton(
+              onPressed: () => Navigator.of(context).pop(_selected),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.selectedBlue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'OK',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _CompressionProfileRow extends StatelessWidget {
+  const _CompressionProfileRow({
+    required this.profile,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PdfCompressionProfile profile;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      height: 62,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: selected ? AppColors.selectedBlue : Colors.transparent,
+          width: 1.5,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  profile.qualityLabel,
+                  style: const TextStyle(
+                    color: AppColors.mainGrey,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            selected ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: selected ? AppColors.selectedBlue : AppColors.mainGrey,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+String _formatCompressionSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  final kb = bytes / 1024;
+  if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+  return '${(kb / 1024).toStringAsFixed(2)} MB';
 }

@@ -14,6 +14,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_to_image_screen.dar
 import 'package:masterdocumentreader/screens/image_tools/pdf_merge_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_merge_selection_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_split_settings_screen.dart';
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/word_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/ppt_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
@@ -201,6 +202,24 @@ class _DashboardScreenState extends State<DashboardScreen>
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => PdfSplitSettingsScreen(document: document),
+      ),
+    );
+  }
+
+  Future<void> _startCompressPdf() async {
+    final document = await Navigator.of(context).push<SupportedDocument>(
+      MaterialPageRoute<SupportedDocument>(
+        builder: (_) => const PdfMergeSelectionScreen(singleSelection: true),
+      ),
+    );
+    if (!mounted || document == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PdfViewerScreen(
+          filePath: document.path,
+          fileName: document.name,
+          showCompressAction: true,
+        ),
       ),
     );
   }
@@ -467,6 +486,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? _startMergePdf
             : tools[index].label == 'Split PDF'
             ? _startSplitPdf
+            : tools[index].label == 'Compress PDF'
+            ? _startCompressPdf
             : null,
       ),
     );
