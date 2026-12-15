@@ -99,13 +99,22 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
     '',
   );
 
-  List<List<int>> _pageGroups() => [
-    for (var firstPage = 1; firstPage <= _pageCount; firstPage += _interval)
-      List<int>.generate(
-        math.min(_interval, _pageCount - firstPage + 1),
-        (offset) => firstPage + offset,
-      ),
-  ];
+  List<List<int>> _pageGroups() {
+    final outputCount = _interval.clamp(1, _pageCount).toInt();
+    final basePages = _pageCount ~/ outputCount;
+    final extraPages = _pageCount % outputCount;
+    var nextPage = 1;
+
+    return List<List<int>>.generate(outputCount, (index) {
+      final pagesInThisPdf = basePages + (index < extraPages ? 1 : 0);
+      final pages = List<int>.generate(
+        pagesInThisPdf,
+        (offset) => nextPage + offset,
+      );
+      nextPage += pagesInThisPdf;
+      return pages;
+    }, growable: false);
+  }
 
   Future<void> _continue() async {
     if (_pageCount == 0) return;
@@ -127,7 +136,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
       for (var index = 0; index < groups.length; index++)
         PdfSplitOutput(
           fileName:
-              '${_baseName}_part_${(index + 1).toString().padLeft(totalDigits, '0')}',
+              '${_baseName}_${(index + 1).toString().padLeft(totalDigits, '0')}',
           pageNumbers: groups[index],
         ),
     ];
