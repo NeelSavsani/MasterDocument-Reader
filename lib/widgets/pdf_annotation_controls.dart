@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
@@ -14,13 +15,19 @@ class PdfAnnotationControls extends StatelessWidget {
     required this.onBrushSizeChanged,
     required this.onEraserSizeChanged,
     required this.onEraseModeChanged,
+    this.interactionController,
+    this.drawingEnabled = false,
+    this.onDrawingEnabledChanged,
     this.onUndo,
     this.canUndo = false,
     this.onRedo,
     this.canRedo = false,
     this.onClear,
     super.key,
-  });
+  }) : assert(
+         interactionController != null || onDrawingEnabledChanged != null,
+         'Provide either interactionController or onDrawingEnabledChanged.',
+       );
 
   static const palette = <Color>[
     Colors.black,
@@ -42,6 +49,9 @@ class PdfAnnotationControls extends StatelessWidget {
   final ValueChanged<double> onBrushSizeChanged;
   final ValueChanged<double> onEraserSizeChanged;
   final ValueChanged<bool> onEraseModeChanged;
+  final PdfInteractionController? interactionController;
+  final bool drawingEnabled;
+  final ValueChanged<bool>? onDrawingEnabledChanged;
   final VoidCallback? onUndo;
   final bool canUndo;
   final VoidCallback? onRedo;
@@ -185,6 +195,11 @@ class PdfAnnotationControls extends StatelessWidget {
                 icon: const Icon(Symbols.ink_eraser, size: 18),
                 label: const Text('Eraser', style: TextStyle(fontSize: 12)),
               ),
+              PdfAnnotationModeButton(
+                interactionController: interactionController,
+                drawingEnabled: drawingEnabled,
+                onChanged: onDrawingEnabledChanged,
+              ),
               if (onClear != null)
                 IconButton(
                   tooltip: 'Clear annotations on this page',
@@ -204,4 +219,54 @@ class PdfAnnotationControls extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Shared Navigation/Drawing mode switch used by PDF annotation toolbars.
+class PdfAnnotationModeButton extends StatelessWidget {
+  const PdfAnnotationModeButton({
+    this.interactionController,
+    this.drawingEnabled = false,
+    this.onChanged,
+    super.key,
+  }) : assert(
+         interactionController != null || onChanged != null,
+         'Provide either interactionController or onChanged.',
+       );
+
+  final PdfInteractionController? interactionController;
+  final bool drawingEnabled;
+  final ValueChanged<bool>? onChanged;
+
+  Widget _buildButton(bool activeDrawing) => IconButton.filledTonal(
+    tooltip: activeDrawing
+        ? 'Switch to navigation mode'
+        : 'Switch to drawing mode',
+    onPressed: () {
+      final controller = interactionController;
+      if (controller != null) {
+        final next = !controller.isDrawingMode;
+        controller.setDrawingEnabled(next);
+        onChanged?.call(next);
+      } else {
+        onChanged?.call(!activeDrawing);
+      }
+    },
+    style: IconButton.styleFrom(
+      backgroundColor: activeDrawing
+          ? AppColors.selectedBlue
+          : AppColors.mainBackground,
+      foregroundColor: Colors.white,
+    ),
+    icon: Icon(activeDrawing ? Icons.draw_outlined : Icons.pan_tool_alt),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = interactionController;
+    if (controller == null) return _buildButton(drawingEnabled);
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => _buildButton(controller.isDrawingMode),
+    );
+  }
 }

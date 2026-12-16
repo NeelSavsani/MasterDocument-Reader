@@ -13,6 +13,8 @@ import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_drawing.dart';
 import 'package:masterdocumentreader/services/page_template_geometry.dart';
+import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
+import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
@@ -20,13 +22,6 @@ import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 enum _EditorTool { text, addText, image, annotate, sign }
 
 enum _TextResizeAxes { horizontal, vertical, both }
-
-class _CanvasPointer {
-  const _CanvasPointer(this.pageIndex, this.position);
-
-  final int pageIndex;
-  final Offset position;
-}
 
 class CreatePdfEditorScreen extends StatefulWidget {
   const CreatePdfEditorScreen({super.key, required this.configuration});
@@ -42,26 +37,20 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   late final List<DocumentEditorPage> _pages;
   late final List<ValueNotifier<int>> _pageRevisions;
-  late final List<ValueNotifier<int>> _annotationRevisions;
-  final ScrollController _pageScroll = ScrollController();
+  final PdfInteractionController _interaction = PdfInteractionController();
+  final PdfLiveAnnotationController _liveAnnotations =
+      PdfLiveAnnotationController();
+  final TransformationController _viewController = TransformationController();
   final List<List<DocumentEditorPage>> _undoHistory = [];
   final List<List<DocumentEditorPage>> _redoHistory = [];
   final List<List<List<Offset>>> _savedSignatures = [];
   final Set<int> _objectPointerIds = <int>{};
-  final Set<int> _annotationPointerIds = <int>{};
-  final Set<int> _zoomPanPointerIds = <int>{};
-  final Map<int, _CanvasPointer> _canvasPointers = <int, _CanvasPointer>{};
-  final Set<int> _pagesWithCancelledObjectGesture = <int>{};
-  late final List<double> _pageZoomScales;
-  late final List<Offset> _pageZoomOffsets;
-  int? _pinchingPageIndex;
-  double _pinchStartDistance = 0;
-  double _pinchStartScale = 1;
-  Offset _pinchContentFocal = Offset.zero;
-  int? _canvasPanPageIndex;
-  Offset? _canvasPanStartPosition;
-  Offset _canvasPanStartOffset = Offset.zero;
-  List<Offset> _activeStrokePoints = [];
+  final Set<int> _canvasPointers = <int>{};
+  final Map<int, Offset> _tapDownPositions = <int, Offset>{};
+  bool _multiTouchTapCancelled = false;
+  Offset? _doubleTapLocalPosition;
+  double _lastViewportWidth = 0;
+  double _lastViewportHeight = 0;
   Offset? _transformStartGlobalPosition;
   DocumentEditorObject? _transformStartObject;
   int _nextObjectId = 0;
@@ -98,27 +87,31 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       _config.pageCount,
       (_) => ValueNotifier<int>(0),
     );
-    _annotationRevisions = List<ValueNotifier<int>>.generate(
-      _config.pageCount,
-      (_) => ValueNotifier<int>(0),
-    );
-    _pageZoomScales = List<double>.filled(_config.pageCount, 1);
-    _pageZoomOffsets = List<Offset>.filled(_config.pageCount, Offset.zero);
-    _pageScroll.addListener(_updateActivePageFromScroll);
+    _interaction.addListener(_onInteractionModeChanged);
+    _viewController.addListener(_updateActivePageFromViewport);
   }
 
   @override
   void dispose() {
-    _pageScroll
-      ..removeListener(_updateActivePageFromScroll)
+    _interaction
+      ..removeListener(_onInteractionModeChanged)
       ..dispose();
+    _viewController
+      ..removeListener(_updateActivePageFromViewport)
+      ..dispose();
+    _liveAnnotations.dispose();
     for (final revision in _pageRevisions) {
       revision.dispose();
     }
-    for (final revision in _annotationRevisions) {
-      revision.dispose();
-    }
     super.dispose();
+  }
+
+  void _onInteractionModeChanged() {
+    if (!_interaction.canDraw) {
+      _liveAnnotations.cancelActive();
+      _eraseUndoRecorded = false;
+      _lastErasePoint = null;
+    }
   }
 
   List<DocumentEditorPage> _copyPages(List<DocumentEditorPage> pages) =>
@@ -142,11 +135,11 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         _pages[i].strokes
           ..clear()
           ..addAll(previous[i].strokes);
-        _annotationRevisions[i].value++;
       }
       _selectedObjectId = null;
       _dirty = _undoHistory.isNotEmpty;
     });
+    _liveAnnotations.bumpRevision();
   }
 
   void _redo() {
@@ -161,19 +154,25 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         _pages[i].strokes
           ..clear()
           ..addAll(next[i].strokes);
-        _annotationRevisions[i].value++;
       }
       _selectedObjectId = null;
       _dirty = true;
     });
+    _liveAnnotations.bumpRevision();
   }
 
-  void _updateActivePageFromScroll() {
-    if (!_pageScroll.hasClients) return;
-    final screenWidth = MediaQuery.sizeOf(context).width - 32;
+  void _updateActivePageFromViewport() {
+    if (_lastViewportWidth <= 0 || _lastViewportHeight <= 0 || _pages.isEmpty) {
+      return;
+    }
+    final pageWidth = math.max(120.0, _lastViewportWidth - 32);
     final pageHeight =
-        screenWidth / (_config.pageWidthMm / _config.pageHeightMm);
-    final pageIndex = ((_pageScroll.offset + 1) / (pageHeight + 20))
+        pageWidth / (_config.pageWidthMm / _config.pageHeightMm);
+    final scale = _viewController.value.getMaxScaleOnAxis();
+    if (scale <= 0 || !scale.isFinite) return;
+    final ty = _viewController.value.getTranslation().y;
+    final centerY = (_lastViewportHeight / 2 - ty) / scale;
+    final pageIndex = ((centerY - 20) / (pageHeight + 20))
         .floor()
         .clamp(0, _pages.length - 1);
     if (pageIndex != _activePage && mounted) {
@@ -277,10 +276,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     int pageIndex,
     Offset globalPosition,
   ) {
-    if (_pinchingPageIndex == pageIndex ||
-        _pagesWithCancelledObjectGesture.contains(pageIndex)) {
-      return;
-    }
     _recordChange();
     _transformStartGlobalPosition = globalPosition;
     _transformStartObject = object;
@@ -296,184 +291,159 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   }
 
   void _lockObjectPointer(PointerDownEvent event) {
-    if (_objectPointerIds.add(event.pointer)) setState(() {});
+    if (_objectPointerIds.add(event.pointer)) {
+      _interaction.setObjectInteractionLocked(_objectPointerIds.isNotEmpty);
+    }
   }
 
   void _unlockObjectPointer(PointerEvent event) {
-    if (_objectPointerIds.remove(event.pointer) && mounted) setState(() {});
+    if (_objectPointerIds.remove(event.pointer)) {
+      _interaction.setObjectInteractionLocked(_objectPointerIds.isNotEmpty);
+    }
   }
 
-  void _handleCanvasPointerDown(PointerDownEvent event, int pageIndex) {
-    _lockAnnotationPointer(event);
-    final selected = _selectedObject;
-    if (pageIndex == _activePage &&
-        selected?.type == DocumentObjectType.text &&
-        _isNearTextResizeHandle(
-          _toCanvasPosition(event.localPosition, pageIndex),
-          selected!,
-        )) {
-      _objectPointerIds.add(event.pointer);
+  void _handleCanvasPointerDown(
+    PointerDownEvent event,
+    int pageIndex,
+    Size pageSize,
+  ) {
+    _canvasPointers.add(event.pointer);
+    _tapDownPositions[event.pointer] = event.position;
+    if (_canvasPointers.length > 1) {
+      _multiTouchTapCancelled = true;
+      _liveAnnotations.cancelActive();
+      _eraseUndoRecorded = false;
+      _lastErasePoint = null;
+      return;
     }
-    _canvasPointers[event.pointer] = _CanvasPointer(
-      pageIndex,
-      event.localPosition,
-    );
-    final pagePointers = _canvasPointers.entries
-        .where((entry) => entry.value.pageIndex == pageIndex)
-        .take(2)
-        .toList();
-    if (pagePointers.length == 2) {
-      if (_activePage != pageIndex) {
-        _activePage = pageIndex;
-        _selectedObjectId = null;
+    _multiTouchTapCancelled = false;
+
+    if (_tool == _EditorTool.annotate && _interaction.canDraw) {
+      _activePage = pageIndex;
+      final point = PdfAnnotationDrawing.normalizedPoint(
+        event.localPosition,
+        pageSize,
+      );
+      if (_eraseMode) {
+        _eraseUndoRecorded = false;
+        _lastErasePoint = point;
+        _eraseAt(pageIndex, point, pageSize);
+      } else {
+        _liveAnnotations.beginStroke(
+          pageIndex,
+          point,
+          color: _brushColor,
+          width: _brushSize / 100,
+        );
       }
-      final first = pagePointers[0].value.position;
-      final second = pagePointers[1].value.position;
-      final scale = _pageZoomScales[pageIndex];
-      final focal = (first + second) / 2;
-      _pinchingPageIndex = pageIndex;
-      _pinchStartDistance = (second - first).distance;
-      _pinchStartScale = scale;
-      _pinchContentFocal = (focal - _pageZoomOffsets[pageIndex]) / scale;
-      _pagesWithCancelledObjectGesture.add(pageIndex);
-      _endObjectTransform();
-      if (_tool == _EditorTool.annotate) _finishAnnotation();
-      _canvasPanPageIndex = null;
-      _canvasPanStartPosition = null;
-    } else if (_pageZoomScales[pageIndex] > 1) {
-      _zoomPanPointerIds.add(event.pointer);
-    }
-    if (_pinchingPageIndex == pageIndex ||
-        _zoomPanPointerIds.contains(event.pointer) ||
-        _objectPointerIds.isNotEmpty ||
-        _annotationPointerIds.isNotEmpty) {
-      if (mounted) setState(() {});
     }
   }
 
-  void _handleCanvasPointerMove(PointerMoveEvent event, int pageIndex) {
-    final pointer = _canvasPointers[event.pointer];
-    if (pointer == null || pointer.pageIndex != pageIndex) return;
-    _canvasPointers[event.pointer] = _CanvasPointer(
-      pageIndex,
+  void _handleCanvasPointerMove(
+    PointerMoveEvent event,
+    int pageIndex,
+    Size pageSize,
+  ) {
+    if (!_canvasPointers.contains(event.pointer) ||
+        _canvasPointers.length > 1) {
+      return;
+    }
+    if (_tool != _EditorTool.annotate || !_interaction.canDraw) return;
+    final activePage = _liveAnnotations.activePageIndex ?? pageIndex;
+    if (activePage != pageIndex) return;
+    final point = PdfAnnotationDrawing.normalizedPoint(
       event.localPosition,
+      pageSize,
     );
-    if (_pinchingPageIndex != pageIndex) return;
-    final pagePointers = _canvasPointers.values
-        .where((item) => item.pageIndex == pageIndex)
-        .take(2)
-        .toList();
-    if (pagePointers.length < 2 || _pinchStartDistance <= 0) return;
-    final first = pagePointers[0].position;
-    final second = pagePointers[1].position;
-    final focal = (first + second) / 2;
-    final distance = (second - first).distance;
-    final scale = (_pinchStartScale * distance / _pinchStartDistance)
-        .clamp(1.0, 4.0)
-        .toDouble();
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final pageWidth = screenWidth - 32;
-    final pageHeight = pageWidth / (_config.pageWidthMm / _config.pageHeightMm);
-    final offset = _clampPageOffset(
-      focal - _pinchContentFocal * scale,
-      Size(pageWidth, pageHeight),
-      scale,
-    );
-    setState(() {
-      _pageZoomScales[pageIndex] = scale;
-      _pageZoomOffsets[pageIndex] = offset;
-    });
+    if (_eraseMode) {
+      final previous = _lastErasePoint ?? point;
+      for (final sample in PdfAnnotationDrawing.interpolateEraserPath(
+        from: previous,
+        to: point,
+        pageSize: pageSize,
+        eraserSize: _eraserSize,
+      )) {
+        _eraseAt(pageIndex, sample, pageSize);
+      }
+      _lastErasePoint = point;
+    } else {
+      _liveAnnotations.appendStrokePoint(point);
+    }
   }
 
   void _handleCanvasPointerUp(PointerEvent event, int pageIndex) {
+    final downPosition = _tapDownPositions.remove(event.pointer);
     _canvasPointers.remove(event.pointer);
-    _zoomPanPointerIds.remove(event.pointer);
-    _objectPointerIds.remove(event.pointer);
-    _unlockAnnotationPointer(event);
-    final remainingOnPage = _canvasPointers.values.any(
-      (pointer) => pointer.pageIndex == pageIndex,
-    );
-    if (!remainingOnPage) {
-      _pagesWithCancelledObjectGesture.remove(pageIndex);
-      if (_pinchingPageIndex == pageIndex) _pinchingPageIndex = null;
-      if (_canvasPanPageIndex == pageIndex) {
-        _canvasPanPageIndex = null;
-        _canvasPanStartPosition = null;
+    if (_tool == _EditorTool.annotate && _interaction.canDraw) {
+      if (_canvasPointers.isEmpty) {
+        if (_eraseMode) {
+          _eraseUndoRecorded = false;
+          _lastErasePoint = null;
+        } else {
+          final completed = _liveAnnotations.takeActiveStroke();
+          if (completed != null) {
+            _recordChange();
+            _pages[completed.pageIndex].strokes.add(
+              DocumentEditorStroke(
+                points: completed.stroke.points,
+                color: completed.stroke.color,
+                width: completed.stroke.width,
+              ),
+            );
+            _liveAnnotations.bumpRevision();
+            if (mounted) setState(() {});
+          }
+        }
+      }
+      return;
+    }
+
+    if (!_multiTouchTapCancelled &&
+        _canvasPointers.isEmpty &&
+        downPosition != null &&
+        (event.position - downPosition).distance < 18.0 &&
+        (_activePage != pageIndex || _selectedObjectId != null)) {
+      if (mounted) {
+        setState(() {
+          _activePage = pageIndex;
+          _selectedObjectId = null;
+        });
       }
     }
-    if (mounted) setState(() {});
+    if (_canvasPointers.isEmpty) _multiTouchTapCancelled = false;
   }
 
-  Offset _clampPageOffset(Offset offset, Size size, double scale) => Offset(
-    offset.dx.clamp(size.width * (1 - scale), 0.0).toDouble(),
-    offset.dy.clamp(size.height * (1 - scale), 0.0).toDouble(),
-  );
-
-  Offset _toCanvasPosition(Offset position, int pageIndex) =>
-      (position - _pageZoomOffsets[pageIndex]) / _pageZoomScales[pageIndex];
-
-  bool _isNearTextResizeHandle(Offset point, DocumentEditorObject object) {
-    final pageWidth = MediaQuery.sizeOf(context).width - 32;
-    final pageHeight = pageWidth / (_config.pageWidthMm / _config.pageHeightMm);
-    final rect = Rect.fromLTWH(
-      object.x * pageWidth,
-      object.y * pageHeight,
-      object.width * pageWidth,
-      object.height * pageHeight,
-    );
-    const hitRadius = 22.0;
-    final withinHorizontal =
-        point.dx >= rect.left - hitRadius && point.dx <= rect.right + hitRadius;
-    final withinVertical =
-        point.dy >= rect.top - hitRadius && point.dy <= rect.bottom + hitRadius;
-    final nearTop = (point.dy - rect.top).abs() <= hitRadius;
-    final nearBottom = (point.dy - rect.bottom).abs() <= hitRadius;
-    final nearLeft = (point.dx - rect.left).abs() <= hitRadius;
-    final nearRight = (point.dx - rect.right).abs() <= hitRadius;
-    return (withinHorizontal && (nearTop || nearBottom)) ||
-        (withinVertical && (nearLeft || nearRight));
+  void _handleCanvasPointerCancel(PointerCancelEvent event) {
+    _tapDownPositions.remove(event.pointer);
+    _canvasPointers.remove(event.pointer);
+    _liveAnnotations.cancelActive();
+    _eraseUndoRecorded = false;
+    _lastErasePoint = null;
+    if (_canvasPointers.isEmpty) _multiTouchTapCancelled = false;
   }
 
-  void _startCanvasPan(int pageIndex, DragStartDetails details) {
-    if (_pinchingPageIndex == pageIndex ||
-        _pageZoomScales[pageIndex] <= 1 ||
-        _objectPointerIds.isNotEmpty) {
+  void _toggleDoubleTapZoom(Size viewportSize, double contentHeight) {
+    if (!_interaction.canNavigateDocument) return;
+    final currentScale = _viewController.value.getMaxScaleOnAxis();
+    if (currentScale > 1.05) {
+      _viewController.value = Matrix4.identity();
       return;
     }
-    _canvasPanPageIndex = pageIndex;
-    _canvasPanStartPosition = details.localPosition;
-    _canvasPanStartOffset = _pageZoomOffsets[pageIndex];
+    const targetScale = 2.5;
+    final focal = _doubleTapLocalPosition ?? viewportSize.center(Offset.zero);
+    final sceneFocal = _viewController.toScene(focal);
+    final minX = viewportSize.width * (1 - targetScale);
+    final minY = math.min(0.0, viewportSize.height - contentHeight * targetScale);
+    final tx = (focal.dx - sceneFocal.dx * targetScale).clamp(minX, 0.0);
+    final ty = (focal.dy - sceneFocal.dy * targetScale).clamp(minY, 0.0);
+    _viewController.value = Matrix4.identity()
+      ..translateByDouble(tx.toDouble(), ty.toDouble(), 0, 1)
+      ..scaleByDouble(targetScale, targetScale, 1, 1);
   }
 
-  void _updateCanvasPan(
-    int pageIndex,
-    DragUpdateDetails details,
-    Size pageSize,
-  ) {
-    if (_canvasPanPageIndex != pageIndex || _canvasPanStartPosition == null) {
-      return;
-    }
-    final delta = details.localPosition - _canvasPanStartPosition!;
-    setState(() {
-      _pageZoomOffsets[pageIndex] = _clampPageOffset(
-        _canvasPanStartOffset + delta,
-        pageSize,
-        _pageZoomScales[pageIndex],
-      );
-    });
-  }
-
-  void _lockAnnotationPointer(PointerDownEvent event) {
-    if (_tool == _EditorTool.annotate &&
-        _annotationPointerIds.add(event.pointer)) {
-      setState(() {});
-    }
-  }
-
-  void _unlockAnnotationPointer(PointerEvent event) {
-    if (_annotationPointerIds.remove(event.pointer) && mounted) {
-      setState(() {});
-    }
+  double get _currentViewScale {
+    final scale = _viewController.value.getMaxScaleOnAxis();
+    return scale > 0 && scale.isFinite ? scale : 1.0;
   }
 
   void _moveObject(
@@ -482,15 +452,10 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     Size pageSize,
     int pageIndex,
   ) {
-    if (_pinchingPageIndex != null ||
-        _pagesWithCancelledObjectGesture.isNotEmpty) {
-      return;
-    }
     final start = _transformStartObject ?? object;
     final pointerStart =
         _transformStartGlobalPosition ?? details.globalPosition;
-    final delta =
-        (details.globalPosition - pointerStart) / _pageZoomScales[pageIndex];
+    final delta = (details.globalPosition - pointerStart) / _currentViewScale;
     final x = (start.x + delta.dx / pageSize.width)
         .clamp(0.0, 1 - start.width)
         .toDouble();
@@ -509,15 +474,10 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     bool fromLeft = false,
     bool fromTop = false,
   }) {
-    if (_pinchingPageIndex != null ||
-        _pagesWithCancelledObjectGesture.isNotEmpty) {
-      return;
-    }
     final start = _transformStartObject ?? object;
     final pointerStart =
         _transformStartGlobalPosition ?? details.globalPosition;
-    final delta =
-        (details.globalPosition - pointerStart) / _pageZoomScales[pageIndex];
+    final delta = (details.globalPosition - pointerStart) / _currentViewScale;
     final minWidth = math.min(.08, 1 - start.x);
     final minHeight = math.min(.06, 1 - start.y);
     var width = (start.width + delta.dx / pageSize.width)
@@ -680,7 +640,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     if (_currentPage.strokes.isEmpty) return;
     _recordChange();
     setState(_currentPage.strokes.clear);
-    _annotationRevisions[_activePage].value++;
+    _liveAnnotations.bumpRevision();
   }
 
   Future<void> _pickImages() async {
@@ -845,58 +805,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     });
   }
 
-  Offset _pagePoint(Offset local, Size pageSize) =>
-      PdfAnnotationDrawing.normalizedPoint(local, pageSize);
-
-  void _startAnnotation(DragStartDetails details, Size pageSize) {
-    if (_tool != _EditorTool.annotate) return;
-    final point = _pagePoint(details.localPosition, pageSize);
-    if (_eraseMode) {
-      _eraseUndoRecorded = false;
-      _lastErasePoint = point;
-      _eraseAt(point, pageSize);
-      return;
-    }
-    _recordChange();
-    _activeStrokePoints = [point];
-    _currentPage.strokes.add(
-      DocumentEditorStroke(
-        points: _activeStrokePoints,
-        color: _brushColor,
-        width: _brushSize / 100,
-      ),
-    );
-    setState(() {});
-    _annotationRevisions[_activePage].value++;
-  }
-
-  void _updateAnnotation(DragUpdateDetails details, Size pageSize) {
-    if (_tool != _EditorTool.annotate) return;
-    if (_eraseMode) {
-      final point = _pagePoint(details.localPosition, pageSize);
-      final previous = _lastErasePoint ?? point;
-      for (final sample in PdfAnnotationDrawing.interpolateEraserPath(
-        from: previous,
-        to: point,
-        pageSize: pageSize,
-        eraserSize: _eraserSize,
-      )) {
-        _eraseAt(sample, pageSize);
-      }
-      _lastErasePoint = point;
-      return;
-    }
-    _activeStrokePoints.add(_pagePoint(details.localPosition, pageSize));
-    _annotationRevisions[_activePage].value++;
-  }
-
-  void _eraseAt(Offset point, Size pageSize) {
+  void _eraseAt(int pageIndex, Offset point, Size pageSize) {
+    final page = _pages[pageIndex];
     final eraserCenter = Offset(
       point.dx * pageSize.width,
       point.dy * pageSize.height,
     );
     final radius = _eraserSize / 200 * pageSize.width;
-    final hitStrokes = _currentPage.strokes
+    final hitStrokes = page.strokes
         .where(
           (stroke) => PdfAnnotationDrawing.strokeIntersectsEraser(
             stroke: stroke,
@@ -913,14 +829,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       _eraseUndoRecorded = true;
       setState(() {});
     }
-    _currentPage.strokes.removeWhere(hitStrokes.contains);
-    _annotationRevisions[_activePage].value++;
-  }
-
-  void _finishAnnotation() {
-    _activeStrokePoints = [];
-    _eraseUndoRecorded = false;
-    _lastErasePoint = null;
+    page.strokes.removeWhere(hitStrokes.contains);
+    _liveAnnotations.bumpRevision();
   }
 
   void _showMessage(String message) {
@@ -1189,8 +1099,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final aspectRatio = _config.pageWidthMm / _config.pageHeightMm;
-    final pageWidth = MediaQuery.sizeOf(context).width - 32;
-    final pageHeight = pageWidth / aspectRatio;
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
       appBar: AppBar(
@@ -1239,20 +1147,79 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           ),
         ],
       ),
-      body: ListView.separated(
-        controller: _pageScroll,
-        physics:
-            _objectPointerIds.isNotEmpty ||
-                _annotationPointerIds.isNotEmpty ||
-                _zoomPanPointerIds.isNotEmpty ||
-                _pinchingPageIndex != null
-            ? const NeverScrollableScrollPhysics()
-            : const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 30),
-        itemCount: _pages.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 20),
-        itemBuilder: (context, pageIndex) =>
-            _buildPage(pageIndex, pageWidth, pageHeight, aspectRatio),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final viewportWidth = constraints.maxWidth;
+          final viewportHeight = constraints.maxHeight;
+          _lastViewportWidth = viewportWidth;
+          _lastViewportHeight = viewportHeight;
+          final pageWidth = math.max(120.0, viewportWidth - 32);
+          final pageHeight = pageWidth / aspectRatio;
+          final contentHeight =
+              20.0 +
+              _pages.length * pageHeight +
+              math.max(0, _pages.length - 1) * 20.0 +
+              30.0;
+          final documentContent = ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: viewportWidth,
+              minHeight: viewportHeight,
+            ),
+            child: SizedBox(
+              width: viewportWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 20),
+                  for (var pageIndex = 0; pageIndex < _pages.length; pageIndex++)
+                    ...[
+                      if (pageIndex > 0) const SizedBox(height: 20),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildPage(
+                          pageIndex,
+                          pageWidth,
+                          pageHeight,
+                          aspectRatio,
+                        ),
+                      ),
+                    ],
+                  const SizedBox(height: 30),
+                ],
+              ),
+            ),
+          );
+          return ListenableBuilder(
+            listenable: _interaction,
+            builder: (context, child) {
+              final canNavigate = _interaction.canNavigateDocument;
+              return GestureDetector(
+                onDoubleTapDown: canNavigate
+                    ? (details) =>
+                          _doubleTapLocalPosition = details.localPosition
+                    : null,
+                onDoubleTap: canNavigate
+                    ? () => _toggleDoubleTapZoom(
+                        Size(viewportWidth, viewportHeight),
+                        contentHeight,
+                      )
+                    : null,
+                child: InteractiveViewer(
+                  transformationController: _viewController,
+                  constrained: false,
+                  boundaryMargin: EdgeInsets.zero,
+                  minScale: 1.0,
+                  maxScale: 4.0,
+                  panAxis: PanAxis.free,
+                  panEnabled: canNavigate,
+                  scaleEnabled: canNavigate,
+                  child: child!,
+                ),
+              );
+            },
+            child: documentContent,
+          );
+        },
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -1276,123 +1243,45 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     return Listener(
       key: ValueKey('page-canvas-$pageIndex'),
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) => _handleCanvasPointerDown(event, pageIndex),
-      onPointerMove: (event) => _handleCanvasPointerMove(event, pageIndex),
+      onPointerDown: (event) =>
+          _handleCanvasPointerDown(event, pageIndex, size),
+      onPointerMove: (event) =>
+          _handleCanvasPointerMove(event, pageIndex, size),
       onPointerUp: (event) => _handleCanvasPointerUp(event, pageIndex),
-      onPointerCancel: (event) => _handleCanvasPointerUp(event, pageIndex),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (_pinchingPageIndex == pageIndex ||
-              _pagesWithCancelledObjectGesture.contains(pageIndex)) {
-            return;
-          }
-          setState(() {
-            _activePage = pageIndex;
-            _selectedObjectId = null;
-          });
-        },
-        onPanStart: _tool == _EditorTool.annotate
-            ? (details) {
-                if (_pinchingPageIndex == pageIndex) return;
-                _activePage = pageIndex;
-                _startAnnotation(
-                  DragStartDetails(
-                    globalPosition: details.globalPosition,
-                    localPosition: _toCanvasPosition(
-                      details.localPosition,
-                      pageIndex,
-                    ),
-                  ),
-                  size,
-                );
-              }
-            : _pageZoomScales[pageIndex] > 1
-            ? (details) => _startCanvasPan(pageIndex, details)
-            : null,
-        onPanUpdate: _tool == _EditorTool.annotate
-            ? (details) {
-                if (_pinchingPageIndex == pageIndex) return;
-                _updateAnnotation(
-                  DragUpdateDetails(
-                    globalPosition: details.globalPosition,
-                    delta: details.delta / _pageZoomScales[pageIndex],
-                    primaryDelta: details.primaryDelta,
-                    localPosition: _toCanvasPosition(
-                      details.localPosition,
-                      pageIndex,
-                    ),
-                  ),
-                  size,
-                );
-              }
-            : _pageZoomScales[pageIndex] > 1
-            ? (details) => _updateCanvasPan(pageIndex, details, size)
-            : null,
-        onPanEnd: _tool == _EditorTool.annotate
-            ? (_) => _finishAnnotation()
-            : _pageZoomScales[pageIndex] > 1
-            ? (_) {
-                _canvasPanPageIndex = null;
-                _canvasPanStartPosition = null;
-              }
-            : null,
-        onPanCancel: _tool == _EditorTool.annotate
-            ? _finishAnnotation
-            : _pageZoomScales[pageIndex] > 1
-            ? () {
-                _canvasPanPageIndex = null;
-                _canvasPanStartPosition = null;
-              }
-            : null,
-        child: AspectRatio(
-          aspectRatio: ratio,
-          child: ValueListenableBuilder<int>(
-            valueListenable: _pageRevisions[pageIndex],
-            builder: (context, _, _) => ClipRect(
-              child: Transform(
-                alignment: Alignment.topLeft,
-                transform: Matrix4.identity()
-                  ..translateByDouble(
-                    _pageZoomOffsets[pageIndex].dx,
-                    _pageZoomOffsets[pageIndex].dy,
-                    0,
-                    1,
-                  )
-                  ..scaleByDouble(
-                    _pageZoomScales[pageIndex],
-                    _pageZoomScales[pageIndex],
-                    1,
-                    1,
-                  ),
-                child: SizedBox(
-                  width: width,
-                  height: height,
-                  child: Stack(
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      Positioned.fill(
-                        child: DocumentTemplatePage(
-                          template: _config.template,
-                          pageColor: _config.pageColor,
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: _AnnotationPainter(
-                              page.strokes,
-                              _annotationRevisions[pageIndex],
-                            ),
-                          ),
-                        ),
-                      ),
-                      for (final object in page.objects)
-                        _buildObject(object, size, pageIndex),
-                    ],
+      onPointerCancel: _handleCanvasPointerCancel,
+      child: AspectRatio(
+        aspectRatio: ratio,
+        child: ValueListenableBuilder<int>(
+          valueListenable: _pageRevisions[pageIndex],
+          builder: (context, _, _) => SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned.fill(
+                  child: DocumentTemplatePage(
+                    template: _config.template,
+                    pageColor: _config.pageColor,
                   ),
                 ),
-              ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: PdfPageInkPainter(
+                        controller: _liveAnnotations,
+                        pageIndex: pageIndex,
+                        externalStrokesForPage: (index) =>
+                            _pages[index].strokes,
+                        strokeWidthForSize: (stroke, pageSize) =>
+                            stroke.width * pageSize.width,
+                      ),
+                    ),
+                  ),
+                ),
+                for (final object in page.objects)
+                  _buildObject(object, size, pageIndex),
+              ],
             ),
           ),
         ),
@@ -1454,154 +1343,148 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       top: pageSize.height * object.y,
       width: width,
       height: height,
-      child: RepaintBoundary(
-        child: Listener(
-          key: ValueKey('object-${object.id}'),
-          onPointerDown: _tool == _EditorTool.annotate
-              ? null
-              : _lockObjectPointer,
-          onPointerUp: _tool == _EditorTool.annotate
-              ? null
-              : _unlockObjectPointer,
-          onPointerCancel: _tool == _EditorTool.annotate
-              ? null
-              : _unlockObjectPointer,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () async {
-              _selectObject(object, pageIndex);
-              if (object.type == DocumentObjectType.text) {
-                await _editTextObject(object, pageIndex);
-              }
-            },
-            onPanStart: _tool == _EditorTool.annotate
-                ? null
-                : (details) => _beginObjectTransform(
-                    object,
-                    pageIndex,
-                    details.globalPosition,
-                  ),
-            onPanUpdate: _tool == _EditorTool.annotate
-                ? null
-                : (details) =>
-                      _moveObject(object, details, pageSize, pageIndex),
-            onPanEnd: _tool == _EditorTool.annotate
-                ? null
-                : (_) => _endObjectTransform(),
-            onPanCancel: _tool == _EditorTool.annotate
-                ? null
-                : _endObjectTransform,
-            child: DecoratedBox(
-              decoration: selected
-                  ? BoxDecoration(
-                      border: Border.all(
-                        color: AppColors.selectedBlue,
-                        width: 1.5,
+      child: IgnorePointer(
+        ignoring: _tool == _EditorTool.annotate,
+        child: RepaintBoundary(
+          child: Listener(
+            key: ValueKey('object-${object.id}'),
+            onPointerDown: _lockObjectPointer,
+            onPointerUp: _unlockObjectPointer,
+            onPointerCancel: _unlockObjectPointer,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                _selectObject(object, pageIndex);
+                if (object.type == DocumentObjectType.text) {
+                  await _editTextObject(object, pageIndex);
+                }
+              },
+              onPanStart: (details) => _beginObjectTransform(
+                object,
+                pageIndex,
+                details.globalPosition,
+              ),
+              onPanUpdate: (details) =>
+                  _moveObject(object, details, pageSize, pageIndex),
+              onPanEnd: (_) => _endObjectTransform(),
+              onPanCancel: _endObjectTransform,
+              child: DecoratedBox(
+                decoration: selected
+                    ? BoxDecoration(
+                        border: Border.all(
+                          color: AppColors.selectedBlue,
+                          width: 1.5,
+                        ),
+                      )
+                    : const BoxDecoration(),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(child: child),
+                    if (selected && object.type == DocumentObjectType.text) ...[
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        left: -22,
+                        top: height / 2 - 22,
+                        axes: _TextResizeAxes.horizontal,
+                        fromLeft: true,
                       ),
-                    )
-                  : const BoxDecoration(),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(child: child),
-                  if (selected && object.type == DocumentObjectType.text) ...[
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      left: -22,
-                      top: height / 2 - 22,
-                      axes: _TextResizeAxes.horizontal,
-                      fromLeft: true,
-                    ),
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      right: -22,
-                      top: height / 2 - 22,
-                      axes: _TextResizeAxes.horizontal,
-                    ),
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      left: width / 2 - 22,
-                      top: -22,
-                      axes: _TextResizeAxes.vertical,
-                      fromTop: true,
-                    ),
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      left: width / 2 - 22,
-                      bottom: -22,
-                      axes: _TextResizeAxes.vertical,
-                    ),
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      left: -22,
-                      top: -22,
-                      axes: _TextResizeAxes.both,
-                      fromLeft: true,
-                      fromTop: true,
-                    ),
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      right: -22,
-                      top: -22,
-                      axes: _TextResizeAxes.both,
-                      fromTop: true,
-                    ),
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      left: -22,
-                      bottom: -22,
-                      axes: _TextResizeAxes.both,
-                      fromLeft: true,
-                    ),
-                    _textResizeHandle(
-                      object,
-                      pageIndex,
-                      pageSize,
-                      right: -22,
-                      bottom: -22,
-                      axes: _TextResizeAxes.both,
-                    ),
-                  ] else if (selected)
-                    Positioned(
-                      right: -11,
-                      bottom: -11,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onPanStart: (details) => _beginObjectTransform(
-                          object,
-                          pageIndex,
-                          details.globalPosition,
-                        ),
-                        onPanUpdate: (details) => _resizeObject(
-                          object,
-                          details,
-                          pageSize,
-                          pageIndex: pageIndex,
-                        ),
-                        onPanEnd: (_) => _endObjectTransform(),
-                        onPanCancel: _endObjectTransform,
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Center(child: _resizeHandleVisual(16)),
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        right: -22,
+                        top: height / 2 - 22,
+                        axes: _TextResizeAxes.horizontal,
+                      ),
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        left: width / 2 - 22,
+                        top: -22,
+                        axes: _TextResizeAxes.vertical,
+                        fromTop: true,
+                      ),
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        left: width / 2 - 22,
+                        bottom: -22,
+                        axes: _TextResizeAxes.vertical,
+                      ),
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        left: -22,
+                        top: -22,
+                        axes: _TextResizeAxes.both,
+                        fromLeft: true,
+                        fromTop: true,
+                      ),
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        right: -22,
+                        top: -22,
+                        axes: _TextResizeAxes.both,
+                        fromTop: true,
+                      ),
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        left: -22,
+                        bottom: -22,
+                        axes: _TextResizeAxes.both,
+                        fromLeft: true,
+                      ),
+                      _textResizeHandle(
+                        object,
+                        pageIndex,
+                        pageSize,
+                        right: -22,
+                        bottom: -22,
+                        axes: _TextResizeAxes.both,
+                      ),
+                    ] else if (selected)
+                      Positioned(
+                        right: -11,
+                        bottom: -11,
+                        child: Listener(
+                          onPointerDown: _lockObjectPointer,
+                          onPointerUp: _unlockObjectPointer,
+                          onPointerCancel: _unlockObjectPointer,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanStart: (details) => _beginObjectTransform(
+                              object,
+                              pageIndex,
+                              details.globalPosition,
+                            ),
+                            onPanUpdate: (details) => _resizeObject(
+                              object,
+                              details,
+                              pageSize,
+                              pageIndex: pageIndex,
+                            ),
+                            onPanEnd: (_) => _endObjectTransform(),
+                            onPanCancel: _endObjectTransform,
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Center(child: _resizeHandleVisual(16)),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1626,25 +1509,30 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     right: right,
     top: top,
     bottom: bottom,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onPanStart: (details) =>
-          _beginObjectTransform(object, pageIndex, details.globalPosition),
-      onPanUpdate: (details) => _resizeObject(
-        object,
-        details,
-        pageSize,
-        pageIndex: pageIndex,
-        axes: axes,
-        fromLeft: fromLeft,
-        fromTop: fromTop,
-      ),
-      onPanEnd: (_) => _endObjectTransform(),
-      onPanCancel: _endObjectTransform,
-      child: SizedBox(
-        width: 44,
-        height: 44,
-        child: Center(child: _resizeHandleVisual(12)),
+    child: Listener(
+      onPointerDown: _lockObjectPointer,
+      onPointerUp: _unlockObjectPointer,
+      onPointerCancel: _unlockObjectPointer,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (details) =>
+            _beginObjectTransform(object, pageIndex, details.globalPosition),
+        onPanUpdate: (details) => _resizeObject(
+          object,
+          details,
+          pageSize,
+          pageIndex: pageIndex,
+          axes: axes,
+          fromLeft: fromLeft,
+          fromTop: fromTop,
+        ),
+        onPanEnd: (_) => _endObjectTransform(),
+        onPanCancel: _endObjectTransform,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(child: _resizeHandleVisual(12)),
+        ),
       ),
     ),
   );
@@ -1834,6 +1722,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     brushSize: _brushSize,
     eraserSize: _eraserSize,
     eraseMode: _eraseMode,
+    interactionController: _interaction,
     onColorChanged: (color) => setState(() {
       _brushColor = color;
       _eraseMode = false;
@@ -1897,7 +1786,12 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     final active = _tool == tool;
     return Expanded(
       child: InkWell(
-        onTap: _saving ? null : onTap,
+        onTap: _saving
+            ? null
+            : () async {
+                _interaction.resetToNavigation();
+                await onTap();
+              },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Column(
@@ -1925,51 +1819,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       ),
     );
   }
-}
-
-class _AnnotationPainter extends CustomPainter {
-  _AnnotationPainter(this.strokes, this.revision) : super(repaint: revision);
-
-  final List<DocumentEditorStroke> strokes;
-  final ValueNotifier<int> revision;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (final stroke in strokes) {
-      if (stroke.points.isEmpty) continue;
-      final paint = Paint()
-        ..color = stroke.color
-        ..strokeWidth = stroke.width * size.width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke;
-      final path = Path()
-        ..moveTo(
-          stroke.points.first.dx * size.width,
-          stroke.points.first.dy * size.height,
-        );
-      for (final point in stroke.points.skip(1)) {
-        path.lineTo(point.dx * size.width, point.dy * size.height);
-      }
-      if (stroke.points.length == 1) {
-        canvas.drawCircle(
-          Offset(
-            stroke.points.first.dx * size.width,
-            stroke.points.first.dy * size.height,
-          ),
-          paint.strokeWidth / 2,
-          paint,
-        );
-      } else {
-        canvas.drawPath(path, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _AnnotationPainter oldDelegate) =>
-      !identical(strokes, oldDelegate.strokes) ||
-      !identical(revision, oldDelegate.revision);
 }
 
 class _SignatureObjectPainter extends CustomPainter {

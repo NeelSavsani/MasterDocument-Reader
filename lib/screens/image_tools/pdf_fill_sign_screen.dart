@@ -7,6 +7,7 @@ import 'package:masterdocumentreader/models/pdf_fill_sign_item.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
+import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -52,22 +53,19 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
   };
 
   final PdfViewerController _viewer = PdfViewerController();
+  final PdfInteractionController _interaction = PdfInteractionController();
   final ValueNotifier<int> _revision = ValueNotifier<int>(0);
   final List<PdfFillSignItem> _items = [];
-  final Map<int, Rect> _renderedPageRects = {};
   PdfFillSignTool? _pendingTool;
   String? _selectedId;
-  String? _draggingId;
-  Offset _dragOffset = Offset.zero;
   List<List<Offset>>? _signaturePaths;
   double _signatureAspectRatio = 2.5;
   bool _saving = false;
   int _id = 0;
 
-  bool get _gestureLocked => _pendingTool != null || _selectedId != null;
-
   @override
   void dispose() {
+    _interaction.dispose();
     _revision.dispose();
     super.dispose();
   }
@@ -103,10 +101,8 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
       );
   }
 
-  _PagePoint? _pagePoint(Offset global) {
+  _PagePoint? _documentPagePoint(Offset documentPoint) {
     if (!_viewer.isReady) return null;
-    final documentPoint = _viewer.globalToDocument(global);
-    if (documentPoint == null) return null;
     final rects = _viewer.layout.pageLayouts;
     for (var index = 0; index < rects.length; index++) {
       final rect = rects[index];
@@ -123,89 +119,54 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     return null;
   }
 
-  void _pointerDown(PointerDownEvent event) {
-    final hit = _pagePoint(event.position);
-    if (hit == null) return;
-    if (_isFloatingControlHit(hit)) return;
+  bool _handleViewerTap(PdfViewerGeneralTapHandlerDetails details) {
     if (_pendingTool case final tool?) {
+      final hit = _documentPagePoint(details.documentPosition);
+      if (hit == null) return false;
       final item = _newItem(tool, hit);
       setState(() {
         _items.add(item);
         _selectedId = item.id;
         _pendingTool = null;
         _signaturePaths = null;
-        _draggingId = null;
       });
       _revision.value++;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      return;
+      return true;
     }
-
-    PdfFillSignItem? hitItem;
-    for (final item in _items.reversed) {
-      if (item.pageIndex == hit.pageIndex &&
-          (hit.point.dx - item.center.dx).abs() <= item.width / 2 &&
-          (hit.point.dy - item.center.dy).abs() <= item.height / 2) {
-        hitItem = item;
-        break;
-      }
+    if (_selectedId != null) {
+      setState(() => _selectedId = null);
+      _revision.value++;
+      return true;
     }
-    setState(() {
-      _selectedId = hitItem?.id;
-      _draggingId = hitItem?.id;
-      _dragOffset = hitItem == null ? Offset.zero : hit.point - hitItem.center;
-    });
+    return false;
   }
 
-  bool _isFloatingControlHit(_PagePoint point) {
-    PdfFillSignItem? selected;
-    for (final item in _items) {
-      if (item.id == _selectedId) selected = item;
-    }
-    if (selected == null || selected.pageIndex != point.pageIndex) return false;
-    final renderedRect = _renderedPageRects[point.pageIndex];
-    if (renderedRect == null || renderedRect.height == 0) return false;
-    final documentRect = _viewer.layout.pageLayouts[point.pageIndex];
-    final logicalToDocument = documentRect.height / renderedRect.height;
-    final controlTop =
-        selected.center.dy -
-        selected.height / 2 -
-        (47 * logicalToDocument / documentRect.height);
-    final controlBottom =
-        controlTop + (40 * logicalToDocument / documentRect.height);
-    final controlHalfWidth = 72 * logicalToDocument / documentRect.width;
-    return (point.point.dx - selected.center.dx).abs() <= controlHalfWidth &&
-        point.point.dy >= controlTop &&
-        point.point.dy <=
-            controlBottom + 8 * logicalToDocument / documentRect.height;
-  }
-
-  void _pointerMove(PointerMoveEvent event) {
-    final id = _draggingId;
-    if (id == null) return;
-    final hit = _pagePoint(event.position);
-    if (hit == null) return;
-    final index = _items.indexWhere((item) => item.id == id);
-    if (index < 0 || _items[index].pageIndex != hit.pageIndex) return;
-    final old = _items[index];
-    setState(() {
-      _items[index] = old.copyWith(
-        center: Offset(
-          (hit.point.dx - _dragOffset.dx).clamp(
-            old.width / 2,
-            1 - old.width / 2,
-          ),
-          (hit.point.dy - _dragOffset.dy).clamp(
-            old.height / 2,
-            1 - old.height / 2,
-          ),
-        ),
-      );
-    });
+  void _selectItem(String itemId) {
+    if (_selectedId == itemId) return;
+    setState(() => _selectedId = itemId);
     _revision.value++;
   }
 
-  void _pointerUp(PointerEvent _) => _draggingId = null;
+  void _dragItem(String itemId, Offset delta, Size pageSize) {
+    if (pageSize.width <= 0 || pageSize.height <= 0) return;
+    final index = _items.indexWhere((item) => item.id == itemId);
+    if (index < 0) return;
+    final old = _items[index];
+    _items[index] = old.copyWith(
+      center: Offset(
+        (old.center.dx + delta.dx / pageSize.width).clamp(
+          old.width / 2,
+          1 - old.width / 2,
+        ),
+        (old.center.dy + delta.dy / pageSize.height).clamp(
+          old.height / 2,
+          1 - old.height / 2,
+        ),
+      ),
+    );
+    _revision.value++;
+  }
 
   PdfFillSignItem _newItem(PdfFillSignTool tool, _PagePoint hit) {
     final date = tool == PdfFillSignTool.date ? _dateNow() : null;
@@ -284,7 +245,6 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     setState(() {
       _items.removeWhere((item) => item.id == _selectedId);
       _selectedId = null;
-      _draggingId = null;
     });
     _revision.value++;
   }
@@ -361,65 +321,108 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
 
   List<Widget> _pageOverlay(BuildContext context, Rect pageRect, PdfPage page) {
     final pageIndex = _viewer.document.pages.indexOf(page);
-    if (pageIndex >= 0) _renderedPageRects[pageIndex] = pageRect;
-    final pageItems = _items
-        .where((item) => item.pageIndex == pageIndex)
-        .toList();
-    PdfFillSignItem? selected;
-    for (final item in pageItems) {
-      if (item.id == _selectedId) selected = item;
-    }
     final localPageRect = Offset.zero & pageRect.size;
     return [
       Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          CustomPaint(
-            painter: _FillSignPainter(
-              items: pageItems,
-              selectedId: _selectedId,
-              rect: localPageRect,
-              revision: _revision,
+          IgnorePointer(
+            child: CustomPaint(
+              painter: _FillSignPainter(
+                itemsForPage: () =>
+                    _items.where((item) => item.pageIndex == pageIndex).toList(),
+                selectedIdProvider: () => _selectedId,
+                rect: localPageRect,
+                revision: _revision,
+              ),
             ),
           ),
-          if (selected != null)
-            Positioned(
-              left: (selected.center.dx * pageRect.width - 72).clamp(
-                0.0,
-                math.max(0, pageRect.width - 144),
-              ),
-              top:
-                  (selected.center.dy * pageRect.height -
-                          selected.height * pageRect.height / 2 -
-                          47)
-                      .clamp(0.0, math.max(0, pageRect.height - 40)),
-              child: Material(
-                color: AppColors.cardBackground,
-                borderRadius: BorderRadius.circular(22),
-                elevation: 5,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _floatingButton(
-                      Icons.add,
-                      'Increase size',
-                      () => _resizeSelected(1.15),
+          ValueListenableBuilder<int>(
+            valueListenable: _revision,
+            builder: (context, _, _) {
+              final pageItems = _items
+                  .where((item) => item.pageIndex == pageIndex)
+                  .toList(growable: false);
+              PdfFillSignItem? selected;
+              for (final item in pageItems) {
+                if (item.id == _selectedId) {
+                  selected = item;
+                  break;
+                }
+              }
+              return Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.none,
+                children: [
+                  if (_pendingTool == null)
+                    for (final item in pageItems)
+                      Positioned.fromRect(
+                        rect: Rect.fromCenter(
+                          center: Offset(
+                            item.center.dx * pageRect.width,
+                            item.center.dy * pageRect.height,
+                          ),
+                          width: math.max(36.0, item.width * pageRect.width),
+                          height: math.max(36.0, item.height * pageRect.height),
+                        ),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _selectItem(item.id),
+                          onPanStart: (_) {
+                            _selectItem(item.id);
+                            _interaction.setObjectInteractionLocked(true);
+                          },
+                          onPanUpdate: (details) =>
+                              _dragItem(item.id, details.delta, pageRect.size),
+                          onPanEnd: (_) =>
+                              _interaction.setObjectInteractionLocked(false),
+                          onPanCancel: () =>
+                              _interaction.setObjectInteractionLocked(false),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                  if (selected != null)
+                    Positioned(
+                      left: (selected.center.dx * pageRect.width - 72).clamp(
+                        0.0,
+                        math.max(0, pageRect.width - 144),
+                      ),
+                      top:
+                          (selected.center.dy * pageRect.height -
+                                  selected.height * pageRect.height / 2 -
+                                  47)
+                              .clamp(0.0, math.max(0, pageRect.height - 40)),
+                      child: Material(
+                        color: AppColors.cardBackground,
+                        borderRadius: BorderRadius.circular(22),
+                        elevation: 5,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _floatingButton(
+                              Icons.add,
+                              'Increase size',
+                              () => _resizeSelected(1.15),
+                            ),
+                            _floatingButton(
+                              Icons.remove,
+                              'Decrease size',
+                              () => _resizeSelected(.87),
+                            ),
+                            _floatingButton(
+                              Icons.delete_outline,
+                              'Delete',
+                              _deleteSelected,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    _floatingButton(
-                      Icons.remove,
-                      'Decrease size',
-                      () => _resizeSelected(.87),
-                    ),
-                    _floatingButton(
-                      Icons.delete_outline,
-                      'Delete',
-                      _deleteSelected,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     ];
@@ -522,23 +525,18 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
               ),
             ),
             Expanded(
-              child: Listener(
-                onPointerDown: _pointerDown,
-                onPointerMove: _pointerMove,
-                onPointerUp: _pointerUp,
-                onPointerCancel: _pointerUp,
-                child: PdfViewer.file(
+              child: ListenableBuilder(
+                listenable: _interaction,
+                builder: (context, _) => PdfViewer.file(
                   widget.filePath,
                   controller: _viewer,
-                  params: PdfViewerParams(
+                  params: PdfViewerInteractionAdapter.buildParams(
+                    context,
+                    interaction: _interaction,
+                    controller: _viewer,
                     backgroundColor: AppColors.mainBackground,
-                    scrollPhysics: _gestureLocked
-                        ? const NeverScrollableScrollPhysics()
-                        : const BouncingScrollPhysics(),
-                    scrollPhysicsScale: const BouncingScrollPhysics(),
-                    scaleEnabled: true,
-                    panAxis: PanAxis.free,
                     pageOverlaysBuilder: _pageOverlay,
+                    onTap: _handleViewerTap,
                   ),
                 ),
               ),
@@ -568,19 +566,21 @@ class _PagePoint {
 
 class _FillSignPainter extends CustomPainter {
   const _FillSignPainter({
-    required this.items,
-    required this.selectedId,
+    required this.itemsForPage,
+    required this.selectedIdProvider,
     required this.rect,
     required this.revision,
   }) : super(repaint: revision);
 
-  final List<PdfFillSignItem> items;
-  final String? selectedId;
+  final List<PdfFillSignItem> Function() itemsForPage;
+  final String? Function() selectedIdProvider;
   final Rect rect;
   final Listenable revision;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final items = itemsForPage();
+    final selectedId = selectedIdProvider();
     for (final item in items) {
       final box = Rect.fromCenter(
         center: Offset(
@@ -627,10 +627,11 @@ class _FillSignPainter extends CustomPainter {
   }
 
   @override
+  bool? hitTest(Offset position) => false;
+
+  @override
   bool shouldRepaint(covariant _FillSignPainter oldDelegate) =>
-      oldDelegate.items != items ||
-      oldDelegate.selectedId != selectedId ||
-      oldDelegate.rect != rect;
+      oldDelegate.rect != rect || oldDelegate.revision != revision;
 }
 
 List<List<Offset>> pdfDateVectorPaths(String date) {

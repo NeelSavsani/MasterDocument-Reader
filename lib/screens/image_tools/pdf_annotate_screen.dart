@@ -1,11 +1,16 @@
 import 'dart:io';
+
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/services/pdf_annotation_drawing.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
+import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
+import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
@@ -33,28 +38,27 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
   ];
 
   final PdfViewerController _viewerController = PdfViewerController();
-  final ValueNotifier<int> _annotationRevision = ValueNotifier<int>(0);
-  final Map<int, _PageAnnotationHistory> _history = {};
+  final PdfInteractionController _interaction = PdfInteractionController();
+  final PdfLiveAnnotationController _liveAnnotations =
+      PdfLiveAnnotationController();
   final Set<int> _activePointers = {};
-  final List<Offset> _activePoints = [];
   Color _brushColor = const Color(0xFFE53935);
   double _brushSize = 3.0;
   double _eraserSize = 20.0;
   bool _eraseMode = false;
-  bool _drawingEnabled = false;
   bool _saving = false;
-  int? _activePageIndex;
-  List<PdfInkStroke>? _eraserBefore;
+  int _pageCount = 0;
   int? _lastPageNumber;
   int _currentPageIndex = 0;
+  int _activeAnnotationPage = 0;
 
-  bool get _hasAnnotations =>
-      _history.values.any((history) => history.strokes.isNotEmpty);
+  bool get _hasAnnotations => _liveAnnotations.hasAnyStrokes;
 
   @override
   void initState() {
     super.initState();
     _viewerController.addListener(_onViewerChanged);
+    _interaction.addListener(_onInteractionChanged);
   }
 
   void _onViewerChanged() {
@@ -62,38 +66,37 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
     if (pageNumber != null && pageNumber != _lastPageNumber && mounted) {
       _lastPageNumber = pageNumber;
       _currentPageIndex = pageNumber - 1;
+      _activeAnnotationPage = _currentPageIndex;
       setState(() {});
+    }
+  }
+
+  void _onInteractionChanged() {
+    if (!_interaction.canDraw) {
+      _liveAnnotations.cancelActive();
     }
   }
 
   @override
   void dispose() {
     _viewerController.removeListener(_onViewerChanged);
-    for (final history in _history.values) {
-      history.dispose();
-    }
-    _annotationRevision.dispose();
+    _interaction
+      ..removeListener(_onInteractionChanged)
+      ..dispose();
+    _liveAnnotations.dispose();
     super.dispose();
   }
 
   void _onViewerReady(PdfDocument document, PdfViewerController controller) {
-    for (final history in _history.values) {
-      history.dispose();
-    }
-    _history
-      ..clear()
-      ..addEntries(
-        List.generate(
-          document.pages.length,
-          (index) => MapEntry(index, _PageAnnotationHistory()),
-        ),
-      );
+    _pageCount = document.pages.length;
+    _liveAnnotations.initializePages(_pageCount);
     _currentPageIndex = (controller.pageNumber ?? 1) - 1;
+    _activeAnnotationPage = _currentPageIndex;
     _lastPageNumber = _currentPageIndex + 1;
     if (mounted) setState(() {});
   }
 
-  Offset? _pagePoint(Offset globalPosition) {
+  ({int pageIndex, Offset point})? _pageAt(Offset globalPosition) {
     if (!_viewerController.isReady) return null;
     final documentPosition = _viewerController.globalToDocument(globalPosition);
     if (documentPosition == null) return null;
@@ -101,99 +104,97 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
     for (var i = 0; i < pageRects.length; i++) {
       final rect = pageRects[i];
       if (!rect.contains(documentPosition)) continue;
-      final point = Offset(
-        ((documentPosition.dx - rect.left) / rect.width).clamp(0.0, 1.0),
-        ((documentPosition.dy - rect.top) / rect.height).clamp(0.0, 1.0),
+      return (
+        pageIndex: i,
+        point: Offset(
+          ((documentPosition.dx - rect.left) / rect.width).clamp(0.0, 1.0),
+          ((documentPosition.dy - rect.top) / rect.height).clamp(0.0, 1.0),
+        ),
       );
-      _activePageIndex = i;
-      return point;
     }
     return null;
   }
 
+  Offset? _clampedPointOnPage(Offset globalPosition, int pageIndex) {
+    if (!_viewerController.isReady) return null;
+    final documentPosition = _viewerController.globalToDocument(globalPosition);
+    if (documentPosition == null) return null;
+    final pageRects = _viewerController.layout.pageLayouts;
+    if (pageIndex < 0 || pageIndex >= pageRects.length) return null;
+    final rect = pageRects[pageIndex];
+    return Offset(
+      ((documentPosition.dx - rect.left) / rect.width).clamp(0.0, 1.0),
+      ((documentPosition.dy - rect.top) / rect.height).clamp(0.0, 1.0),
+    );
+  }
+
   void _handlePointerDown(PointerDownEvent event) {
     _activePointers.add(event.pointer);
-    if (!_drawingEnabled || !_viewerController.isReady) return;
+    if (!_interaction.canDraw || !_viewerController.isReady) return;
     if (_activePointers.length > 1) {
-      _activePoints.clear();
-      _eraserBefore = null;
-      _activePageIndex = null;
-      _annotationRevision.value++;
+      _liveAnnotations.cancelActive();
       return;
     }
-    final point = _pagePoint(event.position);
-    if (point == null || _activePageIndex == null) return;
+    final hit = _pageAt(event.position);
+    if (hit == null) return;
     if (_eraseMode) {
-      _eraserBefore = List<PdfInkStroke>.from(
-        _history[_activePageIndex]!.strokes,
-      );
-      _eraseAt(_activePageIndex!, point);
+      if (_liveAnnotations.strokesForPage(hit.pageIndex).isEmpty) return;
+      _liveAnnotations.beginErase(hit.pageIndex, hit.point);
+      _eraseAt(hit.pageIndex, hit.point);
     } else {
-      _activePoints
-        ..clear()
-        ..add(point);
-      _annotationRevision.value++;
+      _liveAnnotations.beginStroke(
+        hit.pageIndex,
+        hit.point,
+        color: _brushColor,
+        width: _brushSize,
+      );
     }
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
-    if (!_activePointers.contains(event.pointer) || !_drawingEnabled) return;
-    if (_activePointers.length > 1) return;
-    final strokePageIndex = _activePageIndex;
-    final point = _pagePoint(event.position);
-    final pageIndex = _activePageIndex;
-    if (point == null || pageIndex == null || pageIndex != strokePageIndex) {
-      _activePageIndex = strokePageIndex;
+    if (!_activePointers.contains(event.pointer) || !_interaction.canDraw) {
       return;
     }
+    if (_activePointers.length > 1) return;
+    final activePage = _liveAnnotations.activePageIndex;
+    if (activePage == null) return;
+    final point = _clampedPointOnPage(event.position, activePage);
+    if (point == null) return;
     if (_eraseMode) {
-      _eraseAt(pageIndex, point);
-    } else if (_activePoints.isNotEmpty) {
-      final previous = _activePoints.last;
-      if ((point - previous).distance > .00035) {
-        _activePoints.add(point);
-        _annotationRevision.value++;
+      final page = _viewerController.document.pages[activePage];
+      final previous = _liveAnnotations.lastErasePoint ?? point;
+      for (final sample in PdfAnnotationDrawing.interpolateEraserPath(
+        from: previous,
+        to: point,
+        pageSize: Size(page.width, page.height),
+        eraserSize: _eraserSize,
+      )) {
+        _eraseAt(activePage, sample);
       }
+      _liveAnnotations.updateLastErasePoint(point);
+    } else {
+      _liveAnnotations.appendStrokePoint(point);
     }
   }
 
-  void _handlePointerUp(PointerEvent event) {
+  void _handlePointerUp(PointerUpEvent event) {
     if (!_activePointers.remove(event.pointer)) return;
-    final pageIndex = _activePageIndex;
-    if (_activePointers.isEmpty && pageIndex != null) {
-      final history = _history[pageIndex];
-      if (history != null) {
-        if (_eraseMode) {
-          final before = _eraserBefore;
-          if (before != null && !_sameStrokes(before, history.strokes)) {
-            history.record(before);
-          }
-        } else if (_activePoints.isNotEmpty) {
-          final before = List<PdfInkStroke>.from(history.strokes);
-          history.strokes.add(
-            PdfInkStroke(
-              points: List<Offset>.unmodifiable(_activePoints),
-              color: _brushColor,
-              width: _brushSize,
-            ),
-          );
-          history.record(before);
-        }
-      }
-      _activePoints.clear();
-      _eraserBefore = null;
-      _activePageIndex = null;
-      _annotationRevision.value++;
-      if (history != null) setState(() {});
+    if (_activePointers.isEmpty && _liveAnnotations.hasActiveInteraction) {
+      final committedPage = _liveAnnotations.activePageIndex;
+      final changed = _liveAnnotations.commitActive();
+      if (committedPage != null) _activeAnnotationPage = committedPage;
+      if (changed && mounted) setState(() {});
     }
+  }
+
+  void _handlePointerCancel(PointerCancelEvent event) {
+    if (!_activePointers.remove(event.pointer)) return;
+    _liveAnnotations.cancelActive();
   }
 
   void _eraseAt(int pageIndex, Offset point) {
-    final history = _history[pageIndex];
-    if (history == null || history.strokes.isEmpty) return;
     final page = _viewerController.document.pages[pageIndex];
-    final beforeCount = history.strokes.length;
-    history.strokes.removeWhere((stroke) {
+    _liveAnnotations.eraseWhere(pageIndex, (stroke) {
       final tolerance = _eraserSize + stroke.width / 2;
       Offset toPagePoints(Offset normalized) =>
           Offset(normalized.dx * page.width, normalized.dy * page.height);
@@ -215,7 +216,6 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       }
       return false;
     });
-    if (history.strokes.length != beforeCount) _annotationRevision.value++;
   }
 
   double _distanceToSegment(Offset point, Offset a, Offset b) {
@@ -229,34 +229,20 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
     return (point - (a + delta * projection)).distance;
   }
 
-  bool _sameStrokes(List<PdfInkStroke> a, List<PdfInkStroke> b) =>
-      a.length == b.length &&
-      List.generate(
-        a.length,
-        (index) => identical(a[index], b[index]),
-      ).every((same) => same);
-
   void _undo() {
-    final index = _activePageIndex ?? _currentPageIndex;
-    final history = _history[index];
-    if (history == null || history.undo.isEmpty) return;
-    history.undoLast();
-    _annotationRevision.value++;
-    setState(() {});
+    if (_liveAnnotations.undoPage(_activeAnnotationPage) && mounted) {
+      setState(() {});
+    }
   }
 
   void _redo() {
-    final index = _activePageIndex ?? _currentPageIndex;
-    final history = _history[index];
-    if (history == null || history.redo.isEmpty) return;
-    history.redoLast();
-    _annotationRevision.value++;
-    setState(() {});
+    if (_liveAnnotations.redoPage(_activeAnnotationPage) && mounted) {
+      setState(() {});
+    }
   }
 
   List<List<PdfInkStroke>> _strokesForExport() => [
-    for (var i = 0; i < _history.length; i++)
-      List<PdfInkStroke>.unmodifiable(_history[i]!.strokes),
+    for (var i = 0; i < _pageCount; i++) _liveAnnotations.strokesForPage(i),
   ];
 
   Future<void> _save() async {
@@ -402,63 +388,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
     setState(() {
       _brushColor = result;
       _eraseMode = false;
-      _drawingEnabled = true;
     });
-  }
-
-  void _paintPageStrokes(Canvas canvas, Rect rect, PdfPage page) {
-    final history = _history[page.pageNumber - 1];
-    if (history == null) return;
-    final strokes = List<PdfInkStroke>.of(history.strokes);
-    if (_activePageIndex == page.pageNumber - 1 &&
-        _activePoints.isNotEmpty &&
-        !_eraseMode) {
-      strokes.add(
-        PdfInkStroke(
-          points: List<Offset>.of(_activePoints),
-          color: _brushColor,
-          width: _brushSize,
-        ),
-      );
-    }
-    final scaleX = rect.width / page.width;
-    final localRect = Rect.fromLTWH(0, 0, rect.width, rect.height);
-    for (final stroke in strokes) {
-      if (stroke.points.isEmpty) continue;
-      final paint = Paint()
-        ..color = stroke.color
-        ..strokeWidth = stroke.width * scaleX
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke
-        ..isAntiAlias = true;
-      final path = Path();
-      final first = stroke.points.first;
-      path.moveTo(
-        localRect.left + first.dx * rect.width,
-        localRect.top + first.dy * rect.height,
-      );
-      for (final point in stroke.points.skip(1)) {
-        path.lineTo(
-          localRect.left + point.dx * rect.width,
-          localRect.top + point.dy * rect.height,
-        );
-      }
-      if (stroke.points.length == 1) {
-        canvas.drawCircle(
-          Offset(
-            localRect.left + first.dx * rect.width,
-            localRect.top + first.dy * rect.height,
-          ),
-          paint.strokeWidth / 2,
-          Paint()
-            ..color = stroke.color
-            ..isAntiAlias = true,
-        );
-      } else {
-        canvas.drawPath(path, paint);
-      }
-    }
   }
 
   Widget _buildColorButton(Color color) {
@@ -467,7 +397,6 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       onTap: () => setState(() {
         _brushColor = color;
         _eraseMode = false;
-        _drawingEnabled = true;
       }),
       child: Container(
         width: 34,
@@ -495,7 +424,8 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
   }
 
   Widget _buildToolbar() {
-    final history = _history[_currentPageIndex];
+    final canUndo = _liveAnnotations.canUndoPage(_activeAnnotationPage);
+    final canRedo = _liveAnnotations.canRedoPage(_activeAnnotationPage);
     final activeSize = _eraseMode ? _eraserSize : _brushSize;
     return Container(
       color: AppColors.cardBackground,
@@ -509,16 +439,12 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
               children: [
                 IconButton(
                   tooltip: 'Undo',
-                  onPressed: history == null || history.undo.isEmpty
-                      ? null
-                      : _undo,
+                  onPressed: canUndo ? _undo : null,
                   icon: const Icon(Icons.undo),
                 ),
                 IconButton(
                   tooltip: 'Redo',
-                  onPressed: history == null || history.redo.isEmpty
-                      ? null
-                      : _redo,
+                  onPressed: canRedo ? _redo : null,
                   icon: const Icon(Icons.redo),
                 ),
                 Expanded(
@@ -545,7 +471,6 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   tooltip: _eraseMode ? 'Eraser active' : 'Eraser',
                   onPressed: () => setState(() {
                     _eraseMode = !_eraseMode;
-                    _drawingEnabled = true;
                   }),
                   style: IconButton.styleFrom(
                     backgroundColor: _eraseMode
@@ -555,22 +480,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   ),
                   icon: const Icon(Symbols.ink_eraser),
                 ),
-                IconButton.filledTonal(
-                  tooltip: _drawingEnabled
-                      ? 'Navigate PDF'
-                      : 'Draw annotations',
-                  onPressed: () => setState(() {
-                    _drawingEnabled = !_drawingEnabled;
-                    if (_drawingEnabled) _eraseMode = false;
-                  }),
-                  style: IconButton.styleFrom(
-                    backgroundColor: _drawingEnabled
-                        ? AppColors.selectedBlue
-                        : AppColors.mainBackground,
-                    foregroundColor: Colors.white,
-                  ),
-                  icon: Icon(_drawingEnabled ? Icons.draw : Icons.pan_tool_alt),
-                ),
+                PdfAnnotationModeButton(interactionController: _interaction),
               ],
             ),
             Row(
@@ -674,30 +584,32 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                 onPointerDown: _handlePointerDown,
                 onPointerMove: _handlePointerMove,
                 onPointerUp: _handlePointerUp,
-                onPointerCancel: _handlePointerUp,
-                child: PdfViewer.file(
-                  widget.filePath,
-                  controller: _viewerController,
-                  params: PdfViewerParams(
-                    backgroundColor: AppColors.mainBackground,
-                    scrollPhysics: _drawingEnabled
-                        ? const NeverScrollableScrollPhysics()
-                        : const BouncingScrollPhysics(),
-                    scrollPhysicsScale: const BouncingScrollPhysics(),
-                    scaleEnabled: true,
-                    panAxis: PanAxis.free,
-                    onViewerReady: _onViewerReady,
-                    pageOverlaysBuilder: (context, pageRect, page) => [
-                      CustomPaint(
-                        painter: _PageStrokePainter(
-                          page: page,
-                          pageRect: pageRect,
-                          paintStrokes: _paintPageStrokes,
-                          revision: _annotationRevision,
+                onPointerCancel: _handlePointerCancel,
+                child: ListenableBuilder(
+                  listenable: _interaction,
+                  builder: (context, _) => PdfViewer.file(
+                    widget.filePath,
+                    controller: _viewerController,
+                    params: PdfViewerInteractionAdapter.buildParams(
+                      context,
+                      interaction: _interaction,
+                      controller: _viewerController,
+                      backgroundColor: AppColors.mainBackground,
+                      onViewerReady: _onViewerReady,
+                      pageOverlaysBuilder: (context, pageRect, page) => [
+                        IgnorePointer(
+                          child: CustomPaint(
+                            painter: PdfPageInkPainter(
+                              controller: _liveAnnotations,
+                              pageIndex: page.pageNumber - 1,
+                              strokeWidthForSize: (stroke, size) =>
+                                  stroke.width * (size.width / page.width),
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
                         ),
-                        child: const SizedBox.expand(),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -708,59 +620,6 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       bottomNavigationBar: _buildToolbar(),
     ),
   );
-}
-
-class _PageAnnotationHistory {
-  final List<PdfInkStroke> strokes = [];
-  final List<List<PdfInkStroke>> undo = [];
-  final List<List<PdfInkStroke>> redo = [];
-
-  void record(List<PdfInkStroke> before) {
-    undo.add(List<PdfInkStroke>.unmodifiable(before));
-    if (undo.length > 100) undo.removeAt(0);
-    redo.clear();
-  }
-
-  void undoLast() {
-    redo.add(List<PdfInkStroke>.unmodifiable(strokes));
-    strokes
-      ..clear()
-      ..addAll(undo.removeLast());
-  }
-
-  void redoLast() {
-    undo.add(List<PdfInkStroke>.unmodifiable(strokes));
-    strokes
-      ..clear()
-      ..addAll(redo.removeLast());
-  }
-
-  void dispose() {
-    strokes.clear();
-    undo.clear();
-    redo.clear();
-  }
-}
-
-class _PageStrokePainter extends CustomPainter {
-  const _PageStrokePainter({
-    required this.page,
-    required this.pageRect,
-    required this.paintStrokes,
-    required this.revision,
-  }) : super(repaint: revision);
-
-  final PdfPage page;
-  final Rect pageRect;
-  final void Function(Canvas canvas, Rect rect, PdfPage page) paintStrokes;
-  final Listenable revision;
-
-  @override
-  void paint(Canvas canvas, Size size) => paintStrokes(canvas, pageRect, page);
-
-  @override
-  bool shouldRepaint(covariant _PageStrokePainter oldDelegate) =>
-      oldDelegate.page != page || oldDelegate.pageRect != pageRect;
 }
 
 class _SaturationValuePainter extends CustomPainter {
