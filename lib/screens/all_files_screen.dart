@@ -37,6 +37,8 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   String _sortBy = 'date';
   bool _sortAscending = false;
   late String _selectedCategoryKey;
+  PageController? _pageController;
+  int? _animatingTargetPage;
 
   bool get _isSavedCollection =>
       _selectedCategoryKey == 'bookmarks' || _selectedCategoryKey == 'recent';
@@ -49,6 +51,9 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     if (_isSavedCollection) {
       _loadSavedCollection();
     } else {
+      _pageController = PageController(
+        initialPage: FileCategoryTabs.indexForKey(_selectedCategoryKey),
+      );
       DocumentScannerService.documentsNotifier.addListener(
         _onIndexedDocumentsChanged,
       );
@@ -82,6 +87,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pageController?.dispose();
     if (!_isSavedCollection) {
       DocumentScannerService.documentsNotifier.removeListener(
         _onIndexedDocumentsChanged,
@@ -182,18 +188,19 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     await _loadDocuments();
   }
 
-  List<SupportedDocument> get _visibleDocuments {
-    final source = switch (_selectedCategoryKey) {
+  List<SupportedDocument> _documentsForCategory(String categoryKey) {
+    final source = switch (categoryKey) {
       'bookmarks' => _savedBookmarks,
       'recent' => _recentDocuments.map((entry) => entry.document).toList(),
       _ => _documents,
     };
+    final isSaved = categoryKey == 'bookmarks' || categoryKey == 'recent';
     final filtered = source
         .where(
           (document) =>
-              _isSavedCollection ||
-              _selectedCategoryKey == 'all' ||
-              document.category == _selectedCategoryKey,
+              isSaved ||
+              categoryKey == 'all' ||
+              document.category == categoryKey,
         )
         .toList();
     filtered.sort((a, b) {
@@ -202,20 +209,54 @@ class _AllFilesScreenState extends State<AllFilesScreen>
         'fileSize' => a.sizeBytes.compareTo(b.sizeBytes),
         'fileType' => a.category.compareTo(b.category),
         _ =>
-          _selectedCategoryKey == 'recent'
+          categoryKey == 'recent'
               ? _recentIndex(b.path).compareTo(_recentIndex(a.path))
               : a.modified.compareTo(b.modified),
       };
       if (_sortBy == 'fileType' && comparison == 0) {
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       }
-      if (_selectedCategoryKey == 'recent' && _sortBy == 'date') {
+      if (categoryKey == 'recent' && _sortBy == 'date') {
         return comparison;
       }
       return _sortAscending ? comparison : -comparison;
     });
-    if (_selectedCategoryKey == 'recent' && _sortBy == 'date') return filtered;
+    if (categoryKey == 'recent' && _sortBy == 'date') return filtered;
     return filtered;
+  }
+
+  void _selectCategoryTab(String categoryKey) {
+    final targetIndex = FileCategoryTabs.indexForKey(categoryKey);
+    if (_selectedCategoryKey != categoryKey) {
+      setState(() => _selectedCategoryKey = categoryKey);
+    }
+    final controller = _pageController;
+    if (controller == null || !controller.hasClients) return;
+    final currentPage = controller.page?.round();
+    if (currentPage == targetIndex) return;
+    _animatingTargetPage = targetIndex;
+    controller
+        .animateToPage(
+          targetIndex,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() {
+          if (_animatingTargetPage == targetIndex) {
+            _animatingTargetPage = null;
+          }
+        });
+  }
+
+  void _onPageChanged(int index) {
+    if (_animatingTargetPage != null && index != _animatingTargetPage) {
+      return;
+    }
+    _animatingTargetPage = null;
+    final nextKey = FileCategoryTabs.categories[index].$2;
+    if (nextKey != _selectedCategoryKey) {
+      setState(() => _selectedCategoryKey = nextKey);
+    }
   }
 
   Future<void> _showSortOptions() async {
@@ -255,7 +296,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     return null;
   }
 
-  String get _currentTitle => switch (_selectedCategoryKey) {
+  String _titleForCategory(String categoryKey) => switch (categoryKey) {
     'all' => 'All Files',
     'pdf' => 'PDF Files',
     'word' => 'Word Files',
@@ -266,19 +307,37 @@ class _AllFilesScreenState extends State<AllFilesScreen>
   };
 
   Color get _headerColor => switch (_selectedCategoryKey) {
-    'pdf' => AppColors.pdfHeader,
-    'word' => AppColors.wordHeader,
-    'excel' => AppColors.excelHeader,
-    'ppt' => AppColors.pptHeader,
-    'txt' => AppColors.txtHeader,
     'bookmarks' => AppColors.bookmarkHeader,
     'recent' => AppColors.recentHeader,
-    _ => AppColors.allFilesHeader,
+    _ => AppColors.cardBackground,
   };
+
+  Future<void> _refreshCurrentCategory() => _isSavedCollection
+      ? _loadSavedCollection(showLoading: false)
+      : _loadDocuments(showLoading: false, forceRefresh: true);
+
+  Widget _buildCategoryPage(String categoryKey) => _CategoryFilesPage(
+    key: PageStorageKey<String>('category_files_$categoryKey'),
+    categoryKey: categoryKey,
+    emptyTitle: _titleForCategory(categoryKey),
+    isSavedCollection:
+        categoryKey == 'bookmarks' || categoryKey == 'recent',
+    isLoading: _isLoading,
+    hasAccess: _hasAccess,
+    isRequestingAccess: _isRequestingAccess,
+    documents: _documentsForCategory(categoryKey),
+    bookmarkedPaths: _bookmarkedPaths,
+    openedAtFor: _openedAtFor,
+    onRefresh: _refreshCurrentCategory,
+    onRequestAccess: _requestAccess,
+    onBookmarkTap: _toggleBookmark,
+    onOpenDocument: _openDocument,
+    onShareDocument: (doc) => FileActionsService.share(context, doc),
+    onDetailsDocument: (doc) => FileActionsService.showDetails(context, doc),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final documents = _visibleDocuments;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: _headerColor,
@@ -306,7 +365,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                         ),
                         Expanded(
                           child: Text(
-                            _currentTitle,
+                            _titleForCategory(_selectedCategoryKey),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 18,
@@ -355,96 +414,22 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                         if (!_isSavedCollection)
                           FileCategoryTabs(
                             selectedCategory: _selectedCategoryKey,
-                            onSelected: (category) =>
-                                setState(() => _selectedCategoryKey = category),
+                            onSelected: _selectCategoryTab,
                           ),
                         Expanded(
-                          child: RefreshIndicator(
-                            color: AppColors.selectedBlue,
-                            onRefresh: () => _isSavedCollection
-                                ? _loadSavedCollection(showLoading: false)
-                                : _loadDocuments(
-                                    showLoading: false,
-                                    forceRefresh: true,
-                                  ),
-                            child: CustomScrollView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              slivers: [
-                                if (_isLoading)
-                                  const SliverFillRemaining(
-                                    hasScrollBody: false,
-                                    child: Center(
-                                      child: CircularProgressIndicator(
-                                        color: AppColors.selectedBlue,
-                                      ),
-                                    ),
-                                  )
-                                else if (!_hasAccess && !_isSavedCollection)
-                                  SliverFillRemaining(
-                                    hasScrollBody: false,
-                                    child: _EmptyFileState(
-                                      message: 'Storage access is needed to show files',
-                                      buttonLabel: _isRequestingAccess
-                                          ? 'Waiting for access…'
-                                          : 'Allow storage access',
-                                      onPressed: _isRequestingAccess
-                                          ? null
-                                          : _requestAccess,
-                                    ),
-                                  )
-                                else if (documents.isEmpty)
-                                  SliverFillRemaining(
-                                    hasScrollBody: false,
-                                    child: Center(
-                                      child: Text(
-                                        _selectedCategoryKey == 'recent'
-                                            ? 'No recent files'
-                                            : _selectedCategoryKey ==
-                                                  'bookmarks'
-                                            ? 'No bookmarked files'
-                                            : 'No ${_currentTitle.toLowerCase()} files found',
-                                        style: const TextStyle(
-                                          color: AppColors.mainGrey,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  SliverList(
-                                    delegate: SliverChildBuilderDelegate((
-                                      context,
-                                      index,
-                                    ) {
-                                      final document = documents[index];
-                                      return DocumentListTile(
-                                        document: document,
-                                        accessedAt:
-                                            _selectedCategoryKey == 'recent'
-                                            ? _openedAtFor(document.path)
-                                            : null,
-                                        bookmarked: _bookmarkedPaths.contains(
-                                          document.path,
-                                        ),
-                                        onBookmarkTap: () =>
-                                            _toggleBookmark(document),
-                                        onTap: () => _openDocument(document),
-                                        onOpen: () => _openDocument(document),
-                                        onShare: () => FileActionsService.share(
-                                          context,
-                                          document,
-                                        ),
-                                        onDetails: () =>
-                                            FileActionsService.showDetails(
-                                              context,
-                                              document,
-                                            ),
-                                      );
-                                    }, childCount: documents.length),
-                                  ),
-                              ],
-                            ),
-                          ),
+                          child: _isSavedCollection
+                              ? _buildCategoryPage(_selectedCategoryKey)
+                              : PageView.builder(
+                                  controller: _pageController,
+                                  itemCount: FileCategoryTabs.categories.length,
+                                  physics: const PageScrollPhysics(),
+                                  onPageChanged: _onPageChanged,
+                                  itemBuilder: (context, index) {
+                                    final categoryKey =
+                                        FileCategoryTabs.categories[index].$2;
+                                    return _buildCategoryPage(categoryKey);
+                                  },
+                                ),
                         ),
                       ],
                     ),
@@ -454,6 +439,122 @@ class _AllFilesScreenState extends State<AllFilesScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CategoryFilesPage extends StatefulWidget {
+  const _CategoryFilesPage({
+    super.key,
+    required this.categoryKey,
+    required this.emptyTitle,
+    required this.isSavedCollection,
+    required this.isLoading,
+    required this.hasAccess,
+    required this.isRequestingAccess,
+    required this.documents,
+    required this.bookmarkedPaths,
+    required this.openedAtFor,
+    required this.onRefresh,
+    required this.onRequestAccess,
+    required this.onBookmarkTap,
+    required this.onOpenDocument,
+    required this.onShareDocument,
+    required this.onDetailsDocument,
+  });
+
+  final String categoryKey;
+  final String emptyTitle;
+  final bool isSavedCollection;
+  final bool isLoading;
+  final bool hasAccess;
+  final bool isRequestingAccess;
+  final List<SupportedDocument> documents;
+  final Set<String> bookmarkedPaths;
+  final DateTime? Function(String path) openedAtFor;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onRequestAccess;
+  final ValueChanged<SupportedDocument> onBookmarkTap;
+  final ValueChanged<SupportedDocument> onOpenDocument;
+  final ValueChanged<SupportedDocument> onShareDocument;
+  final ValueChanged<SupportedDocument> onDetailsDocument;
+
+  @override
+  State<_CategoryFilesPage> createState() => _CategoryFilesPageState();
+}
+
+class _CategoryFilesPageState extends State<_CategoryFilesPage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return RefreshIndicator(
+      color: AppColors.selectedBlue,
+      onRefresh: widget.onRefresh,
+      child: CustomScrollView(
+        key: PageStorageKey<String>('category_scroll_${widget.categoryKey}'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (widget.isLoading)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: CircularProgressIndicator(color: AppColors.selectedBlue),
+              ),
+            )
+          else if (!widget.hasAccess && !widget.isSavedCollection)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _EmptyFileState(
+                message: 'Storage access is needed to show files',
+                buttonLabel: widget.isRequestingAccess
+                    ? 'Waiting for access…'
+                    : 'Allow storage access',
+                onPressed: widget.isRequestingAccess
+                    ? null
+                    : widget.onRequestAccess,
+              ),
+            )
+          else if (widget.documents.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Text(
+                  widget.categoryKey == 'recent'
+                      ? 'No recent files'
+                      : widget.categoryKey == 'bookmarks'
+                      ? 'No bookmarked files'
+                      : 'No ${widget.emptyTitle.toLowerCase()} files found',
+                  style: const TextStyle(
+                    color: AppColors.mainGrey,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverList(
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final document = widget.documents[index];
+                return DocumentListTile(
+                  document: document,
+                  accessedAt: widget.categoryKey == 'recent'
+                      ? widget.openedAtFor(document.path)
+                      : null,
+                  bookmarked: widget.bookmarkedPaths.contains(document.path),
+                  onBookmarkTap: () => widget.onBookmarkTap(document),
+                  onTap: () => widget.onOpenDocument(document),
+                  onOpen: () => widget.onOpenDocument(document),
+                  onShare: () => widget.onShareDocument(document),
+                  onDetails: () => widget.onDetailsDocument(document),
+                );
+              }, childCount: widget.documents.length),
+            ),
+        ],
       ),
     );
   }
