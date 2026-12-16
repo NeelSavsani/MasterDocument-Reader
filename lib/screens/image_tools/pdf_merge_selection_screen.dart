@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/services/pdf_page_management_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_annotate_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_fill_sign_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_document_edit_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
@@ -21,6 +22,7 @@ class PdfMergeSelectionScreen extends StatefulWidget {
     this.managePagesMode = false,
     this.annotatePdfMode = false,
     this.fillSignPdfMode = false,
+    this.documentEditPdfMode = false,
   });
 
   final List<SupportedDocument> initialSelection;
@@ -28,6 +30,7 @@ class PdfMergeSelectionScreen extends StatefulWidget {
   final bool managePagesMode;
   final bool annotatePdfMode;
   final bool fillSignPdfMode;
+  final bool documentEditPdfMode;
 
   @override
   State<PdfMergeSelectionScreen> createState() =>
@@ -139,6 +142,10 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         unawaited(_openFillSignPdf(document));
         return;
       }
+      if (widget.documentEditPdfMode) {
+        unawaited(_openDocumentEditPdf(document));
+        return;
+      }
       Navigator.of(context).pop(document);
     } else {
       _toggleSelection(document);
@@ -223,6 +230,26 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
     } catch (error) {
       debugPrint('Could not open PDF Fill & Sign: $error');
       if (mounted) _showMessage('Could not open this PDF for Fill & Sign.');
+    } finally {
+      if (mounted) setState(() => _openingManagePages = false);
+    }
+  }
+
+  Future<void> _openDocumentEditPdf(SupportedDocument document) async {
+    if (_openingManagePages) return;
+    setState(() => _openingManagePages = true);
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfDocumentEditScreen(
+            filePath: document.path,
+            fileName: document.name,
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not open PDF editor: $error');
+      if (mounted) _showMessage('Could not open this PDF for editing.');
     } finally {
       if (mounted) setState(() => _openingManagePages = false);
     }

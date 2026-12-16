@@ -2,8 +2,6 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:material_symbols_icons/symbols.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
@@ -13,10 +11,11 @@ import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart
     show ImageEditorTextInputDialog;
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/services/pdf_annotation_drawing.dart';
 import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
-import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
+import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 
 enum _EditorTool { text, addText, image, annotate, sign }
 
@@ -39,17 +38,7 @@ class CreatePdfEditorScreen extends StatefulWidget {
 }
 
 class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
-  static const _palette = <Color>[
-    Colors.black,
-    Colors.white,
-    Colors.red,
-    Colors.green,
-    Colors.blue,
-    Colors.cyan,
-    Color(0xFFE91E63),
-    Colors.orange,
-    Color(0xFF795548),
-  ];
+  static const _palette = PdfAnnotationControls.palette;
 
   late final List<DocumentEditorPage> _pages;
   late final List<ValueNotifier<int>> _pageRevisions;
@@ -83,6 +72,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   _EditorTool _tool = _EditorTool.text;
   Color _brushColor = const Color(0xFFE53935);
   double _brushSize = 4;
+  double _eraserSize = 4;
   bool _eraseMode = false;
   bool _eraseUndoRecorded = false;
   Offset? _lastErasePoint;
@@ -855,10 +845,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     });
   }
 
-  Offset _pagePoint(Offset local, Size pageSize) => Offset(
-    (local.dx / pageSize.width).clamp(0.0, 1.0),
-    (local.dy / pageSize.height).clamp(0.0, 1.0),
-  );
+  Offset _pagePoint(Offset local, Size pageSize) =>
+      PdfAnnotationDrawing.normalizedPoint(local, pageSize);
 
   void _startAnnotation(DragStartDetails details, Size pageSize) {
     if (_tool != _EditorTool.annotate) return;
@@ -887,15 +875,13 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     if (_eraseMode) {
       final point = _pagePoint(details.localPosition, pageSize);
       final previous = _lastErasePoint ?? point;
-      final distance = Offset(
-        (point.dx - previous.dx) * pageSize.width,
-        (point.dy - previous.dy) * pageSize.height,
-      ).distance;
-      final step = math.max(1.0, _brushSize / 400 * pageSize.width);
-      final steps = (distance / step).ceil().clamp(1, 256);
-      for (var i = 1; i <= steps; i++) {
-        final progress = i / steps;
-        _eraseAt(Offset.lerp(previous, point, progress)!, pageSize);
+      for (final sample in PdfAnnotationDrawing.interpolateEraserPath(
+        from: previous,
+        to: point,
+        pageSize: pageSize,
+        eraserSize: _eraserSize,
+      )) {
+        _eraseAt(sample, pageSize);
       }
       _lastErasePoint = point;
       return;
@@ -909,15 +895,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       point.dx * pageSize.width,
       point.dy * pageSize.height,
     );
-    final radius = _brushSize / 200 * pageSize.width;
+    final radius = _eraserSize / 200 * pageSize.width;
     final hitStrokes = _currentPage.strokes
         .where(
-          (stroke) => _strokeIntersectsEraser(
-            stroke,
-            eraserCenter,
-            radius,
-            pageSize.width,
-            pageSize.height,
+          (stroke) => PdfAnnotationDrawing.strokeIntersectsEraser(
+            stroke: stroke,
+            center: eraserCenter,
+            eraserRadius: radius,
+            pageSize: pageSize,
           ),
         )
         .toList();
@@ -930,40 +915,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     }
     _currentPage.strokes.removeWhere(hitStrokes.contains);
     _annotationRevisions[_activePage].value++;
-  }
-
-  bool _strokeIntersectsEraser(
-    DocumentEditorStroke stroke,
-    Offset center,
-    double eraserRadius,
-    double pageWidth,
-    double pageHeight,
-  ) {
-    if (stroke.points.isEmpty) return false;
-    final hitRadius = eraserRadius + stroke.width * pageWidth / 2;
-    final hitRadiusSquared = hitRadius * hitRadius;
-    Offset toPixels(Offset point) =>
-        Offset(point.dx * pageWidth, point.dy * pageHeight);
-
-    final points = stroke.points.map(toPixels).toList(growable: false);
-    if (points.length == 1) {
-      return (points.single - center).distanceSquared <= hitRadiusSquared;
-    }
-    for (var i = 0; i < points.length - 1; i++) {
-      final start = points[i];
-      final segment = points[i + 1] - start;
-      final lengthSquared = segment.distanceSquared;
-      final projection = lengthSquared == 0
-          ? 0.0
-          : (((center - start).dx * segment.dx +
-                        (center - start).dy * segment.dy) /
-                    lengthSquared)
-                .clamp(0.0, 1.0)
-                .toDouble();
-      final closest = start + segment * projection;
-      if ((closest - center).distanceSquared <= hitRadiusSquared) return true;
-    }
-    return false;
   }
 
   void _finishAnnotation() {
@@ -1878,88 +1829,19 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     icon: Icon(icon, size: 18),
   );
 
-  Widget _buildAnnotationControls() => Container(
-    color: AppColors.cardBackground,
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: 44,
-          child: Row(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final color in _palette.take(8))
-                        GestureDetector(
-                          onTap: () => setState(() {
-                            _brushColor = color;
-                            _eraseMode = false;
-                          }),
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: 23,
-                            height: 23,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white54,
-                                width: !_eraseMode && color == _brushColor
-                                    ? 1.5
-                                    : 1,
-                              ),
-                            ),
-                            child: !_eraseMode && color == _brushColor
-                                ? Icon(
-                                    Icons.check,
-                                    size: 14,
-                                    color: color.computeLuminance() > .5
-                                        ? Colors.black
-                                        : Colors.white,
-                                  )
-                                : null,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => setState(() => _eraseMode = true),
-                style: TextButton.styleFrom(
-                  foregroundColor: _eraseMode
-                      ? AppColors.selectedBlue
-                      : Colors.white70,
-                  backgroundColor: _eraseMode
-                      ? AppColors.selectedBlue.withValues(alpha: .14)
-                      : Colors.transparent,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  visualDensity: VisualDensity.compact,
-                ),
-                icon: const Icon(Symbols.ink_eraser, size: 18),
-                label: const Text('Eraser', style: TextStyle(fontSize: 12)),
-              ),
-              IconButton(
-                tooltip: 'Clear annotations on this page',
-                onPressed: _clearAnnotations,
-                icon: const Icon(Icons.delete_outline, color: Colors.white70),
-              ),
-            ],
-          ),
-        ),
-        EditorValueSliderRow(
-          label: 'Brush size',
-          value: _brushSize,
-          min: 2,
-          max: 20,
-          onChanged: (value) => setState(() => _brushSize = value),
-        ),
-      ],
-    ),
+  Widget _buildAnnotationControls() => PdfAnnotationControls(
+    color: _brushColor,
+    brushSize: _brushSize,
+    eraserSize: _eraserSize,
+    eraseMode: _eraseMode,
+    onColorChanged: (color) => setState(() {
+      _brushColor = color;
+      _eraseMode = false;
+    }),
+    onBrushSizeChanged: (size) => setState(() => _brushSize = size),
+    onEraserSizeChanged: (size) => setState(() => _eraserSize = size),
+    onEraseModeChanged: (erase) => setState(() => _eraseMode = erase),
+    onClear: _clearAnnotations,
   );
 
   Widget _buildBottomToolbar() => Container(

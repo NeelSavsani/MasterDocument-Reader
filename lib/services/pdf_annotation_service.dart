@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:image/image.dart' as image_lib;
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
 import 'package:path/path.dart' as p;
@@ -12,8 +13,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfium_dart/pdfium_dart.dart' as pdfium;
 import 'package:pdfrx/pdfrx.dart' as pdfrx;
 
-/// Embeds freehand marks as native PDF Ink annotations using PDFium.
-/// The source PDF is opened read-only and the annotated copy is saved to a
+/// Adds native text and image page objects, plus Ink annotations, using PDFium.
+/// The source PDF is opened read-only and an edited copy is saved to a
 /// temporary file before being published under a unique name in Downloads.
 class PdfAnnotationService {
   PdfAnnotationService._();
@@ -22,8 +23,14 @@ class PdfAnnotationService {
     required String sourcePath,
     required List<List<PdfInkStroke>> pageStrokes,
     String outputSuffix = '_Edited',
+    List<List<Map<String, Object>>> pageTexts = const [],
+    List<List<Map<String, Object>>> pageImages = const [],
   }) async {
-    if (pageStrokes.every((strokes) => strokes.isEmpty)) {
+    final hasPageContent =
+        pageStrokes.any((strokes) => strokes.isNotEmpty) ||
+        pageTexts.any((texts) => texts.isNotEmpty) ||
+        pageImages.any((images) => images.isNotEmpty);
+    if (!hasPageContent) {
       throw const FormatException('Add an annotation before saving.');
     }
     if (!await File(sourcePath).exists()) {
@@ -38,6 +45,8 @@ class PdfAnnotationService {
     final payload = <String, Object>{
       'sourcePath': sourcePath,
       'outputPath': temporaryPath,
+      'texts': pageTexts,
+      'images': pageImages,
       'pages': pageStrokes
           .map(
             (strokes) => strokes
@@ -146,6 +155,8 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
   final sourcePath = payload['sourcePath']! as String;
   final outputPath = payload['outputPath']! as String;
   final pageEntries = payload['pages']! as List<Object?>;
+  final textEntries = (payload['texts'] as List<Object?>?) ?? const [];
+  final imageEntries = (payload['images'] as List<Object?>?) ?? const [];
   final api = pdfium.getPdfium();
   api.FPDF_InitLibrary();
 
@@ -176,7 +187,13 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
 
     for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
       final entry = pageEntries[pageIndex] as List<Object?>;
-      if (entry.isEmpty) continue;
+      final texts = pageIndex < textEntries.length
+          ? textEntries[pageIndex] as List<Object?>
+          : const <Object?>[];
+      final images = pageIndex < imageEntries.length
+          ? imageEntries[pageIndex] as List<Object?>
+          : const <Object?>[];
+      if (entry.isEmpty && texts.isEmpty && images.isEmpty) continue;
       final page = api.FPDF_LoadPage(document, pageIndex);
       if (page.address == 0) {
         throw FormatException('Could not load PDF page ${pageIndex + 1}.');
@@ -184,6 +201,176 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
       openPages.add(page);
       final pageWidth = api.FPDF_GetPageWidthF(page);
       final pageHeight = api.FPDF_GetPageHeightF(page);
+
+      for (final textValue in texts) {
+        final value = textValue! as Map<Object?, Object?>;
+        final bold = value['bold'] == true;
+        final italic = value['italic'] == true;
+        final family = value['fontFamily'] as String? ?? 'Roboto';
+        final fontPrefix = family == 'serif'
+            ? 'Times'
+            : family == 'monospace'
+            ? 'Courier'
+            : 'Helvetica';
+        final fontName = fontPrefix == 'Times'
+            ? bold && italic
+                  ? 'Times-BoldItalic'
+                  : bold
+                  ? 'Times-Bold'
+                  : italic
+                  ? 'Times-Italic'
+                  : 'Times-Roman'
+            : fontPrefix == 'Courier'
+            ? bold && italic
+                  ? 'Courier-BoldOblique'
+                  : bold
+                  ? 'Courier-Bold'
+                  : italic
+                  ? 'Courier-Oblique'
+                  : 'Courier'
+            : bold && italic
+            ? 'Helvetica-BoldOblique'
+            : bold
+            ? 'Helvetica-Bold'
+            : italic
+            ? 'Helvetica-Oblique'
+            : 'Helvetica';
+        final fontBytes = utf8.encode(fontName);
+        final nativeFontName = calloc<ffi.Uint8>(fontBytes.length + 1);
+        try {
+          nativeFontName.asTypedList(fontBytes.length).setAll(0, fontBytes);
+          final font = api.FPDFText_LoadStandardFont(
+            document,
+            nativeFontName.cast<ffi.Char>(),
+          );
+          if (font.address == 0) {
+            throw StateError('PDFium could not load a text font.');
+          }
+          final size = (value['fontSize']! as num).toDouble();
+          final object = api.FPDFPageObj_CreateTextObj(document, font, size);
+          if (object.address == 0) {
+            throw StateError('PDFium could not create text.');
+          }
+          final text = value['text']! as String;
+          final wideText = calloc<ffi.Uint16>(text.length + 1);
+          try {
+            wideText.asTypedList(text.length).setAll(0, text.codeUnits);
+            if (api.FPDFText_SetText(
+                  object,
+                  wideText.cast<pdfium.FPDF_WCHAR>(),
+                ) ==
+                0) {
+              api.FPDFPageObj_Destroy(object);
+              throw StateError('PDFium could not set the inserted text.');
+            }
+            final color = Color(value['color']! as int);
+            api.FPDFPageObj_SetFillColor(
+              object,
+              (color.r * 255).round(),
+              (color.g * 255).round(),
+              (color.b * 255).round(),
+              (color.a * 255).round(),
+            );
+            final boxWidth = (value['width']! as num).toDouble() * pageWidth;
+            var x = (value['x']! as num).toDouble() * pageWidth;
+            final objectLeft = calloc<ffi.Float>();
+            final objectBottom = calloc<ffi.Float>();
+            final objectRight = calloc<ffi.Float>();
+            final objectTop = calloc<ffi.Float>();
+            try {
+              if (api.FPDFPageObj_GetBounds(
+                    object,
+                    objectLeft,
+                    objectBottom,
+                    objectRight,
+                    objectTop,
+                  ) !=
+                  0) {
+                final textWidth = objectRight.value - objectLeft.value;
+                if (value['alignment'] == 'center') {
+                  x += (boxWidth - textWidth) / 2;
+                } else if (value['alignment'] == 'right') {
+                  x += boxWidth - textWidth;
+                }
+              }
+            } finally {
+              calloc.free(objectLeft);
+              calloc.free(objectBottom);
+              calloc.free(objectRight);
+              calloc.free(objectTop);
+            }
+            final top = (value['y']! as num).toDouble() * pageHeight;
+            final baseline = pageHeight - top - size;
+            api.FPDFPageObj_Transform(object, 1, 0, 0, 1, x, baseline);
+            if (api.FPDFPage_InsertObject(page, object) == 0) {
+              api.FPDFPageObj_Destroy(object);
+              throw StateError('PDFium could not insert text on the page.');
+            }
+          } finally {
+            calloc.free(wideText);
+          }
+        } finally {
+          calloc.free(nativeFontName);
+        }
+      }
+
+      final pagePointer = calloc<pdfium.FPDF_PAGE>()..value = page;
+      try {
+        for (final imageValue in images) {
+          final value = imageValue! as Map<Object?, Object?>;
+          final bytes = File(value['path']! as String).readAsBytesSync();
+          final decoded = image_lib.decodeImage(bytes);
+          if (decoded == null) {
+            throw const FormatException(
+              'An inserted image could not be decoded.',
+            );
+          }
+          final oriented = image_lib.bakeOrientation(decoded);
+          final rgba = oriented.getBytes(order: image_lib.ChannelOrder.bgra);
+          final pixels = calloc<ffi.Uint8>(rgba.length)
+            ..asTypedList(rgba.length).setAll(0, rgba);
+          final bitmap = api.FPDFBitmap_CreateEx(
+            oriented.width,
+            oriented.height,
+            pdfium.FPDFBitmap_BGRA,
+            pixels.cast<ffi.Void>(),
+            oriented.width * 4,
+          );
+          if (bitmap.address == 0) {
+            calloc.free(pixels);
+            throw StateError('PDFium could not prepare an inserted image.');
+          }
+          final object = api.FPDFPageObj_NewImageObj(document);
+          if (object.address == 0) {
+            api.FPDFBitmap_Destroy(bitmap);
+            calloc.free(pixels);
+            throw StateError('PDFium could not create an image object.');
+          }
+          try {
+            if (api.FPDFImageObj_SetBitmap(pagePointer, 0, object, bitmap) ==
+                0) {
+              api.FPDFPageObj_Destroy(object);
+              throw StateError('PDFium could not set the inserted image.');
+            }
+            final width = (value['width']! as num).toDouble() * pageWidth;
+            final height = (value['height']! as num).toDouble() * pageHeight;
+            final x = (value['x']! as num).toDouble() * pageWidth;
+            final top = (value['y']! as num).toDouble() * pageHeight;
+            final y = pageHeight - top - height;
+            if (api.FPDFImageObj_SetMatrix(object, width, 0, 0, height, x, y) ==
+                    0 ||
+                api.FPDFPage_InsertObject(page, object) == 0) {
+              api.FPDFPageObj_Destroy(object);
+              throw StateError('PDFium could not place the inserted image.');
+            }
+          } finally {
+            api.FPDFBitmap_Destroy(bitmap);
+            calloc.free(pixels);
+          }
+        }
+      } finally {
+        calloc.free(pagePointer);
+      }
 
       for (final strokeValue in entry) {
         final stroke = strokeValue! as Map<Object?, Object?>;
@@ -233,7 +420,7 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
               0) {
             throw StateError('PDFium could not set annotation color.');
           }
-          api.FPDFAnnot_SetBorder(annotation, 0, 0, width.clamp(0.5, 30));
+          api.FPDFAnnot_SetBorder(annotation, 0, 0, width.clamp(0.5, 300));
           if (api.FPDFAnnot_AddInkStroke(
                 annotation,
                 points,
@@ -244,7 +431,7 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
           }
           final rect = calloc<pdfium.FS_RECTF>();
           try {
-            final pad = width.clamp(0.5, 30) * 2;
+            final pad = width.clamp(0.5, 300) * 2;
             rect.ref
               ..left = (left - pad).clamp(0, pageWidth)
               ..top = (top + pad).clamp(0, pageHeight)

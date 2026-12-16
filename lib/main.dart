@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-
+import 'utils/debug_route_observer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -165,7 +165,9 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
     final initialPdf = widget.initialPdf;
     return MaterialApp(
       navigatorKey: _appNavigatorKey,
-      navigatorObservers: [SentryNavigatorObserver()],
+      navigatorObservers: [
+        DebugRouteObserver(),
+      ],
       title: 'Master Document Reader',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(

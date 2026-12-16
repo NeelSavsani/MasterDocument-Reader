@@ -13,4 +13,10 @@ class PdfInkStroke {
   final List<Offset> points;
   final Color color;
   final double width;
+
+  PdfInkStroke deepCopy() => PdfInkStroke(
+    points: List<Offset>.unmodifiable(points),
+    color: color,
+    width: width,
+  );
 }

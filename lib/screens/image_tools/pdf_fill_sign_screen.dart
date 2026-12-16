@@ -79,11 +79,11 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
   }
 
   Future<void> _chooseTool(PdfFillSignTool tool) async {
-    _SignatureResult? signature;
+    PdfSignatureResult? signature;
     if (tool == PdfFillSignTool.signature) {
-      signature = await showDialog<_SignatureResult>(
+      signature = await showDialog<PdfSignatureResult>(
         context: context,
-        builder: (_) => const _SignatureDialog(),
+        builder: (_) => const PdfSignatureDialog(),
       );
       if (!mounted || signature == null || signature.paths.isEmpty) return;
     }
@@ -211,7 +211,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     final date = tool == PdfFillSignTool.date ? _dateNow() : null;
     final paths = switch (tool) {
       PdfFillSignTool.signature => _signaturePaths ?? const <List<Offset>>[],
-      PdfFillSignTool.date => _dateVectorPaths(date!),
+      PdfFillSignTool.date => pdfDateVectorPaths(date!),
       PdfFillSignTool.check => [
         [
           const Offset(.08, .52),
@@ -633,7 +633,7 @@ class _FillSignPainter extends CustomPainter {
       oldDelegate.rect != rect;
 }
 
-List<List<Offset>> _dateVectorPaths(String date) {
+List<List<Offset>> pdfDateVectorPaths(String date) {
   const segments = <String, List<List<Offset>>>{
     '0': [
       [Offset(.08, .08), Offset(.52, .08)],
@@ -722,13 +722,13 @@ List<List<Offset>> _dateVectorPaths(String date) {
   ];
 }
 
-class _SignatureDialog extends StatefulWidget {
-  const _SignatureDialog();
+class PdfSignatureDialog extends StatefulWidget {
+  const PdfSignatureDialog({super.key});
   @override
-  State<_SignatureDialog> createState() => _SignatureDialogState();
+  State<PdfSignatureDialog> createState() => _PdfSignatureDialogState();
 }
 
-class _SignatureDialogState extends State<_SignatureDialog> {
+class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
   final List<List<Offset>> _paths = [];
   List<Offset>? _current;
 
@@ -792,16 +792,18 @@ class _SignatureDialogState extends State<_SignatureDialog> {
     ],
   );
 
-  _SignatureResult _normalizedSignature() {
+  PdfSignatureResult _normalizedSignature() {
     final all = _paths.expand((path) => path).toList();
-    if (all.isEmpty) return const _SignatureResult(paths: [], aspectRatio: 2.5);
+    if (all.isEmpty) {
+      return const PdfSignatureResult(paths: [], aspectRatio: 2.5);
+    }
     final left = all.map((p) => p.dx).reduce(math.min);
     final right = all.map((p) => p.dx).reduce(math.max);
     final top = all.map((p) => p.dy).reduce(math.min);
     final bottom = all.map((p) => p.dy).reduce(math.max);
     final width = math.max(.001, right - left);
     final height = math.max(.001, bottom - top);
-    return _SignatureResult(
+    return PdfSignatureResult(
       paths: [
         for (final path in _paths)
           [
@@ -814,8 +816,8 @@ class _SignatureDialogState extends State<_SignatureDialog> {
   }
 }
 
-class _SignatureResult {
-  const _SignatureResult({required this.paths, required this.aspectRatio});
+class PdfSignatureResult {
+  const PdfSignatureResult({required this.paths, required this.aspectRatio});
   final List<List<Offset>> paths;
   final double aspectRatio;
 }

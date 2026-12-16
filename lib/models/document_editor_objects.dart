@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 
 enum DocumentObjectType { text, image, signature }
 
@@ -92,17 +93,14 @@ class DocumentEditorObject {
 }
 
 @immutable
-class DocumentEditorStroke {
+class DocumentEditorStroke extends PdfInkStroke {
   const DocumentEditorStroke({
-    required this.points,
-    required this.color,
-    required this.width,
+    required super.points,
+    required super.color,
+    required super.width,
   });
 
-  final List<Offset> points;
-  final Color color;
-  final double width;
-
+  @override
   DocumentEditorStroke deepCopy() => DocumentEditorStroke(
     points: List<Offset>.unmodifiable(points),
     color: color,
