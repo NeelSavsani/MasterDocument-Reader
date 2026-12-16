@@ -111,7 +111,20 @@ class PdfAnnotationControls extends StatelessWidget {
         ),
       ),
     );
-    if (selected != null) onColorChanged(selected);
+    if (selected != null) {
+      onColorChanged(selected);
+      onEraseModeChanged(false);
+      _activateDrawingMode();
+    }
+  }
+
+  void _activateDrawingMode() {
+    final controller = interactionController;
+    if (controller != null) {
+      controller.setMode(PdfInteractionMode.drawing);
+    } else {
+      onDrawingEnabledChanged?.call(true);
+    }
   }
 
   @override
@@ -147,6 +160,7 @@ class PdfAnnotationControls extends StatelessWidget {
                           onTap: () {
                             onColorChanged(swatch);
                             onEraseModeChanged(false);
+                            _activateDrawingMode();
                           },
                           child: Container(
                             margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -181,7 +195,10 @@ class PdfAnnotationControls extends StatelessWidget {
                 icon: Icon(Icons.colorize, color: color),
               ),
               TextButton.icon(
-                onPressed: () => onEraseModeChanged(true),
+                onPressed: () {
+                  onEraseModeChanged(true);
+                  _activateDrawingMode();
+                },
                 style: TextButton.styleFrom(
                   foregroundColor: eraseMode
                       ? AppColors.selectedBlue

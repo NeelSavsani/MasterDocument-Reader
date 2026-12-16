@@ -389,15 +389,19 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       _brushColor = result;
       _eraseMode = false;
     });
+    _interaction.setMode(PdfInteractionMode.drawing);
   }
 
   Widget _buildColorButton(Color color) {
     final selected = !_eraseMode && _brushColor == color;
     return GestureDetector(
-      onTap: () => setState(() {
-        _brushColor = color;
-        _eraseMode = false;
-      }),
+      onTap: () {
+        setState(() {
+          _brushColor = color;
+          _eraseMode = false;
+        });
+        _interaction.setMode(PdfInteractionMode.drawing);
+      },
       child: Container(
         width: 34,
         height: 34,
@@ -469,9 +473,14 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                 ),
                 IconButton.filledTonal(
                   tooltip: _eraseMode ? 'Eraser active' : 'Eraser',
-                  onPressed: () => setState(() {
-                    _eraseMode = !_eraseMode;
-                  }),
+                  onPressed: () {
+                    setState(() {
+                      _eraseMode = _interaction.isDrawingMode
+                          ? !_eraseMode
+                          : true;
+                    });
+                    _interaction.setMode(PdfInteractionMode.drawing);
+                  },
                   style: IconButton.styleFrom(
                     backgroundColor: _eraseMode
                         ? AppColors.selectedBlue

@@ -150,6 +150,72 @@ void main() {
         page0Painter.externalStrokesForPage!(0).first.points,
         equals(savedStrokePoints),
       );
+
+      // 4. Selecting predefined swatch in Hand/Finger mode auto-activates Pencil mode.
+      expect(find.byTooltip('Switch to drawing mode'), findsOneWidget);
+      await _tapColorSwatch(tester, const Color(0xFFE91E63));
+      expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+      final visiblePage0 = tester
+          .getRect(ivFinder)
+          .intersect(tester.getRect(find.byKey(const ValueKey('page-canvas-0'))));
+      final colorDrawStart = visiblePage0.center + const Offset(-20, -20);
+      final matrixForPink = txController.value.clone();
+      final pinkGesture = await tester.startGesture(colorDrawStart);
+      await tester.pump();
+      await pinkGesture.moveBy(const Offset(45, 0));
+      await pinkGesture.up();
+      await tester.pumpAndSettle();
+      expect(txController.value, equals(matrixForPink));
+      expect(page0Painter.externalStrokesForPage!(0), hasLength(3));
+      expect(
+        page0Painter.externalStrokesForPage!(0).last.color,
+        equals(const Color(0xFFE91E63)),
+      );
+
+      // Switch back to Hand/Finger, then pick Custom color -> auto-activates Pencil mode.
+      await tester.tap(find.byTooltip('Switch to navigation mode'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Switch to drawing mode'), findsOneWidget);
+
+      await _selectCustomColorFromDialog(tester, confirmLabel: 'Apply');
+      expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+      final customDrawStart = colorDrawStart + const Offset(0, 32);
+      final matrixForCustom = txController.value.clone();
+      final customGesture = await tester.startGesture(customDrawStart);
+      await tester.pump();
+      await customGesture.moveBy(const Offset(45, 0));
+      await customGesture.up();
+      await tester.pumpAndSettle();
+      expect(txController.value, equals(matrixForCustom));
+      expect(page0Painter.externalStrokesForPage!(0), hasLength(4));
+
+      // Switch back to Hand/Finger, tap Eraser -> auto-activates Pencil mode & erases.
+      await tester.tap(find.byTooltip('Switch to navigation mode'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Eraser'));
+      await tester.tap(find.text('Eraser'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+      final matrixForErase = txController.value.clone();
+      final eraseGesture = await tester.startGesture(customDrawStart + const Offset(-4, 0));
+      await tester.pump();
+      await eraseGesture.moveBy(const Offset(55, 0));
+      await tester.pump();
+      expect(txController.value, equals(matrixForErase));
+      await eraseGesture.up();
+      await tester.pumpAndSettle();
+      expect(page0Painter.externalStrokesForPage!(0), hasLength(3));
+
+      // Switch back to Hand/Finger -> scrolling works and remaining strokes stay.
+      await tester.tap(find.byTooltip('Switch to navigation mode'));
+      await tester.pumpAndSettle();
+      await tester.drag(ivFinder, const Offset(0, 120));
+      await tester.pumpAndSettle();
+      expect(txController.value, isNot(equals(matrixForErase)));
+      expect(page0Painter.externalStrokesForPage!(0), hasLength(3));
     });
 
     testWidgets(
@@ -265,6 +331,67 @@ void main() {
         await tester.timedDrag(find.byType(PdfViewer), const Offset(0, -300), const Duration(milliseconds: 250));
         await tester.pumpAndSettle();
         expect(controller.value, isNot(equals(matrixBeforeDraw)));
+
+        // 4. Selecting predefined swatch in Hand/Finger mode auto-activates Pencil mode.
+        expect(find.byTooltip('Switch to drawing mode'), findsOneWidget);
+        await _tapColorSwatch(tester, const Color(0xFFE91E63));
+        expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+        final beforePinkCount = _totalEditStrokeCount(tester);
+        final editMatrixPink = controller.value.clone();
+        final pinkDrawStart = center + const Offset(-25, -20);
+        final editPinkGesture = await tester.startGesture(pinkDrawStart);
+        await tester.pump();
+        await editPinkGesture.moveBy(const Offset(50, 0));
+        await tester.pump();
+        expect(controller.value, equals(editMatrixPink));
+        await editPinkGesture.up();
+        await tester.pumpAndSettle();
+        expect(_totalEditStrokeCount(tester), equals(beforePinkCount + 1));
+
+        // Switch back to Hand/Finger, then pick Custom color -> auto-activates Pencil mode.
+        await tester.tap(find.byTooltip('Switch to navigation mode'));
+        await tester.pumpAndSettle();
+        await _selectCustomColorFromDialog(tester, confirmLabel: 'Apply');
+        expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+        final customEditStart = center + const Offset(-25, 25);
+        final editMatrixCustom = controller.value.clone();
+        final editCustomGesture = await tester.startGesture(customEditStart);
+        await tester.pump();
+        await editCustomGesture.moveBy(const Offset(50, 0));
+        await editCustomGesture.up();
+        await tester.pumpAndSettle();
+        expect(controller.value, equals(editMatrixCustom));
+        expect(_totalEditStrokeCount(tester), equals(beforePinkCount + 2));
+
+        // Switch back to Hand/Finger, tap Eraser -> auto-activates Pencil mode & erases live.
+        await tester.tap(find.byTooltip('Switch to navigation mode'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Eraser'));
+        await tester.tap(find.text('Eraser'));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+        final editMatrixErase = controller.value.clone();
+        final editEraseGesture = await tester.startGesture(customEditStart + const Offset(-4, 0));
+        await tester.pump();
+        await editEraseGesture.moveBy(const Offset(60, 0));
+        await tester.pump();
+        expect(controller.value, equals(editMatrixErase));
+        await editEraseGesture.up();
+        await tester.pumpAndSettle();
+        expect(_totalEditStrokeCount(tester), equals(beforePinkCount + 1));
+
+        // Undo/Redo history stays intact, and switching to Hand restores scroll.
+        await tester.tap(find.byTooltip('Undo'));
+        await tester.pumpAndSettle();
+        expect(_totalEditStrokeCount(tester), equals(beforePinkCount + 2));
+        await tester.tap(find.byTooltip('Switch to navigation mode'));
+        await tester.pumpAndSettle();
+        await tester.timedDrag(find.byType(PdfViewer), const Offset(0, 200), const Duration(milliseconds: 250));
+        await tester.pumpAndSettle();
+        expect(controller.value, isNot(equals(editMatrixErase)));
       },
     );
 
@@ -341,6 +468,65 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.value, isNot(equals(matrixBeforeDraw)));
       expect(painters.any((p) => p.controller.hasAnyStrokes), isTrue);
+
+      // Selecting predefined color swatch from Hand/Finger activates Pencil mode.
+      expect(find.byTooltip('Switch to drawing mode'), findsOneWidget);
+      await _tapColorSwatch(tester, const Color(0xFF2196F3));
+      expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+      final beforeBlueCount = _totalAnnotateStrokeCount(tester);
+      final blueStart = center + const Offset(-25, -20);
+      final matrixBlue = controller.value.clone();
+      final blueGesture = await tester.startGesture(blueStart);
+      await tester.pump();
+      await blueGesture.moveBy(const Offset(50, 0));
+      await blueGesture.up();
+      await tester.pumpAndSettle();
+      expect(controller.value, equals(matrixBlue));
+      expect(_totalAnnotateStrokeCount(tester), equals(beforeBlueCount + 1));
+
+      // Switch to Hand/Finger, then pick Custom color -> auto-activates Pencil mode.
+      await tester.tap(find.byTooltip('Switch to navigation mode'));
+      await tester.pumpAndSettle();
+      await _selectCustomColorFromDialog(tester, confirmLabel: 'Select');
+      expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+      final customAnnotateStart = center + const Offset(-25, 25);
+      final matrixAnnotateCustom = controller.value.clone();
+      final customAnnotateGesture = await tester.startGesture(customAnnotateStart);
+      await tester.pump();
+      await customAnnotateGesture.moveBy(const Offset(50, 0));
+      await customAnnotateGesture.up();
+      await tester.pumpAndSettle();
+      expect(controller.value, equals(matrixAnnotateCustom));
+      expect(_totalAnnotateStrokeCount(tester), equals(beforeBlueCount + 2));
+
+      // Switch to Hand/Finger, tap Eraser -> auto-activates Pencil mode & erases.
+      await tester.tap(find.byTooltip('Switch to navigation mode'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Eraser'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Switch to navigation mode'), findsOneWidget);
+
+      final matrixAnnotateErase = controller.value.clone();
+      final annotateEraseGesture = await tester.startGesture(
+        customAnnotateStart + const Offset(-4, 0),
+      );
+      await tester.pump();
+      await annotateEraseGesture.moveBy(const Offset(60, 0));
+      await tester.pump();
+      expect(controller.value, equals(matrixAnnotateErase));
+      await annotateEraseGesture.up();
+      await tester.pumpAndSettle();
+      expect(_totalAnnotateStrokeCount(tester), equals(beforeBlueCount + 1));
+
+      // Switch back to Hand/Finger -> scrolling works & remaining strokes stay.
+      await tester.tap(find.byTooltip('Switch to navigation mode'));
+      await tester.pumpAndSettle();
+      await tester.timedDrag(find.byType(PdfViewer), const Offset(0, -250), const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+      expect(controller.value, isNot(equals(matrixAnnotateErase)));
+      expect(_totalAnnotateStrokeCount(tester), equals(beforeBlueCount + 1));
 
       // Small 1-page PDF: zoom & draw.
       await tester.pumpWidget(
@@ -548,4 +734,67 @@ Uint8List _buildTestPdf({required int pageCount}) {
       ),
     );
   return output.takeBytes();
+}
+
+Future<void> _tapColorSwatch(WidgetTester tester, Color color) async {
+  final swatchFinder = find.byWidgetPredicate(
+    (widget) =>
+        widget is DecoratedBox &&
+        widget.decoration is BoxDecoration &&
+        (widget.decoration as BoxDecoration).shape == BoxShape.circle &&
+        (widget.decoration as BoxDecoration).color == color,
+  );
+  await tester.ensureVisible(swatchFinder.first);
+  await tester.pumpAndSettle();
+  await tester.tap(swatchFinder.first);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _selectCustomColorFromDialog(
+  WidgetTester tester, {
+  required String confirmLabel,
+}) async {
+  final customBtn = find.byTooltip('Custom color');
+  await tester.ensureVisible(customBtn);
+  await tester.pumpAndSettle();
+  await tester.tap(customBtn);
+  await tester.pumpAndSettle();
+
+  final sliders = find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(Slider),
+  );
+  if (sliders.evaluate().isNotEmpty) {
+    await tester.drag(sliders.first, const Offset(60, 0));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(confirmLabel));
+  await tester.pumpAndSettle();
+}
+
+int _totalEditStrokeCount(WidgetTester tester) {
+  final seenPages = <int>{};
+  var count = 0;
+  for (final dynamic painter in _findPdfEditPainters(tester)) {
+    final int pageIndex = painter.pageIndex as int;
+    if (seenPages.add(pageIndex)) {
+      count += _liveStrokesFromEditPainter(painter).length;
+    }
+  }
+  return count;
+}
+
+int _totalAnnotateStrokeCount(WidgetTester tester) {
+  final painters = tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .map((w) => w.painter)
+      .whereType<PdfPageInkPainter>();
+  final seenPages = <int>{};
+  var count = 0;
+  for (final painter in painters) {
+    if (seenPages.add(painter.pageIndex)) {
+      count += painter.controller.strokesForPage(painter.pageIndex).length;
+    }
+  }
+  return count;
 }
