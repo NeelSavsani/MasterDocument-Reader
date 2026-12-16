@@ -147,8 +147,32 @@ class MainActivity : FlutterActivity() {
                                                     "text" to line.text,
                                                     "left" to (line.boundingBox?.left ?: 0),
                                                     "top" to (line.boundingBox?.top ?: 0),
+                                                    "right" to (line.boundingBox?.right ?: 0),
+                                                    "bottom" to (line.boundingBox?.bottom ?: 0),
+                                                    "confidence" to line.confidence.toDouble(),
+                                                    "angle" to line.angle.toDouble(),
                                                 )
                                             },
+                                        "blocks" to recognized.textBlocks.map { block ->
+                                            mapOf(
+                                                "text" to block.text,
+                                                "left" to (block.boundingBox?.left ?: 0),
+                                                "top" to (block.boundingBox?.top ?: 0),
+                                                "right" to (block.boundingBox?.right ?: 0),
+                                                "bottom" to (block.boundingBox?.bottom ?: 0),
+                                                "lines" to block.lines.map { line ->
+                                                    mapOf(
+                                                        "text" to line.text,
+                                                        "left" to (line.boundingBox?.left ?: 0),
+                                                        "top" to (line.boundingBox?.top ?: 0),
+                                                        "right" to (line.boundingBox?.right ?: 0),
+                                                        "bottom" to (line.boundingBox?.bottom ?: 0),
+                                                        "confidence" to line.confidence.toDouble(),
+                                                        "angle" to line.angle.toDouble(),
+                                                    )
+                                                },
+                                            )
+                                        },
                                     ),
                                 )
                             }
@@ -540,6 +564,31 @@ class MainActivity : FlutterActivity() {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
                 }
                 contentResolver.update(uri, published, null, null)
+
+                val actualPath = contentResolver.query(
+                    uri,
+                    arrayOf(MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val dataIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
+                    val dataPath = if (dataIdx >= 0) cursor.getString(dataIdx) else null
+                    if (!dataPath.isNullOrBlank()) return@use dataPath
+                    val nameIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                    val actualName = if (nameIdx >= 0) cursor.getString(nameIdx) else null
+                    if (!actualName.isNullOrBlank()) {
+                        @Suppress("DEPRECATION")
+                        File(
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                            actualName,
+                        ).absolutePath
+                    } else {
+                        null
+                    }
+                }
+                if (!actualPath.isNullOrBlank()) return actualPath
 
                 @Suppress("DEPRECATION")
                 return File(

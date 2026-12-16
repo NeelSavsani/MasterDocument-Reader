@@ -12,6 +12,8 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_annotate_screen.dar
 import 'package:masterdocumentreader/screens/image_tools/pdf_fill_sign_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_document_edit_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/pdf_text_editor_screen.dart';
+import 'package:masterdocumentreader/services/pdf_text_detection_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 
 class PdfMergeSelectionScreen extends StatefulWidget {
@@ -23,6 +25,7 @@ class PdfMergeSelectionScreen extends StatefulWidget {
     this.annotatePdfMode = false,
     this.fillSignPdfMode = false,
     this.documentEditPdfMode = false,
+    this.editTextPdfMode = false,
   });
 
   final List<SupportedDocument> initialSelection;
@@ -31,6 +34,7 @@ class PdfMergeSelectionScreen extends StatefulWidget {
   final bool annotatePdfMode;
   final bool fillSignPdfMode;
   final bool documentEditPdfMode;
+  final bool editTextPdfMode;
 
   @override
   State<PdfMergeSelectionScreen> createState() =>
@@ -146,6 +150,10 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         unawaited(_openDocumentEditPdf(document));
         return;
       }
+      if (widget.editTextPdfMode) {
+        unawaited(_openEditTextPdf(document));
+        return;
+      }
       Navigator.of(context).pop(document);
     } else {
       _toggleSelection(document);
@@ -250,6 +258,97 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
     } catch (error) {
       debugPrint('Could not open PDF editor: $error');
       if (mounted) _showMessage('Could not open this PDF for editing.');
+    } finally {
+      if (mounted) setState(() => _openingManagePages = false);
+    }
+  }
+
+  Future<void> _openEditTextPdf(SupportedDocument document) async {
+    if (_openingManagePages) return;
+    setState(() => _openingManagePages = true);
+    var loadingDialogOpen = true;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const AlertDialog(
+          backgroundColor: AppColors.cardBackground,
+          content: Row(
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.selectedBlue,
+                ),
+              ),
+              SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  'Scanning PDF for editable text…',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ).whenComplete(() => loadingDialogOpen = false),
+    );
+
+    try {
+      final result = await PdfTextDetectionService.detectEditableBlocks(
+        document.path,
+      );
+      if (mounted && loadingDialogOpen) {
+        Navigator.of(context).pop();
+        loadingDialogOpen = false;
+      }
+      if (!mounted) return;
+
+      if (!result.hasEditableText) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.cardBackground,
+            content: const Text(
+              'No editing text found. Please select another file',
+              style: TextStyle(color: Colors.white),
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfTextEditorScreen(
+            filePath: document.path,
+            fileName: document.name,
+            initialBlocks: result.blocks,
+            pageCount: result.pageCount,
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not open Edit Text PDF: $error');
+      if (mounted && loadingDialogOpen) {
+        Navigator.of(context).pop();
+        loadingDialogOpen = false;
+      }
+      if (mounted) {
+        _showMessage(
+          error is FormatException
+              ? error.message
+              : 'Could not scan this PDF for editable text.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _openingManagePages = false);
     }

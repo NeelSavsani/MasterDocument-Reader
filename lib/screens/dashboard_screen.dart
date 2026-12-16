@@ -268,6 +268,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  Future<void> _startEditTextPdf() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const PdfMergeSelectionScreen(
+          singleSelection: true,
+          editTextPdfMode: true,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openScanToPdfCamera() async {
     try {
       var permission = await Permission.camera.status;
@@ -540,6 +551,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? _startFillSignPdf
             : tools[index].label == 'Add Text'
             ? _startAddTextPdf
+            : tools[index].label == 'Edit Text'
+            ? _startEditTextPdf
             : null,
       ),
     );

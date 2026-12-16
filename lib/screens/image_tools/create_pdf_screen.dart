@@ -25,11 +25,11 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   ];
   static const _pageColors = <_PageColorOption>[
     _PageColorOption('White', Color(0xFFFFFFFF)),
-    _PageColorOption('Light grey', Color(0xFFeeeeed)),
-    _PageColorOption('Light blue', Color(0xFFe8f5ff)),
-    _PageColorOption('Light pink', Color(0xFFe8f5ff)),
-    _PageColorOption('Light yellow', Color(0xFFffe5e6)),
-    _PageColorOption('Light mint', Color(0xFFd9f7e9)),
+    _PageColorOption('Light grey', Color(0xFFEEEEED)),
+    _PageColorOption('Light blue', Color(0xFFE8F5FF)),
+    _PageColorOption('Light pink', Color(0xFFFFE5E6)),
+    _PageColorOption('Light yellow', Color(0xFFFFF8DC)),
+    _PageColorOption('Light mint', Color(0xFFD9F7E9)),
   ];
 
   final PageController _templateController = PageController(
@@ -39,7 +39,9 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   late String _fileName;
   int _templateIndex = 0;
   _PaperSize _paperSize = _sizes[1];
-  Color _pageColor = _pageColors.first.color;
+  int _selectedPageColorIndex = 0;
+
+  Color get _pageColor => _pageColors[_selectedPageColorIndex].color;
   bool _landscape = false;
   int _pageCount = 1;
   bool _openingEditor = false;
@@ -363,7 +365,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
                     ),
                     const SizedBox(height: 18),
                     _settingRow('File Name', _fileName, onTap: _editFileName),
-                    _pageSizeSettingRow(sizeLabel),
+                    _settingRow('Page Size', sizeLabel, onTap: _choosePageSize),
                     _pageColorRow(),
                     _orientationRow(),
                     _pageCountRow(),
@@ -449,6 +451,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
       child: Row(
         children: [
           Expanded(
+            flex: 3,
             child: Text(
               label,
               style: const TextStyle(
@@ -458,39 +461,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
               ),
             ),
           ),
-          Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: const TextStyle(color: AppColors.mainGrey, fontSize: 13),
-            ),
-          ),
-          const SizedBox(width: 8),
-          const Icon(Icons.chevron_right, color: AppColors.mainGrey, size: 20),
-        ],
-      ),
-    ),
-  );
-
-  Widget _pageSizeSettingRow(String value) => InkWell(
-    onTap: _choosePageSize,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-      child: Row(
-        children: [
-          const Expanded(
-            flex: 3,
-            child: Text(
-              'Page Size',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
+          const SizedBox(width: 12),
           Expanded(
             flex: 5,
             child: Text(
@@ -529,14 +500,14 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
           children: _pageColors.asMap().entries.map((entry) {
             final index = entry.key;
             final option = entry.value;
-            final selected = option.color == _pageColor;
+            final selected = index == _selectedPageColorIndex;
 
             return Padding(
               padding: EdgeInsets.only(left: index == 0 ? 0 : 18),
               child: Tooltip(
                 message: option.name,
                 child: InkWell(
-                  onTap: () => setState(() => _pageColor = option.color),
+                  onTap: () => setState(() => _selectedPageColorIndex = index),
                   borderRadius: BorderRadius.circular(7),
                   child: Container(
                     width: 28,
