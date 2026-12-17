@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/screens/dashboard_screen.dart';
+import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/services/onboarding_service.dart';
 import 'package:masterdocumentreader/screens/onboarding/permission_required_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -40,17 +43,27 @@ class _SplashScreenState extends State<SplashScreen>
     Future<void>.delayed(const Duration(seconds: 2), () async {
       if (!mounted) return;
       final initialPdf = widget.initialPdf;
+      Widget nextScreen;
+      if (initialPdf != null) {
+        nextScreen = PdfViewerScreen(
+          filePath: initialPdf['path']!,
+          fileName: initialPdf['name']!,
+        );
+      } else if (widget.hasCompletedOnboarding) {
+        nextScreen = const DashboardScreen();
+      } else {
+        final isAndroid =
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+        final hasAccess = !isAndroid ||
+            await FileAccessPermissionService.hasFileAccess();
+        if (!mounted) return;
+        nextScreen = hasAccess
+            ? const LanguageScreen()
+            : const PermissionRequiredScreen();
+      }
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => initialPdf != null
-              ? PdfViewerScreen(
-                  filePath: initialPdf['path']!,
-                  fileName: initialPdf['name']!,
-                )
-              : widget.hasCompletedOnboarding
-              ? const DashboardScreen()
-              : const PermissionRequiredScreen(),
-        ),
+        MaterialPageRoute<void>(builder: (_) => nextScreen),
       );
     });
     _controller = AnimationController(
