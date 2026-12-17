@@ -25,6 +25,8 @@ class DocumentEditorObject {
     this.underline = false,
     this.strikethrough = false,
     this.alignment = TextAlign.left,
+    this.autoWidth = true,
+    this.autoHeight = true,
   });
 
   final int id;
@@ -46,6 +48,8 @@ class DocumentEditorObject {
   final bool underline;
   final bool strikethrough;
   final TextAlign alignment;
+  final bool autoWidth;
+  final bool autoHeight;
 
   DocumentEditorObject copyWith({
     double? x,
@@ -65,6 +69,8 @@ class DocumentEditorObject {
     bool? underline,
     bool? strikethrough,
     TextAlign? alignment,
+    bool? autoWidth,
+    bool? autoHeight,
   }) => DocumentEditorObject(
     id: id,
     type: type,
@@ -85,6 +91,8 @@ class DocumentEditorObject {
     underline: underline ?? this.underline,
     strikethrough: strikethrough ?? this.strikethrough,
     alignment: alignment ?? this.alignment,
+    autoWidth: autoWidth ?? this.autoWidth,
+    autoHeight: autoHeight ?? this.autoHeight,
   );
 
   DocumentEditorObject deepCopy() => copyWith(

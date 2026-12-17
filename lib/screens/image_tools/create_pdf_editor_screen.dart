@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
     show ImageEditorTextInputDialog;
+import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_drawing.dart';
@@ -45,6 +46,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   final List<List<DocumentEditorPage>> _redoHistory = [];
   final List<List<List<Offset>>> _savedSignatures = [];
   final Set<int> _objectPointerIds = <int>{};
+  final Set<int> _objectOriginatedPointers = <int>{};
   final Set<int> _canvasPointers = <int>{};
   final Map<int, Offset> _tapDownPositions = <int, Offset>{};
   bool _multiTouchTapCancelled = false;
@@ -183,6 +185,16 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     }
   }
 
+  double get _pageWidthPoints => _config.pageWidthMm * 72 / 25.4;
+  double get _pageHeightPoints => _config.pageHeightMm * 72 / 25.4;
+
+  DocumentEditorObject _resolveTextLayout(DocumentEditorObject object) =>
+      CreatePdfTextLayout.resolveTextBox(
+        object,
+        pageWidthPoints: _pageWidthPoints,
+        pageHeightPoints: _pageHeightPoints,
+      );
+
   Future<String?> _requestText({required String initialText}) =>
       showDialog<String>(
         context: context,
@@ -193,18 +205,22 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     if (_saving) return;
     _recordChange();
     setState(() {
-      final object = DocumentEditorObject(
-        id: _nextObjectId++,
-        type: DocumentObjectType.text,
-        text: 'Tap to edit',
-        x: .12,
-        y: .14,
-        width: .72,
-        height: .16,
-        fontSize: 24,
-        color: _config.pageColor.computeLuminance() > .45
-            ? Colors.black
-            : Colors.white,
+      final object = _resolveTextLayout(
+        DocumentEditorObject(
+          id: _nextObjectId++,
+          type: DocumentObjectType.text,
+          text: 'Tap to edit',
+          x: .12,
+          y: .14,
+          width: .40,
+          height: .08,
+          fontSize: 24,
+          color: _config.pageColor.computeLuminance() > .45
+              ? Colors.black
+              : Colors.white,
+          autoWidth: true,
+          autoHeight: true,
+        ),
       );
       _currentPage.objects.add(object);
       _selectedObjectId = object.id;
@@ -243,7 +259,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     }
     if (current == null) return;
     _recordChange();
-    _replaceObject(current.copyWith(text: updatedText.trim()));
+    _replaceObject(_resolveTextLayout(current.copyWith(text: updatedText.trim())));
   }
 
   void _replaceObject(DocumentEditorObject updated, {bool pageOnly = false}) {
@@ -291,6 +307,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   }
 
   void _lockObjectPointer(PointerDownEvent event) {
+    _objectOriginatedPointers.add(event.pointer);
     if (_objectPointerIds.add(event.pointer)) {
       _interaction.setObjectInteractionLocked(_objectPointerIds.isNotEmpty);
     }
@@ -398,7 +415,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       return;
     }
 
-    if (!_multiTouchTapCancelled &&
+    final originatedOnObject = _objectOriginatedPointers.remove(event.pointer);
+    if (!originatedOnObject &&
+        !_multiTouchTapCancelled &&
         _canvasPointers.isEmpty &&
         downPosition != null &&
         (event.position - downPosition).distance < 18.0 &&
@@ -414,6 +433,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   }
 
   void _handleCanvasPointerCancel(PointerCancelEvent event) {
+    _objectOriginatedPointers.remove(event.pointer);
     _tapDownPositions.remove(event.pointer);
     _canvasPointers.remove(event.pointer);
     _liveAnnotations.cancelActive();
@@ -549,10 +569,24 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       }
       width = nextRight - left;
       height = nextBottom - top;
-      _replaceObject(
-        start.copyWith(x: left, y: top, width: width, height: height),
-        pageOnly: true,
+      final nextAutoWidth = axes == _TextResizeAxes.vertical
+          ? start.autoWidth
+          : false;
+      final nextAutoHeight = axes == _TextResizeAxes.horizontal
+          ? start.autoHeight
+          : false;
+      var updated = start.copyWith(
+        x: left,
+        y: top,
+        width: width,
+        height: height,
+        autoWidth: nextAutoWidth,
+        autoHeight: nextAutoHeight,
       );
+      if (nextAutoWidth || nextAutoHeight) {
+        updated = _resolveTextLayout(updated);
+      }
+      _replaceObject(updated, pageOnly: true);
       return;
     }
     _replaceObject(
@@ -590,6 +624,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         underline: copy.underline,
         strikethrough: copy.strikethrough,
         alignment: copy.alignment,
+        autoWidth: copy.autoWidth,
+        autoHeight: copy.autoHeight,
       );
       _currentPage.objects.add(duplicate);
       _selectedObjectId = duplicate.id;
@@ -955,7 +991,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       );
     }
 
-    final widthInPoints = _config.pageWidthMm * 72 / 25.4;
     for (final object in page.objects) {
       final rect = Rect.fromLTWH(
         object.x * width,
@@ -1008,29 +1043,15 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           );
         }
       } else if (object.type == DocumentObjectType.text) {
-        final decorations = <TextDecoration>[];
-        if (object.underline) decorations.add(TextDecoration.underline);
-        if (object.strikethrough) decorations.add(TextDecoration.lineThrough);
-        final text = TextPainter(
-          text: TextSpan(
-            text: object.text,
-            style: TextStyle(
-              color: object.color,
-              fontSize: object.fontSize * width / widthInPoints,
-              fontFamily: object.fontFamily,
-              fontWeight: object.bold ? FontWeight.bold : FontWeight.normal,
-              fontStyle: object.italic ? FontStyle.italic : FontStyle.normal,
-              decoration: decorations.isEmpty
-                  ? TextDecoration.none
-                  : TextDecoration.combine(decorations),
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-          textAlign: object.alignment,
-        )..layout(maxWidth: rect.width);
+        final renderedFontSize = object.fontSize * width / _pageWidthPoints;
+        final textPainter = CreatePdfTextLayout.buildTextPainter(
+          object,
+          containerWidthPx: rect.width,
+          renderedFontSize: renderedFontSize,
+        );
         canvas.save();
         canvas.clipRect(rect);
-        text.paint(canvas, rect.topLeft);
+        textPainter.paint(canvas, rect.topLeft);
         canvas.restore();
       }
     }
@@ -1314,26 +1335,22 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         child: const SizedBox.expand(),
       );
     } else {
-      final decorations = <TextDecoration>[];
-      if (object.underline) decorations.add(TextDecoration.underline);
-      if (object.strikethrough) decorations.add(TextDecoration.lineThrough);
-      child = Align(
-        alignment: Alignment.topLeft,
-        child: Text(
-          object.text,
-          textAlign: object.alignment,
-          style: TextStyle(
-            color: object.color,
-            fontSize:
-                object.fontSize *
-                pageSize.width /
-                (_config.pageWidthMm * 72 / 25.4),
-            fontFamily: object.fontFamily,
-            fontWeight: object.bold ? FontWeight.bold : FontWeight.normal,
-            fontStyle: object.italic ? FontStyle.italic : FontStyle.normal,
-            decoration: decorations.isEmpty
-                ? TextDecoration.none
-                : TextDecoration.combine(decorations),
+      final renderedFontSize =
+          object.fontSize * pageSize.width / _pageWidthPoints;
+      child = ClipRect(
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: Text(
+              object.text,
+              textAlign: object.alignment,
+              textScaler: TextScaler.noScaling,
+              style: CreatePdfTextLayout.buildTextStyle(
+                object,
+                renderedFontSize: renderedFontSize,
+              ),
+            ),
           ),
         ),
       );
@@ -1382,76 +1399,112 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                   children: [
                     Positioned.fill(child: child),
                     if (selected && object.type == DocumentObjectType.text) ...[
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        left: -22,
-                        top: height / 2 - 22,
-                        axes: _TextResizeAxes.horizontal,
-                        fromLeft: true,
-                      ),
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        right: -22,
-                        top: height / 2 - 22,
-                        axes: _TextResizeAxes.horizontal,
-                      ),
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        left: width / 2 - 22,
-                        top: -22,
-                        axes: _TextResizeAxes.vertical,
-                        fromTop: true,
-                      ),
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        left: width / 2 - 22,
-                        bottom: -22,
-                        axes: _TextResizeAxes.vertical,
-                      ),
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        left: -22,
-                        top: -22,
-                        axes: _TextResizeAxes.both,
-                        fromLeft: true,
-                        fromTop: true,
-                      ),
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        right: -22,
-                        top: -22,
-                        axes: _TextResizeAxes.both,
-                        fromTop: true,
-                      ),
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        left: -22,
-                        bottom: -22,
-                        axes: _TextResizeAxes.both,
-                        fromLeft: true,
-                      ),
-                      _textResizeHandle(
-                        object,
-                        pageIndex,
-                        pageSize,
-                        right: -22,
-                        bottom: -22,
-                        axes: _TextResizeAxes.both,
-                      ),
+                      // Keep center text region always clear for tap-to-edit while
+                      // keeping border resize handles inside Stack hitTest bounds.
+                      ...() {
+                        final vertEdgeW = (width * 0.30).clamp(10.0, 28.0);
+                        final vertEdgeH = (height * 0.24).clamp(4.0, 11.0);
+                        final horizEdgeW = (width * 0.20).clamp(6.0, 16.0);
+                        final horizEdgeH = (height * 0.44).clamp(8.0, 20.0);
+                        final cornerW = (width * 0.22).clamp(6.0, 16.0);
+                        final cornerH = (height * 0.28).clamp(5.0, 14.0);
+                        return <Widget>[
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            left: 0,
+                            top: ((height - horizEdgeH) / 2).clamp(0.0, height),
+                            hitWidth: horizEdgeW,
+                            hitHeight: horizEdgeH,
+                            visualOffset: const Offset(-6, 0),
+                            axes: _TextResizeAxes.horizontal,
+                            fromLeft: true,
+                          ),
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            right: 0,
+                            top: ((height - horizEdgeH) / 2).clamp(0.0, height),
+                            hitWidth: horizEdgeW,
+                            hitHeight: horizEdgeH,
+                            visualOffset: const Offset(6, 0),
+                            axes: _TextResizeAxes.horizontal,
+                          ),
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            left: ((width - vertEdgeW) / 2).clamp(0.0, width),
+                            top: 0,
+                            hitWidth: vertEdgeW,
+                            hitHeight: vertEdgeH,
+                            visualOffset: const Offset(0, -5),
+                            axes: _TextResizeAxes.vertical,
+                            fromTop: true,
+                          ),
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            left: ((width - vertEdgeW) / 2).clamp(0.0, width),
+                            bottom: 0,
+                            hitWidth: vertEdgeW,
+                            hitHeight: vertEdgeH,
+                            visualOffset: const Offset(0, 5),
+                            axes: _TextResizeAxes.vertical,
+                          ),
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            left: 0,
+                            top: 0,
+                            hitWidth: cornerW,
+                            hitHeight: cornerH,
+                            visualOffset: const Offset(-5, -5),
+                            axes: _TextResizeAxes.both,
+                            fromLeft: true,
+                            fromTop: true,
+                          ),
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            right: 0,
+                            top: 0,
+                            hitWidth: cornerW,
+                            hitHeight: cornerH,
+                            visualOffset: const Offset(5, -5),
+                            axes: _TextResizeAxes.both,
+                            fromTop: true,
+                          ),
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            left: 0,
+                            bottom: 0,
+                            hitWidth: cornerW,
+                            hitHeight: cornerH,
+                            visualOffset: const Offset(-5, 5),
+                            axes: _TextResizeAxes.both,
+                            fromLeft: true,
+                          ),
+                          _textResizeHandle(
+                            object,
+                            pageIndex,
+                            pageSize,
+                            right: 0,
+                            bottom: 0,
+                            hitWidth: cornerW,
+                            hitHeight: cornerH,
+                            visualOffset: const Offset(5, 5),
+                            axes: _TextResizeAxes.both,
+                          ),
+                        ];
+                      }(),
                     ] else if (selected)
                       Positioned(
                         right: -11,
@@ -1501,6 +1554,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     double? right,
     double? top,
     double? bottom,
+    required double hitWidth,
+    required double hitHeight,
+    required Offset visualOffset,
     required _TextResizeAxes axes,
     bool fromLeft = false,
     bool fromTop = false,
@@ -1529,9 +1585,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         onPanEnd: (_) => _endObjectTransform(),
         onPanCancel: _endObjectTransform,
         child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Center(child: _resizeHandleVisual(12)),
+          width: hitWidth,
+          height: hitHeight,
+          child: Center(
+            child: Transform.translate(
+              offset: visualOffset,
+              child: _resizeHandleVisual(12),
+            ),
+          ),
         ),
       ),
     ),
@@ -1624,8 +1685,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                 value: selected.fontSize.clamp(8, 48),
                 activeColor: AppColors.selectedBlue,
                 onChangeStart: (_) => _recordChange(),
-                onChanged: (value) =>
-                    _replaceObject(selected.copyWith(fontSize: value)),
+                onChanged: (value) => _replaceObject(
+                  _resolveTextLayout(selected.copyWith(fontSize: value)),
+                ),
               ),
             ),
             Text(
@@ -1646,7 +1708,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
               onChanged: (family) {
                 if (family == null) return;
                 _recordChange();
-                _replaceObject(selected.copyWith(fontFamily: family));
+                _replaceObject(
+                  _resolveTextLayout(selected.copyWith(fontFamily: family)),
+                );
               },
             ),
           ],
@@ -1658,25 +1722,31 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
             _formatToggle(
               Icons.format_bold,
               selected.bold,
-              () => selected.copyWith(bold: !selected.bold),
+              () => _resolveTextLayout(selected.copyWith(bold: !selected.bold)),
               selected,
             ),
             _formatToggle(
               Icons.format_italic,
               selected.italic,
-              () => selected.copyWith(italic: !selected.italic),
+              () => _resolveTextLayout(
+                selected.copyWith(italic: !selected.italic),
+              ),
               selected,
             ),
             _formatToggle(
               Icons.format_underline,
               selected.underline,
-              () => selected.copyWith(underline: !selected.underline),
+              () => _resolveTextLayout(
+                selected.copyWith(underline: !selected.underline),
+              ),
               selected,
             ),
             _formatToggle(
               Icons.format_strikethrough,
               selected.strikethrough,
-              () => selected.copyWith(strikethrough: !selected.strikethrough),
+              () => _resolveTextLayout(
+                selected.copyWith(strikethrough: !selected.strikethrough),
+              ),
               selected,
             ),
             for (final entry in <(TextAlign, IconData)>[
@@ -1692,9 +1762,28 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                     : Colors.white70,
                 onPressed: () {
                   _recordChange();
-                  _replaceObject(selected.copyWith(alignment: entry.$1));
+                  _replaceObject(
+                    _resolveTextLayout(selected.copyWith(alignment: entry.$1)),
+                  );
                 },
                 icon: Icon(entry.$2, size: 18),
+              ),
+            if (!selected.autoWidth || !selected.autoHeight)
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.selectedBlue,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: () {
+                  _recordChange();
+                  _replaceObject(
+                    _resolveTextLayout(
+                      selected.copyWith(autoWidth: true, autoHeight: true),
+                    ),
+                  );
+                },
+                child: const Text('Auto fit', style: TextStyle(fontSize: 12)),
               ),
           ],
         ),
@@ -1738,12 +1827,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
     child: Row(
       children: [
-        _toolButton(
-          _EditorTool.text,
-          Icons.edit_note,
-          'Edit Text',
-          _editSelectedText,
-        ),
         _toolButton(
           _EditorTool.addText,
           Icons.text_fields,
