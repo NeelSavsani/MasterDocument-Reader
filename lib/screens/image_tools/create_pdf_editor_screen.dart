@@ -21,6 +21,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
+import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 
 enum _EditorTool { addPage, text, addText, image, annotate, sign }
@@ -35,10 +36,6 @@ class CreatePdfEditorScreen extends StatefulWidget {
 }
 
 class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
-  static const double _imageHandleHitSize = 36.0;
-  static const double _imageHandlePad = _imageHandleHitSize / 2;
-  static const double _imageHandleVisualSize = 22.0;
-
   late final List<DocumentEditorPage> _pages;
   late final List<ValueNotifier<int>> _pageRevisions;
   final PdfInteractionController _interaction = PdfInteractionController();
@@ -56,8 +53,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   Offset? _doubleTapLocalPosition;
   double _lastViewportWidth = 0;
   double _lastViewportHeight = 0;
-  Offset? _transformStartGlobalPosition;
-  DocumentEditorObject? _transformStartObject;
   int _nextObjectId = 0;
   int? _selectedObjectId;
   int _activePage = 0;
@@ -433,38 +428,16 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     });
   }
 
-  void _beginObjectTransform(
-    DocumentEditorObject object,
-    int pageIndex,
-    Offset globalPosition,
-  ) {
-    _recordChange();
-    _transformStartGlobalPosition = globalPosition;
-    _transformStartObject = object;
-    setState(() {
-      _activePage = pageIndex;
-      _selectedObjectId = object.id;
-    });
-  }
-
-  void _endObjectTransform() {
-    final hadTransform =
-        _transformStartGlobalPosition != null || _transformStartObject != null;
-    _transformStartGlobalPosition = null;
-    _transformStartObject = null;
-    if (hadTransform && mounted) setState(() {});
-  }
-
-  void _lockObjectPointer(PointerDownEvent event) {
-    _objectOriginatedPointers.add(event.pointer);
-    if (_objectPointerIds.add(event.pointer)) {
-      _interaction.setObjectInteractionLocked(_objectPointerIds.isNotEmpty);
-    }
-  }
-
-  void _unlockObjectPointer(PointerEvent event) {
-    if (_objectPointerIds.remove(event.pointer)) {
-      _interaction.setObjectInteractionLocked(_objectPointerIds.isNotEmpty);
+  void _setObjectPointerLocked(int pointer, bool locked) {
+    if (locked) {
+      _objectOriginatedPointers.add(pointer);
+      if (_objectPointerIds.add(pointer)) {
+        _interaction.setObjectInteractionLocked(true);
+      }
+    } else {
+      if (_objectPointerIds.remove(pointer)) {
+        _interaction.setObjectInteractionLocked(_objectPointerIds.isNotEmpty);
+      }
     }
   }
 
@@ -613,52 +586,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   double get _currentViewScale {
     final scale = _viewController.value.getMaxScaleOnAxis();
     return scale > 0 && scale.isFinite ? scale : 1.0;
-  }
-
-  void _moveObject(
-    DocumentEditorObject object,
-    DragUpdateDetails details,
-    Size pageSize,
-    int pageIndex,
-  ) {
-    final start = _transformStartObject ?? object;
-    final pointerStart =
-        _transformStartGlobalPosition ?? details.globalPosition;
-    final delta = (details.globalPosition - pointerStart) / _currentViewScale;
-    final x = (start.x + delta.dx / pageSize.width)
-        .clamp(0.0, 1 - start.width)
-        .toDouble();
-    final y = (start.y + delta.dy / pageSize.height)
-        .clamp(0.0, 1 - start.height)
-        .toDouble();
-    _replaceObject(start.copyWith(x: x, y: y), pageOnly: true);
-  }
-
-  void _resizeObject(
-    DocumentEditorObject object,
-    DragUpdateDetails details,
-    Size pageSize, {
-    required int pageIndex,
-    bool fromLeft = false,
-    bool fromTop = false,
-  }) {
-    final start = _transformStartObject ?? object;
-    final pointerStart =
-        _transformStartGlobalPosition ?? details.globalPosition;
-    final delta = (details.globalPosition - pointerStart) / _currentViewScale;
-    if (start.type == DocumentObjectType.image ||
-        start.type == DocumentObjectType.signature) {
-      _replaceObject(
-        CreatePdfImageLayout.resizeFromCorner(
-          start: start,
-          delta: delta,
-          pageSize: pageSize,
-          fromLeft: fromLeft,
-          fromTop: fromTop,
-        ),
-        pageOnly: true,
-      );
-    }
   }
 
   void _duplicateSelected() {
@@ -890,16 +817,19 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   void _placeSignature(List<List<Offset>> paths) {
     _recordChange();
     setState(() {
+      const ratio = 1.78;
+      final width = .32;
+      final height = width * _currentPage.aspectRatio / ratio;
       final signature = DocumentEditorObject(
         id: _nextObjectId++,
         type: DocumentObjectType.signature,
         x: .34,
-        y: .42,
-        width: .32,
-        height: .16,
+        y: ((1 - height) * .5).clamp(0.0, 1 - height),
+        width: width,
+        height: height,
         color: Colors.black,
         paths: paths.map((path) => List<Offset>.unmodifiable(path)).toList(),
-        sourceAspectRatio: 2,
+        sourceAspectRatio: ratio,
       );
       _currentPage.objects.add(signature);
       _selectedObjectId = signature.id;
@@ -1324,11 +1254,11 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_selectedObject?.type == DocumentObjectType.text)
+            if (_selectedObject?.type == DocumentObjectType.text) ...[
               _buildTextFormatPanel(_selectedObject!),
-            if (_selectedObject?.type == DocumentObjectType.image)
-              _buildImageFormatPanel(),
-            if (_selectedObject != null) _buildObjectActions(),
+              _buildObjectActions(),
+            ] else if (_selectedObject != null)
+              _buildBoxObjectFormatPanel(),
             if (_tool == _EditorTool.annotate) _buildAnnotationControls(),
             _buildBottomToolbar(),
           ],
@@ -1406,20 +1336,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         selected: selected,
         ignorePointer: _tool == _EditorTool.annotate,
         viewScale: _currentViewScale,
-        onPointerLockChanged: (pointer, locked) {
-          if (locked) {
-            _objectOriginatedPointers.add(pointer);
-            if (_objectPointerIds.add(pointer)) {
-              _interaction.setObjectInteractionLocked(true);
-            }
-          } else {
-            if (_objectPointerIds.remove(pointer)) {
-              _interaction.setObjectInteractionLocked(
-                _objectPointerIds.isNotEmpty,
-              );
-            }
-          }
-        },
+        onPointerLockChanged: _setObjectPointerLocked,
         onTap: () async {
           _selectObject(object, pageIndex);
           await _editTextObject(object, pageIndex);
@@ -1438,9 +1355,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       );
     }
 
-    final width = pageSize.width * object.width;
-    final height = pageSize.height * object.height;
-    Widget child;
+    final Widget child;
     if (object.type == DocumentObjectType.image && object.imagePath != null) {
       child = RotatedBox(
         quarterTurns: object.rotationQuarterTurns % 4,
@@ -1457,193 +1372,45 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         child: const SizedBox.expand(),
       );
     }
-    final imageSelected = selected && object.type == DocumentObjectType.image;
-    final pad = imageSelected ? _imageHandlePad : 0.0;
-    return Positioned(
-      left: pageSize.width * object.x - pad,
-      top: pageSize.height * object.y - pad,
-      width: width + pad * 2,
-      height: height + pad * 2,
-      child: IgnorePointer(
-        ignoring: _tool == _EditorTool.annotate,
-        child: RepaintBoundary(
-          child: Listener(
-            key: ValueKey('object-${object.id}'),
-            onPointerDown: _lockObjectPointer,
-            onPointerUp: _unlockObjectPointer,
-            onPointerCancel: _unlockObjectPointer,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: pad,
-                  top: pad,
-                  width: width,
-                  height: height,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _selectObject(object, pageIndex),
-                    onPanStart: (details) => _beginObjectTransform(
-                      object,
-                      pageIndex,
-                      details.globalPosition,
-                    ),
-                    onPanUpdate: (details) =>
-                        _moveObject(object, details, pageSize, pageIndex),
-                    onPanEnd: (_) => _endObjectTransform(),
-                    onPanCancel: _endObjectTransform,
-                    child: DecoratedBox(
-                      decoration: selected
-                          ? BoxDecoration(
-                              border: Border.all(
-                                color: AppColors.selectedBlue,
-                                width: 1.5,
-                              ),
-                            )
-                          : const BoxDecoration(),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned.fill(child: child),
-                          if (selected &&
-                              object.type == DocumentObjectType.signature)
-                            Positioned(
-                              right: -11,
-                              bottom: -11,
-                              child: Listener(
-                                onPointerDown: _lockObjectPointer,
-                                onPointerUp: _unlockObjectPointer,
-                                onPointerCancel: _unlockObjectPointer,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onPanStart: (details) =>
-                                      _beginObjectTransform(
-                                        object,
-                                        pageIndex,
-                                        details.globalPosition,
-                                      ),
-                                  onPanUpdate: (details) => _resizeObject(
-                                    object,
-                                    details,
-                                    pageSize,
-                                    pageIndex: pageIndex,
-                                  ),
-                                  onPanEnd: (_) => _endObjectTransform(),
-                                  onPanCancel: _endObjectTransform,
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: Center(
-                                      child: _resizeHandleVisual(16),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (imageSelected) ...[
-                  _imageResizeHandle(
-                    object,
-                    pageIndex,
-                    pageSize,
-                    fromLeft: true,
-                    fromTop: true,
-                  ),
-                  _imageResizeHandle(
-                    object,
-                    pageIndex,
-                    pageSize,
-                    fromLeft: false,
-                    fromTop: true,
-                  ),
-                  _imageResizeHandle(
-                    object,
-                    pageIndex,
-                    pageSize,
-                    fromLeft: true,
-                    fromTop: false,
-                  ),
-                  _imageResizeHandle(
-                    object,
-                    pageIndex,
-                    pageSize,
-                    fromLeft: false,
-                    fromTop: false,
-                  ),
-                ],
-              ],
-            ),
-          ),
+    final aspectRatio = CreatePdfImageLayout.effectiveAspectRatio(object);
+    return SharedBoxObjectOverlay(
+      listenerKey: ValueKey('object-${object.id}'),
+      handleKeyPrefix: object.type == DocumentObjectType.image
+          ? 'image-${object.id}'
+          : 'signature-${object.id}',
+      handleKeyBuilder: object.type == DocumentObjectType.image
+          ? (corner) => 'image-handle-${object.id}-$corner'
+          : null,
+      rect: Rect.fromLTWH(object.x, object.y, object.width, object.height),
+      aspectRatio: aspectRatio,
+      pageSize: pageSize,
+      selected: selected,
+      viewScale: _currentViewScale,
+      ignorePointer: _tool == _EditorTool.annotate,
+      onPointerLockChanged: _setObjectPointerLocked,
+      onTap: () => _selectObject(object, pageIndex),
+      onTransformStart: () {
+        _recordChange();
+        setState(() {
+          _activePage = pageIndex;
+          _selectedObjectId = object.id;
+        });
+      },
+      onUpdateRect: (updatedRect) => _replaceObject(
+        object.copyWith(
+          x: updatedRect.left,
+          y: updatedRect.top,
+          width: updatedRect.width,
+          height: updatedRect.height,
         ),
+        pageOnly: true,
       ),
+      onTransformEnd: () {
+        if (mounted) setState(() {});
+      },
+      child: child,
     );
   }
-
-  Widget _imageResizeHandle(
-    DocumentEditorObject object,
-    int pageIndex,
-    Size pageSize, {
-    required bool fromLeft,
-    required bool fromTop,
-  }) => Positioned(
-    key: ValueKey(
-      'image-handle-${object.id}-${fromTop ? 't' : 'b'}${fromLeft ? 'l' : 'r'}',
-    ),
-    left: fromLeft ? 0 : null,
-    right: fromLeft ? null : 0,
-    top: fromTop ? 0 : null,
-    bottom: fromTop ? null : 0,
-    child: Listener(
-      onPointerDown: _lockObjectPointer,
-      onPointerUp: _unlockObjectPointer,
-      onPointerCancel: _unlockObjectPointer,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanStart: (details) =>
-            _beginObjectTransform(object, pageIndex, details.globalPosition),
-        onPanUpdate: (details) => _resizeObject(
-          object,
-          details,
-          pageSize,
-          pageIndex: pageIndex,
-          fromLeft: fromLeft,
-          fromTop: fromTop,
-        ),
-        onPanEnd: (_) => _endObjectTransform(),
-        onPanCancel: _endObjectTransform,
-        child: SizedBox(
-          width: _imageHandleHitSize,
-          height: _imageHandleHitSize,
-          child: Center(
-            child: _resizeHandleVisual(_imageHandleVisualSize, shadow: true),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _resizeHandleVisual(double size, {bool shadow = false}) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: AppColors.selectedBlue,
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: shadow ? 2 : 1.5),
-      boxShadow: shadow
-          ? const [
-              BoxShadow(
-                color: Colors.black45,
-                blurRadius: 3,
-                offset: Offset(0, 1),
-              ),
-            ]
-          : null,
-    ),
-  );
 
   Widget _buildObjectActions() => PdfTextObjectActionsBar(
     onEdit: _selectedObject?.type == DocumentObjectType.text
@@ -1656,69 +1423,39 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     onDelete: _deleteSelected,
   );
 
-  Widget _buildImageFormatPanel() => Container(
-    padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-    color: AppColors.cardBackground,
-    child: ValueListenableBuilder<int>(
-      valueListenable: _pageRevisions[_activePage],
-      builder: (context, _, _) {
-        final selected = _selectedObject;
-        if (selected == null || selected.type != DocumentObjectType.image) {
-          return const SizedBox.shrink();
-        }
-        final pageAspect = _currentPage.aspectRatio;
-        final sliderValue = CreatePdfImageLayout.sliderValueForImage(
-          selected,
-          pageAspectRatio: pageAspect,
-        );
-        return _buildSizeSliderRow(
-          value: sliderValue,
-          onChangeStart: () => _recordChange(),
-          onChanged: (value) => _replaceObject(
-            CreatePdfImageLayout.applySliderValue(
-              selected,
-              value,
-              pageAspectRatio: pageAspect,
-            ),
-            pageOnly: true,
+  Widget _buildBoxObjectFormatPanel() => ValueListenableBuilder<int>(
+    valueListenable: _pageRevisions[_activePage],
+    builder: (context, _, _) {
+      final selected = _selectedObject;
+      if (selected == null || selected.type == DocumentObjectType.text) {
+        return const SizedBox.shrink();
+      }
+      final pageAspect = _currentPage.aspectRatio;
+      final sliderValue = CreatePdfImageLayout.sliderValueForImage(
+        selected,
+        pageAspectRatio: pageAspect,
+      );
+      return SharedObjectBottomControls(
+        sliderValue: sliderValue,
+        onSliderChangeStart: () => _recordChange(),
+        onSliderChanged: (value) => _replaceObject(
+          CreatePdfImageLayout.applySliderValue(
+            selected,
+            value,
+            pageAspectRatio: pageAspect,
           ),
-          onChangeEnd: () {
-            if (mounted) setState(() {});
-          },
-        );
-      },
-    ),
-  );
-
-  Widget _buildSizeSliderRow({
-    required double value,
-    required ValueChanged<double> onChanged,
-    VoidCallback? onChangeStart,
-    VoidCallback? onChangeEnd,
-    Widget? trailing,
-  }) => Row(
-    children: [
-      const Text('Size', style: TextStyle(color: Colors.white70, fontSize: 12)),
-      Expanded(
-        child: Slider(
-          min: CreatePdfImageLayout.sliderMin,
-          max: CreatePdfImageLayout.sliderMax,
-          value: value.clamp(
-            CreatePdfImageLayout.sliderMin,
-            CreatePdfImageLayout.sliderMax,
-          ),
-          activeColor: AppColors.selectedBlue,
-          onChangeStart: onChangeStart == null ? null : (_) => onChangeStart(),
-          onChanged: onChanged,
-          onChangeEnd: onChangeEnd == null ? null : (_) => onChangeEnd(),
+          pageOnly: true,
         ),
-      ),
-      Text(
-        value.toStringAsFixed(0),
-        style: const TextStyle(color: Colors.white70, fontSize: 12),
-      ),
-      ?trailing,
-    ],
+        onSliderChangeEnd: () {
+          if (mounted) setState(() {});
+        },
+        onRotate: selected.type == DocumentObjectType.image
+            ? _rotateSelectedImage
+            : null,
+        onDuplicate: _duplicateSelected,
+        onDelete: _deleteSelected,
+      );
+    },
   );
 
   Widget _buildTextFormatPanel(DocumentEditorObject selected) =>

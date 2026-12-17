@@ -257,15 +257,19 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
             );
           }
           final oriented = image_lib.bakeOrientation(decoded);
-          final rgba = oriented.getBytes(order: image_lib.ChannelOrder.bgra);
+          final turns = (value['rotationQuarterTurns'] as int? ?? 0) % 4;
+          final prepared = turns == 0
+              ? oriented
+              : image_lib.copyRotate(oriented, angle: turns * 90);
+          final rgba = prepared.getBytes(order: image_lib.ChannelOrder.bgra);
           final pixels = calloc<ffi.Uint8>(rgba.length)
             ..asTypedList(rgba.length).setAll(0, rgba);
           final bitmap = api.FPDFBitmap_CreateEx(
-            oriented.width,
-            oriented.height,
+            prepared.width,
+            prepared.height,
             pdfium.FPDFBitmap_BGRA,
             pixels.cast<ffi.Void>(),
-            oriented.width * 4,
+            prepared.width * 4,
           );
           if (bitmap.address == 0) {
             calloc.free(pixels);

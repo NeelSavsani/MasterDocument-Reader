@@ -5,6 +5,7 @@ import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
+import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 
 /// Unified bottom formatting panel matching Create PDF's text editing controls:
 /// 1) Color palette
@@ -79,39 +80,17 @@ class PdfTextFormatPanel extends StatelessWidget {
               },
             ),
           ),
-          Row(
-            children: [
-              const Text(
-                'Size',
-                style: TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-              Expanded(
-                child: Slider(
-                  min: CreatePdfTextLayout.minFontSize,
-                  max: CreatePdfTextLayout.maxFontSize,
-                  value: object.fontSize
-                      .clamp(
-                        CreatePdfTextLayout.minFontSize,
-                        CreatePdfTextLayout.maxFontSize,
-                      )
-                      .toDouble(),
-                  activeColor: AppColors.selectedBlue,
-                  onChangeStart: onCommitChangeStart == null
-                      ? null
-                      : (_) => onCommitChangeStart!(),
-                  onChanged: (value) =>
-                      onChanged(_resolve(object.copyWith(fontSize: value))),
-                  onChangeEnd: onChangeEnd == null
-                      ? null
-                      : (_) => onChangeEnd!(),
-                ),
-              ),
-              Text(
-                object.fontSize.toStringAsFixed(0),
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-              const SizedBox(width: 6),
-              DropdownButton<String>(
+          PdfSizeSliderRow(
+            min: CreatePdfTextLayout.minFontSize,
+            max: CreatePdfTextLayout.maxFontSize,
+            value: object.fontSize,
+            onChangeStart: onCommitChangeStart,
+            onChanged: (value) =>
+                onChanged(_resolve(object.copyWith(fontSize: value))),
+            onChangeEnd: onChangeEnd,
+            trailing: Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: DropdownButton<String>(
                 value: safeFontFamily,
                 dropdownColor: AppColors.cardBackground,
                 underline: const SizedBox.shrink(),
@@ -129,7 +108,7 @@ class PdfTextFormatPanel extends StatelessWidget {
                   onChanged(_resolve(object.copyWith(fontFamily: family)));
                 },
               ),
-            ],
+            ),
           ),
           Wrap(
             alignment: WrapAlignment.center,

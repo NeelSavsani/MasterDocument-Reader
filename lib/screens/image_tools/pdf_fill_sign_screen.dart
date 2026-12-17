@@ -13,6 +13,7 @@ import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -92,7 +93,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
   final List<_PlacedDateText> _dates = [];
   final List<_FillSignSnapshot> _undoHistory = [];
   final List<_FillSignSnapshot> _redoHistory = [];
-  final Set<int> _textPointerIds = {};
+  final Set<int> _objectPointerIds = {};
   PdfFillSignTool? _pendingTool;
   String? _selectedId;
   int? _selectedDateId;
@@ -100,6 +101,15 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
   double _signatureAspectRatio = 2.5;
   bool _saving = false;
   int _id = 0;
+
+  PdfFillSignItem? get _selectedItem {
+    final id = _selectedId;
+    if (id == null) return null;
+    for (final item in _items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
 
   _PlacedDateText? get _selectedDate {
     final id = _selectedDateId;
@@ -178,6 +188,18 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
       _selectedDateId = next.selectedDateId;
     });
     _revision.value++;
+  }
+
+  void _onObjectPointerLockChanged(int pointer, bool locked) {
+    if (locked) {
+      if (_objectPointerIds.add(pointer)) {
+        _interaction.setObjectInteractionLocked(true);
+      }
+    } else {
+      if (_objectPointerIds.remove(pointer)) {
+        _interaction.setObjectInteractionLocked(_objectPointerIds.isNotEmpty);
+      }
+    }
   }
 
   void _replaceDateObject(DocumentEditorObject updated) {
@@ -385,23 +407,38 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     _revision.value++;
   }
 
-  void _dragItem(String itemId, Offset delta, Size pageSize) {
-    if (pageSize.width <= 0 || pageSize.height <= 0) return;
-    final index = _items.indexWhere((item) => item.id == itemId);
+  void _replaceItem(PdfFillSignItem updated, {bool pageOnly = false}) {
+    final index = _items.indexWhere((item) => item.id == updated.id);
     if (index < 0) return;
-    final old = _items[index];
-    _items[index] = old.copyWith(
-      center: Offset(
-        (old.center.dx + delta.dx / pageSize.width).clamp(
-          old.width / 2,
-          1 - old.width / 2,
-        ),
-        (old.center.dy + delta.dy / pageSize.height).clamp(
-          old.height / 2,
-          1 - old.height / 2,
-        ),
-      ),
+    _items[index] = updated;
+    if (!pageOnly) {
+      setState(() {});
+    }
+    _revision.value++;
+  }
+
+  void _rotateSelectedItem() {
+    final item = _selectedItem;
+    if (item == null || !item.supportsRotate) return;
+    final pagePts = _pagePointsFor(item.pageIndex);
+    _recordChange();
+    _replaceItem(
+      item.rotateLine45(pageAspectRatio: pagePts.width / pagePts.height),
     );
+  }
+
+  void _duplicateSelectedItem() {
+    final item = _selectedItem;
+    if (item == null) return;
+    _recordChange();
+    final clone = item.duplicateWithId(
+      '${DateTime.now().microsecondsSinceEpoch}_${_id++}',
+    );
+    setState(() {
+      _items.add(clone);
+      _selectedId = clone.id;
+      _selectedDateId = null;
+    });
     _revision.value++;
   }
 
@@ -428,51 +465,61 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
           const Offset(.12, .12),
         ],
       ],
+      PdfFillSignTool.circle => const <List<Offset>>[],
       PdfFillSignTool.line => [
         [const Offset(.04, .5), const Offset(.96, .5)],
       ],
       PdfFillSignTool.date => const <List<Offset>>[],
     };
-    var width = tool == PdfFillSignTool.signature ? .28 : .13;
     final page = _viewer.document.pages[hit.pageIndex];
-    var height = tool == PdfFillSignTool.signature
-        ? width * page.width / page.height / _signatureAspectRatio
-        : .075;
-    if (height > .6) {
+    final pageAspect = page.width / page.height;
+    var width = tool == PdfFillSignTool.line
+        ? .24
+        : tool == PdfFillSignTool.signature
+        ? .28
+        : .10;
+    final sourceAspect = tool == PdfFillSignTool.line
+        ? 4.0
+        : tool == PdfFillSignTool.signature
+        ? _signatureAspectRatio
+        : 1.0;
+    var height = tool == PdfFillSignTool.line
+        ? .05
+        : width * pageAspect / sourceAspect;
+    if (tool != PdfFillSignTool.line && height > .6) {
       height = .6;
-      width = height * page.height / page.width * _signatureAspectRatio;
+      width = height / pageAspect * sourceAspect;
+    }
+    Offset? lineStart;
+    Offset? lineEnd;
+    Offset center;
+    if (tool == PdfFillSignTool.line) {
+      const halfSpan = .12;
+      final cx = hit.point.dx.clamp(halfSpan, 1.0 - halfSpan);
+      final cy = hit.point.dy.clamp(.04, .96);
+      lineStart = Offset(cx - halfSpan, cy);
+      lineEnd = Offset(cx + halfSpan, cy);
+      center = Offset(cx, cy);
+    } else {
+      center = Offset(
+        hit.point.dx.clamp(width / 2, 1 - width / 2),
+        hit.point.dy.clamp(height / 2, 1 - height / 2),
+      );
     }
     return PdfFillSignItem(
       id: '${DateTime.now().microsecondsSinceEpoch}_${_id++}',
       pageIndex: hit.pageIndex,
       tool: tool,
-      center: hit.point,
+      center: center,
       width: width,
       height: height,
       paths: paths,
       color: const Color(0xFF111111),
       strokeWidth: .045,
+      sourceAspectRatio: sourceAspect,
+      lineStart: lineStart,
+      lineEnd: lineEnd,
     );
-  }
-
-  void _resizeSelected(double factor) {
-    final index = _items.indexWhere((item) => item.id == _selectedId);
-    if (index < 0) return;
-    _recordChange();
-    setState(() {
-      final item = _items[index];
-      final width = (item.width * factor).clamp(.035, .85).toDouble();
-      final height = (item.height * factor).clamp(.02, .6).toDouble();
-      _items[index] = item.copyWith(
-        width: width,
-        height: height,
-        center: Offset(
-          item.center.dx.clamp(width / 2, 1 - width / 2),
-          item.center.dy.clamp(height / 2, 1 - height / 2),
-        ),
-      );
-    });
-    _revision.value++;
   }
 
   void _deleteSelected() {
@@ -490,24 +537,15 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     final result = List.generate(pages.length, (_) => <PdfInkStroke>[]);
     for (final item in _items) {
       final page = pages[item.pageIndex];
-      for (final path in item.paths) {
-        if (path.isEmpty) continue;
-        final points = path
-            .map(
-              (point) => Offset(
-                (item.center.dx + (point.dx - .5) * item.width).clamp(0.0, 1.0),
-                (item.center.dy + (point.dy - .5) * item.height).clamp(
-                  0.0,
-                  1.0,
-                ),
-              ),
-            )
-            .toList(growable: false);
+      final widthPx = item.tool == PdfFillSignTool.line
+          ? page.width * .12
+          : page.width * item.width;
+      for (final points in item.toExportNormalizedPaths()) {
         result[item.pageIndex].add(
           PdfInkStroke(
-            points: List.unmodifiable(points),
+            points: points,
             color: item.color,
-            width: math.max(1.0, page.width * item.width * item.strokeWidth),
+            width: math.max(1.0, widthPx * item.strokeWidth),
           ),
         );
       }
@@ -580,167 +618,111 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
 
   List<Widget> _pageOverlay(BuildContext context, Rect pageRect, PdfPage page) {
     final pageIndex = _viewer.document.pages.indexOf(page);
-    final localPageRect = Offset.zero & pageRect.size;
+    final pageAspect = page.width / page.height;
     return [
-      Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.none,
-        children: [
-          IgnorePointer(
-            child: CustomPaint(
-              painter: _FillSignPainter(
-                itemsForPage: () =>
-                    _items.where((item) => item.pageIndex == pageIndex).toList(),
-                selectedIdProvider: () => _selectedId,
-                rect: localPageRect,
-                revision: _revision,
-              ),
-            ),
-          ),
-          ValueListenableBuilder<int>(
-            valueListenable: _revision,
-            builder: (context, _, _) {
-              final pageItems = _items
-                  .where((item) => item.pageIndex == pageIndex)
-                  .toList(growable: false);
-              final pageDates = _dates
-                  .where((entry) => entry.pageIndex == pageIndex)
-                  .toList(growable: false);
-              PdfFillSignItem? selected;
-              for (final item in pageItems) {
-                if (item.id == _selectedId) {
-                  selected = item;
-                  break;
-                }
-              }
-              return Stack(
-                fit: StackFit.expand,
-                clipBehavior: Clip.none,
-                children: [
-                  if (_pendingTool == null)
-                    for (final item in pageItems)
-                      Positioned.fromRect(
-                        rect: Rect.fromCenter(
-                          center: Offset(
-                            item.center.dx * pageRect.width,
-                            item.center.dy * pageRect.height,
-                          ),
-                          width: math.max(36.0, item.width * pageRect.width),
-                          height: math.max(36.0, item.height * pageRect.height),
-                        ),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _selectItem(item.id),
-                          onPanStart: (_) {
-                            _recordChange();
-                            _selectItem(item.id);
-                            _interaction.setObjectInteractionLocked(true);
-                          },
-                          onPanUpdate: (details) =>
-                              _dragItem(item.id, details.delta, pageRect.size),
-                          onPanEnd: (_) =>
-                              _interaction.setObjectInteractionLocked(false),
-                          onPanCancel: () =>
-                              _interaction.setObjectInteractionLocked(false),
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                  if (_pendingTool == null)
-                    for (final entry in pageDates)
-                      PdfEditableTextOverlayBox(
-                        listenerKey: ValueKey('fill-date-${entry.object.id}'),
-                        object: entry.object,
-                        pageSize: pageRect.size,
-                        pageWidthPoints: page.width,
-                        pageHeightPoints: page.height,
-                        selected: entry.object.id == _selectedDateId,
-                        ignorePointer: false,
-                        onPointerLockChanged: (pointer, locked) {
-                          if (locked) {
-                            if (_textPointerIds.add(pointer)) {
-                              _interaction.setObjectInteractionLocked(true);
-                            }
-                          } else {
-                            if (_textPointerIds.remove(pointer)) {
-                              _interaction.setObjectInteractionLocked(
-                                _textPointerIds.isNotEmpty,
-                              );
-                            }
-                          }
-                        },
-                        onTap: () {
-                          if (_selectedDateId == entry.object.id) {
-                            _editSelectedDate();
-                          } else {
-                            setState(() {
-                              _selectedDateId = entry.object.id;
-                              _selectedId = null;
-                            });
-                            _revision.value++;
-                          }
-                        },
-                        onTransformStart: () {
-                          _recordChange();
-                          setState(() {
-                            _selectedDateId = entry.object.id;
-                            _selectedId = null;
-                          });
-                        },
-                        onUpdateObject: _replaceDateObject,
-                      ),
-                  if (selected != null)
-                    Positioned(
-                      left: (selected.center.dx * pageRect.width - 72).clamp(
-                        0.0,
-                        math.max(0, pageRect.width - 144),
-                      ),
-                      top:
-                          (selected.center.dy * pageRect.height -
-                                  selected.height * pageRect.height / 2 -
-                                  47)
-                              .clamp(0.0, math.max(0, pageRect.height - 40)),
-                      child: Material(
-                        color: AppColors.cardBackground,
-                        borderRadius: BorderRadius.circular(22),
-                        elevation: 5,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _floatingButton(
-                              Icons.add,
-                              'Increase size',
-                              () => _resizeSelected(1.15),
-                            ),
-                            _floatingButton(
-                              Icons.remove,
-                              'Decrease size',
-                              () => _resizeSelected(.87),
-                            ),
-                            _floatingButton(
-                              Icons.delete_outline,
-                              'Delete',
-                              _deleteSelected,
-                            ),
-                          ],
-                        ),
-                      ),
+      ValueListenableBuilder<int>(
+        valueListenable: _revision,
+        builder: (context, _, _) {
+          final pageItems = _items
+              .where((item) => item.pageIndex == pageIndex)
+              .toList(growable: false);
+          final pageDates = _dates
+              .where((entry) => entry.pageIndex == pageIndex)
+              .toList(growable: false);
+          return Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              for (final item in pageItems)
+                if (item.tool == PdfFillSignTool.line)
+                  SharedLineObjectOverlay(
+                    listenerKey: ValueKey('fill-item-${item.id}'),
+                    handleKeyPrefix: 'fill-item-${item.id}',
+                    lineStart: item.effectiveLineStart,
+                    lineEnd: item.effectiveLineEnd,
+                    color: item.color,
+                    strokeWidthPx: math.max(
+                      1.5,
+                      pageRect.width * .12 * item.strokeWidth,
                     ),
-                ],
-              );
-            },
-          ),
-        ],
+                    pageSize: pageRect.size,
+                    selected: item.id == _selectedId,
+                    ignorePointer: _pendingTool != null,
+                    onPointerLockChanged: _onObjectPointerLockChanged,
+                    onTap: () => _selectItem(item.id),
+                    onTransformStart: () {
+                      _recordChange();
+                      _selectItem(item.id);
+                    },
+                    onUpdateEndpoints: (start, end) => _replaceItem(
+                      item.copyWithLineEndpoints(start, end),
+                      pageOnly: true,
+                    ),
+                    onTransformEnd: () {
+                      if (mounted) setState(() {});
+                    },
+                  )
+                else
+                  SharedBoxObjectOverlay(
+                    listenerKey: ValueKey('fill-item-${item.id}'),
+                    handleKeyPrefix: 'fill-item-${item.id}',
+                    rect: item.normalizedRect,
+                    aspectRatio: item.effectiveAspectRatio(pageAspect),
+                    lockAspectRatio: item.lockAspectRatio,
+                    pageSize: pageRect.size,
+                    selected: item.id == _selectedId,
+                    ignorePointer: _pendingTool != null,
+                    onPointerLockChanged: _onObjectPointerLockChanged,
+                    onTap: () => _selectItem(item.id),
+                    onTransformStart: () {
+                      _recordChange();
+                      _selectItem(item.id);
+                    },
+                    onUpdateRect: (updatedRect) => _replaceItem(
+                      item.copyWithNormalizedRect(updatedRect),
+                      pageOnly: true,
+                    ),
+                    onTransformEnd: () {
+                      if (mounted) setState(() {});
+                    },
+                    child: CustomPaint(painter: PdfFillSignShapePainter(item)),
+                  ),
+              for (final entry in pageDates)
+                PdfEditableTextOverlayBox(
+                  listenerKey: ValueKey('fill-date-${entry.object.id}'),
+                  object: entry.object,
+                  pageSize: pageRect.size,
+                  pageWidthPoints: page.width,
+                  pageHeightPoints: page.height,
+                  selected: entry.object.id == _selectedDateId,
+                  ignorePointer: _pendingTool != null,
+                  onPointerLockChanged: _onObjectPointerLockChanged,
+                  onTap: () {
+                    if (_selectedDateId == entry.object.id) {
+                      _editSelectedDate();
+                    } else {
+                      setState(() {
+                        _selectedDateId = entry.object.id;
+                        _selectedId = null;
+                      });
+                      _revision.value++;
+                    }
+                  },
+                  onTransformStart: () {
+                    _recordChange();
+                    setState(() {
+                      _selectedDateId = entry.object.id;
+                      _selectedId = null;
+                    });
+                  },
+                  onUpdateObject: _replaceDateObject,
+                ),
+            ],
+          );
+        },
       ),
     ];
   }
-
-  Widget _floatingButton(IconData icon, String label, VoidCallback action) =>
-      IconButton(
-        tooltip: label,
-        visualDensity: VisualDensity.compact,
-        onPressed: action,
-        icon: Icon(icon, color: Colors.white, size: 19),
-      );
 
   Widget _toolbarButton(PdfFillSignTool tool) {
     final active = _pendingTool == tool;
@@ -899,7 +881,37 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                   onDuplicate: _duplicateSelectedDate,
                   onDelete: _deleteSelectedDate,
                 ),
-              ],
+              ] else if (_selectedItem != null)
+                ValueListenableBuilder<int>(
+                  valueListenable: _revision,
+                  builder: (context, _, _) {
+                    final current = _selectedItem;
+                    if (current == null) return const SizedBox.shrink();
+                    final pagePts = _pagePointsFor(current.pageIndex);
+                    final pageAspect = pagePts.width / pagePts.height;
+                    return SharedObjectBottomControls(
+                      sliderValue: current.sliderValue(
+                        pageAspectRatio: pageAspect,
+                      ),
+                      onSliderChangeStart: _recordChange,
+                      onSliderChanged: (value) => _replaceItem(
+                        current.applySliderValue(
+                          value,
+                          pageAspectRatio: pageAspect,
+                        ),
+                        pageOnly: true,
+                      ),
+                      onSliderChangeEnd: () {
+                        if (mounted) setState(() {});
+                      },
+                      onRotate: current.supportsRotate
+                          ? _rotateSelectedItem
+                          : null,
+                      onDuplicate: _duplicateSelectedItem,
+                      onDelete: _deleteSelected,
+                    );
+                  },
+                ),
               Row(
                 children: [for (final tool in _tools) _toolbarButton(tool)],
               ),
@@ -915,76 +927,6 @@ class _PagePoint {
   const _PagePoint(this.pageIndex, this.point);
   final int pageIndex;
   final Offset point;
-}
-
-class _FillSignPainter extends CustomPainter {
-  const _FillSignPainter({
-    required this.itemsForPage,
-    required this.selectedIdProvider,
-    required this.rect,
-    required this.revision,
-  }) : super(repaint: revision);
-
-  final List<PdfFillSignItem> Function() itemsForPage;
-  final String? Function() selectedIdProvider;
-  final Rect rect;
-  final Listenable revision;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final items = itemsForPage();
-    final selectedId = selectedIdProvider();
-    for (final item in items) {
-      final box = Rect.fromCenter(
-        center: Offset(
-          rect.left + rect.width * item.center.dx,
-          rect.top + rect.height * item.center.dy,
-        ),
-        width: item.width * rect.width,
-        height: item.height * rect.height,
-      );
-      final paint = Paint()
-        ..color = item.color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(
-          1.5,
-          math.min(box.width, box.height) * item.strokeWidth,
-        )
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      for (final points in item.paths) {
-        if (points.isEmpty) continue;
-        final path = Path()
-          ..moveTo(
-            box.left + points.first.dx * box.width,
-            box.top + points.first.dy * box.height,
-          );
-        for (final point in points.skip(1)) {
-          path.lineTo(
-            box.left + point.dx * box.width,
-            box.top + point.dy * box.height,
-          );
-        }
-        canvas.drawPath(path, paint);
-      }
-      if (item.id == selectedId) {
-        canvas.drawRect(
-          box.inflate(4),
-          Paint()
-            ..color = AppColors.selectedBlue
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5,
-        );
-      }
-    }
-  }
-
-  @override
-  bool? hitTest(Offset position) => false;
-
-  @override
-  bool shouldRepaint(covariant _FillSignPainter oldDelegate) =>
-      oldDelegate.rect != rect || oldDelegate.revision != revision;
 }
 
 class PdfSignatureDialog extends StatefulWidget {

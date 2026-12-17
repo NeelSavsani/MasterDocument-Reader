@@ -608,9 +608,10 @@ void main() {
         await tester.tapAt(center);
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
-        expect(find.byTooltip('Increase size'), findsOneWidget);
-        expect(find.byTooltip('Decrease size'), findsOneWidget);
-        expect(find.byTooltip('Delete'), findsOneWidget);
+        expect(find.byType(Slider), findsOneWidget);
+        expect(find.text('Size'), findsOneWidget);
+        expect(find.text('Duplicate'), findsOneWidget);
+        expect(find.text('Delete'), findsOneWidget);
 
         // Drag the placed Checkmark -> PDF must NOT scroll while moving item!
         final matrixDuringDrag = controller.value.clone();
@@ -618,10 +619,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(controller.value, equals(matrixDuringDrag));
 
-        // Resize works without deselecting.
-        await tester.tap(find.byTooltip('Increase size'));
+        // Resize via unified Size slider works without deselecting.
+        final sliderRect = tester.getRect(find.byType(Slider));
+        await tester.dragFrom(
+          Offset(sliderRect.left + sliderRect.width * 0.25, sliderRect.center.dy),
+          Offset(sliderRect.width * 0.45, 0),
+        );
         await tester.pumpAndSettle();
-        expect(find.byTooltip('Delete'), findsOneWidget);
+        expect(find.text('Delete'), findsOneWidget);
 
         // Dragging on empty space below still scrolls!
         final beforeScrollWithItemY = controller.value.getTranslation().y;
@@ -643,10 +648,10 @@ void main() {
           const Duration(milliseconds: 250),
         );
         await tester.pumpAndSettle();
-        if (find.byTooltip('Delete').evaluate().isNotEmpty) {
-          await tester.tap(find.byTooltip('Delete'));
+        if (find.text('Delete').evaluate().isNotEmpty) {
+          await tester.tap(find.text('Delete'));
           await tester.pumpAndSettle();
-          expect(find.byTooltip('Delete'), findsNothing);
+          expect(find.text('Delete'), findsNothing);
         }
       },
     );

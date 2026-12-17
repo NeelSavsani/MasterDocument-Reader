@@ -292,7 +292,9 @@ void main() {
         await tester.tapAt(center + const Offset(0, 70));
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
-        expect(find.byTooltip('Increase size'), findsOneWidget);
+        expect(find.byType(Slider), findsOneWidget);
+        expect(find.text('Duplicate'), findsOneWidget);
+        expect(find.text('Delete'), findsOneWidget);
 
         // Undo & Redo Check placement safely without breaking Date box.
         await tester.tap(find.byTooltip('Undo'));
