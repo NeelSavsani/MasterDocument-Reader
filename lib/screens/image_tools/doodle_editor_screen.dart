@@ -317,15 +317,6 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
             onChanged: (value) => setState(() => _brushSize = value),
           ),
         ),
-        GestureDetector(
-          onLongPressStart: (_) => setState(() => _comparing = true),
-          onLongPressEnd: (_) => setState(() => _comparing = false),
-          onLongPressCancel: () => setState(() => _comparing = false),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: Icon(Icons.compare, color: Colors.white, size: 24),
-          ),
-        ),
       ],
     ),
   );

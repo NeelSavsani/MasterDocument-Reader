@@ -496,15 +496,6 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
             style: const TextStyle(color: Colors.white70, fontSize: 12),
           ),
         ),
-        GestureDetector(
-          onLongPressStart: (_) => setState(() => _comparing = true),
-          onLongPressEnd: (_) => setState(() => _comparing = false),
-          onLongPressCancel: () => setState(() => _comparing = false),
-          child: const Padding(
-            padding: EdgeInsets.only(left: 8, top: 8, bottom: 8),
-            child: Icon(Icons.compare, color: Colors.white, size: 23),
-          ),
-        ),
       ],
     ),
   );
