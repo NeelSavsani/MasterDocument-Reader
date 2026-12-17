@@ -4,6 +4,7 @@ import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/screens/image_tools/create_pdf_editor_screen.dart';
 import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 
 class CreatePdfScreen extends StatefulWidget {
   const CreatePdfScreen({super.key});
@@ -14,23 +15,6 @@ class CreatePdfScreen extends StatefulWidget {
 
 class _CreatePdfScreenState extends State<CreatePdfScreen> {
   static const _templates = ['Blank', 'Line', 'Cornell', 'Notes'];
-  static const _sizes = <_PaperSize>[
-    _PaperSize('A5', 148, 210),
-    _PaperSize('A4', 210, 297),
-    _PaperSize('A3', 297, 420),
-    _PaperSize('B5', 176, 250),
-    _PaperSize('B4', 250, 353),
-    _PaperSize('Letter', 216, 279),
-    _PaperSize('Legal', 216, 356),
-  ];
-  static const _pageColors = <_PageColorOption>[
-    _PageColorOption('White', Color(0xFFFFFFFF)),
-    _PageColorOption('Light grey', Color(0xFFEEEEED)),
-    _PageColorOption('Light blue', Color(0xFFE8F5FF)),
-    _PageColorOption('Light pink', Color(0xFFFFE5E6)),
-    _PageColorOption('Light yellow', Color(0xFFFFF8DC)),
-    _PageColorOption('Light mint', Color(0xFFD9F7E9)),
-  ];
 
   final PageController _templateController = PageController(
     viewportFraction: .68,
@@ -38,10 +22,11 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   final ValueNotifier<int> _selectedTemplateIndex = ValueNotifier<int>(0);
   late String _fileName;
   int _templateIndex = 0;
-  _PaperSize _paperSize = _sizes[1];
+  CreatePdfPaperSize _paperSize = CreatePdfPageDefaults.paperSizes[1];
   int _selectedPageColorIndex = 0;
 
-  Color get _pageColor => _pageColors[_selectedPageColorIndex].color;
+  Color get _pageColor =>
+      CreatePdfPageDefaults.pageColors[_selectedPageColorIndex].color;
   bool _landscape = false;
   int _pageCount = 1;
   bool _openingEditor = false;
@@ -81,169 +66,9 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   }
 
   Future<void> _choosePageSize() async {
-    var selected = _paperSize;
-    final result = await showModalBottomSheet<_PaperSize>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Container(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            16,
-            18,
-            20 + MediaQuery.paddingOf(context).bottom,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.mainBackground,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .88,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Page size',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
-                          icon: const Icon(Icons.close, color: Colors.white70),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _sizes.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 4,
-                            mainAxisExtent: 150,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                          ),
-                      itemBuilder: (context, index) {
-                        final size = _sizes[index];
-                        final active = selected == size;
-                        final ratio = size.widthMm / size.heightMm;
-                        return Column(
-                          children: [
-                            Expanded(
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () =>
-                                    setSheetState(() => selected = size),
-                                child: Container(
-                                  width: double.infinity,
-                                  decoration: BoxDecoration(
-                                    color: active
-                                        ? AppColors.selectedBlue.withValues(
-                                            alpha: .10,
-                                          )
-                                        : AppColors.cardBackground,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: active
-                                          ? AppColors.selectedBlue
-                                          : Colors.white.withValues(alpha: .07),
-                                      width: active ? 2 : 1,
-                                    ),
-                                  ),
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 68,
-                                        maxHeight: 96,
-                                      ),
-                                      child: AspectRatio(
-                                        aspectRatio: ratio,
-                                        child: ColoredBox(
-                                          color: Colors.white,
-                                          child: Center(
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Text(
-                                                size.name,
-                                                style: const TextStyle(
-                                                  color:
-                                                      AppColors.mainBackground,
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            SizedBox(
-                              height: 16,
-                              width: double.infinity,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  '${size.widthMm} × ${size.heightMm} mm',
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    color: AppColors.mainGrey,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.selectedBlue,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: () => Navigator.pop(sheetContext, selected),
-                        child: const Text(
-                          'Apply',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    final result = await showCreatePdfPageSizeSheet(
+      context,
+      initialSize: _paperSize,
     );
     if (result != null && mounted) setState(() => _paperSize = result);
   }
@@ -479,115 +304,15 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     ),
   );
 
-  Widget _pageColorRow() => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        const Text(
-          'Page Color',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-
-        const Spacer(),
-
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: _pageColors.asMap().entries.map((entry) {
-            final index = entry.key;
-            final option = entry.value;
-            final selected = index == _selectedPageColorIndex;
-
-            return Padding(
-              padding: EdgeInsets.only(left: index == 0 ? 0 : 18),
-              child: Tooltip(
-                message: option.name,
-                child: InkWell(
-                  onTap: () => setState(() => _selectedPageColorIndex = index),
-                  borderRadius: BorderRadius.circular(7),
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: option.color,
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(
-                        color: selected
-                            ? AppColors.selectedBlue
-                            : Colors.white24,
-                        width: selected ? 2 : 1,
-                      ),
-                    ),
-                    child: selected
-                        ? Icon(
-                            Icons.check,
-                            size: 20,
-                            color: option.color.computeLuminance() > 0.5
-                                ? AppColors.mainBackground
-                                : Colors.white,
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    ),
+  Widget _pageColorRow() => CreatePdfPageColorRow(
+    selectedIndex: _selectedPageColorIndex,
+    onSelected: (index) => setState(() => _selectedPageColorIndex = index),
   );
 
-  Widget _orientationRow() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-    child: Row(
-      children: [
-        const Expanded(
-          child: Text(
-            'Orientation',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        _orientationChoice('Portrait', Icons.crop_portrait, false),
-        const SizedBox(width: 12),
-        _orientationChoice('Landscape', Icons.crop_landscape, true),
-      ],
-    ),
+  Widget _orientationRow() => CreatePdfOrientationRow(
+    landscape: _landscape,
+    onChanged: (value) => setState(() => _landscape = value),
   );
-
-  Widget _orientationChoice(String label, IconData icon, bool landscape) {
-    final selected = _landscape == landscape;
-    return InkWell(
-      onTap: () => setState(() => _landscape = landscape),
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Column(
-          children: [
-            Icon(
-              icon,
-              color: selected ? AppColors.selectedBlue : AppColors.mainGrey,
-              size: 24,
-            ),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? AppColors.selectedBlue : AppColors.mainGrey,
-                fontSize: 10,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _pageCountRow() => Padding(
     padding: const EdgeInsets.fromLTRB(20, 0, 20, 15),
@@ -832,17 +557,4 @@ class _TemplatePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _TemplatePainter oldDelegate) =>
       name != oldDelegate.name || pageColor != oldDelegate.pageColor;
-}
-
-class _PaperSize {
-  const _PaperSize(this.name, this.widthMm, this.heightMm);
-  final String name;
-  final double widthMm;
-  final double heightMm;
-}
-
-class _PageColorOption {
-  const _PageColorOption(this.name, this.color);
-  final String name;
-  final Color color;
 }

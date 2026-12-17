@@ -120,14 +120,30 @@ class DocumentEditorPage {
   DocumentEditorPage({
     List<DocumentEditorObject>? objects,
     List<DocumentEditorStroke>? strokes,
+    this.pageWidthMm = 210,
+    this.pageHeightMm = 297,
+    this.pageColor = Colors.white,
+    this.template = 'Blank',
   }) : objects = objects ?? <DocumentEditorObject>[],
        strokes = strokes ?? <DocumentEditorStroke>[];
 
   final List<DocumentEditorObject> objects;
   final List<DocumentEditorStroke> strokes;
+  final double pageWidthMm;
+  final double pageHeightMm;
+  final Color pageColor;
+  final String template;
+
+  double get aspectRatio => pageWidthMm / pageHeightMm;
+  double get widthPoints => pageWidthMm * 72 / 25.4;
+  double get heightPoints => pageHeightMm * 72 / 25.4;
 
   DocumentEditorPage deepCopy() => DocumentEditorPage(
     objects: objects.map((object) => object.deepCopy()).toList(),
     strokes: strokes.map((stroke) => stroke.deepCopy()).toList(),
+    pageWidthMm: pageWidthMm,
+    pageHeightMm: pageHeightMm,
+    pageColor: pageColor,
+    template: template,
   );
 }

@@ -17,10 +17,11 @@ import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 
-enum _EditorTool { text, addText, image, annotate, sign }
+enum _EditorTool { addPage, text, addText, image, annotate, sign }
 
 enum _TextResizeAxes { horizontal, vertical, both }
 
@@ -58,6 +59,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   int _nextObjectId = 0;
   int? _selectedObjectId;
   int _activePage = 0;
+  bool _suppressViewportPageSync = false;
   bool _saving = false;
   bool _dirty = false;
   _EditorTool _tool = _EditorTool.text;
@@ -83,7 +85,12 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     super.initState();
     _pages = List<DocumentEditorPage>.generate(
       _config.pageCount,
-      (_) => DocumentEditorPage(),
+      (_) => DocumentEditorPage(
+        pageWidthMm: _config.pageWidthMm,
+        pageHeightMm: _config.pageHeightMm,
+        pageColor: _config.pageColor,
+        template: _config.template,
+      ),
     );
     _pageRevisions = List<ValueNotifier<int>>.generate(
       _config.pageCount,
@@ -125,58 +132,135 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     _dirty = true;
   }
 
+  void _syncRevisionsToPages() {
+    while (_pageRevisions.length < _pages.length) {
+      _pageRevisions.add(ValueNotifier<int>(0));
+    }
+    while (_pageRevisions.length > _pages.length) {
+      final removed = _pageRevisions.removeLast();
+      WidgetsBinding.instance.addPostFrameCallback((_) => removed.dispose());
+    }
+    for (final revision in _pageRevisions) {
+      revision.value++;
+    }
+  }
+
   void _undo() {
     if (_undoHistory.isEmpty || _saving) return;
     _redoHistory.add(_copyPages(_pages));
-    final previous = _undoHistory.removeLast();
+    final prevCount = _pages.length;
+    final previous = _copyPages(_undoHistory.removeLast());
     setState(() {
-      for (var i = 0; i < _pages.length; i++) {
-        _pages[i].objects
-          ..clear()
-          ..addAll(previous[i].objects);
-        _pages[i].strokes
-          ..clear()
-          ..addAll(previous[i].strokes);
+      _pages
+        ..clear()
+        ..addAll(previous);
+      _syncRevisionsToPages();
+      if (_pages.isNotEmpty) {
+        _activePage = _activePage.clamp(0, _pages.length - 1);
       }
       _selectedObjectId = null;
       _dirty = _undoHistory.isNotEmpty;
     });
     _liveAnnotations.bumpRevision();
+    if (_pages.length != prevCount) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToPage(_activePage);
+      });
+    }
   }
 
   void _redo() {
     if (_redoHistory.isEmpty || _saving) return;
     _undoHistory.add(_copyPages(_pages));
-    final next = _redoHistory.removeLast();
+    final prevCount = _pages.length;
+    final next = _copyPages(_redoHistory.removeLast());
     setState(() {
-      for (var i = 0; i < _pages.length; i++) {
-        _pages[i].objects
-          ..clear()
-          ..addAll(next[i].objects);
-        _pages[i].strokes
-          ..clear()
-          ..addAll(next[i].strokes);
+      _pages
+        ..clear()
+        ..addAll(next);
+      _syncRevisionsToPages();
+      if (_pages.isNotEmpty) {
+        _activePage = next.length > prevCount
+            ? _pages.length - 1
+            : _activePage.clamp(0, _pages.length - 1);
       }
       _selectedObjectId = null;
       _dirty = true;
     });
     _liveAnnotations.bumpRevision();
+    if (_pages.length != prevCount) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToPage(_activePage);
+      });
+    }
   }
 
-  void _updateActivePageFromViewport() {
-    if (_lastViewportWidth <= 0 || _lastViewportHeight <= 0 || _pages.isEmpty) {
+  double _pageHeightForViewport(DocumentEditorPage page, double pageWidth) =>
+      pageWidth / page.aspectRatio;
+
+  double _pageTopInContent(int index, double pageWidth) {
+    var y = 20.0;
+    for (var i = 0; i < index; i++) {
+      y += _pageHeightForViewport(_pages[i], pageWidth) + 20.0;
+    }
+    return y;
+  }
+
+  double _totalContentHeight(double pageWidth) {
+    var total = 20.0 + math.max(0, _pages.length - 1) * 20.0 + 30.0;
+    for (final page in _pages) {
+      total += _pageHeightForViewport(page, pageWidth);
+    }
+    return total;
+  }
+
+  void _scrollToPage(int pageIndex) {
+    if (_lastViewportWidth <= 0 ||
+        _lastViewportHeight <= 0 ||
+        pageIndex < 0 ||
+        pageIndex >= _pages.length) {
       return;
     }
     final pageWidth = math.max(120.0, _lastViewportWidth - 32);
-    final pageHeight =
-        pageWidth / (_config.pageWidthMm / _config.pageHeightMm);
+    final contentHeight = _totalContentHeight(pageWidth);
+    final scale = _currentViewScale;
+    final minX = _lastViewportWidth * (1 - scale);
+    final minY = math.min(0.0, _lastViewportHeight - contentHeight * scale);
+    final tx = _viewController.value.getTranslation().x.clamp(minX, 0.0);
+    final pageTop = _pageTopInContent(pageIndex, pageWidth);
+    final ty = (-(pageTop - 16.0) * scale).clamp(minY, 0.0);
+    _suppressViewportPageSync = true;
+    try {
+      _viewController.value = Matrix4.identity()
+        ..translateByDouble(tx.toDouble(), ty.toDouble(), 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1);
+    } finally {
+      _suppressViewportPageSync = false;
+    }
+  }
+
+  void _updateActivePageFromViewport() {
+    if (_suppressViewportPageSync ||
+        _lastViewportWidth <= 0 ||
+        _lastViewportHeight <= 0 ||
+        _pages.isEmpty) {
+      return;
+    }
+    final pageWidth = math.max(120.0, _lastViewportWidth - 32);
     final scale = _viewController.value.getMaxScaleOnAxis();
     if (scale <= 0 || !scale.isFinite) return;
     final ty = _viewController.value.getTranslation().y;
     final centerY = (_lastViewportHeight / 2 - ty) / scale;
-    final pageIndex = ((centerY - 20) / (pageHeight + 20))
-        .floor()
-        .clamp(0, _pages.length - 1);
+    var cursor = 20.0;
+    var pageIndex = _pages.length - 1;
+    for (var i = 0; i < _pages.length; i++) {
+      final height = _pageHeightForViewport(_pages[i], pageWidth);
+      if (centerY <= cursor + height + 10.0) {
+        pageIndex = i;
+        break;
+      }
+      cursor += height + 20.0;
+    }
     if (pageIndex != _activePage && mounted) {
       setState(() {
         _activePage = pageIndex;
@@ -185,15 +269,70 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     }
   }
 
-  double get _pageWidthPoints => _config.pageWidthMm * 72 / 25.4;
-  double get _pageHeightPoints => _config.pageHeightMm * 72 / 25.4;
+  DocumentEditorObject _resolveTextLayout(
+    DocumentEditorObject object, {
+    int? pageIndex,
+  }) {
+    final page = _pages[pageIndex ?? _activePage];
+    return CreatePdfTextLayout.resolveTextBox(
+      object,
+      pageWidthPoints: page.widthPoints,
+      pageHeightPoints: page.heightPoints,
+    );
+  }
 
-  DocumentEditorObject _resolveTextLayout(DocumentEditorObject object) =>
-      CreatePdfTextLayout.resolveTextBox(
-        object,
-        pageWidthPoints: _pageWidthPoints,
-        pageHeightPoints: _pageHeightPoints,
+  Future<void> _addPage() async {
+    if (_saving) return;
+    setState(() {
+      _tool = _EditorTool.addPage;
+      _selectedObjectId = null;
+    });
+    final sourcePage = _currentPage;
+    final currentSize = CreatePdfPageDefaults.paperSizeByNameOrDimensions(
+      _config.paperSize,
+      sourcePage.pageWidthMm,
+      sourcePage.pageHeightMm,
+    );
+    final initialSpec = CreatePdfPageSpec(
+      template: sourcePage.template,
+      paperSize: currentSize.name,
+      pageWidthMm: sourcePage.pageWidthMm,
+      pageHeightMm: sourcePage.pageHeightMm,
+      pageColor: sourcePage.pageColor,
+      orientation: sourcePage.pageWidthMm > sourcePage.pageHeightMm
+          ? CreatePdfOrientation.landscape
+          : CreatePdfOrientation.portrait,
+    );
+    final result = await showCreatePdfAddPageSheet(
+      context,
+      initialSpec: initialSpec,
+    );
+    if (!mounted) return;
+    if (result == null) {
+      setState(() => _tool = _EditorTool.text);
+      return;
+    }
+    _recordChange();
+    late final int newPageIndex;
+    setState(() {
+      _pages.add(
+        DocumentEditorPage(
+          pageWidthMm: result.pageWidthMm,
+          pageHeightMm: result.pageHeightMm,
+          pageColor: result.pageColor,
+          template: result.template,
+        ),
       );
+      _pageRevisions.add(ValueNotifier<int>(0));
+      newPageIndex = _pages.length - 1;
+      _activePage = newPageIndex;
+      _selectedObjectId = null;
+      _tool = _EditorTool.text;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scrollToPage(newPageIndex);
+    });
+  }
 
   Future<String?> _requestText({required String initialText}) =>
       showDialog<String>(
@@ -215,7 +354,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           width: .40,
           height: .08,
           fontSize: 24,
-          color: _config.pageColor.computeLuminance() > .45
+          color: _currentPage.pageColor.computeLuminance() > .45
               ? Colors.black
               : Colors.white,
           autoWidth: true,
@@ -259,7 +398,12 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     }
     if (current == null) return;
     _recordChange();
-    _replaceObject(_resolveTextLayout(current.copyWith(text: updatedText.trim())));
+    _replaceObject(
+      _resolveTextLayout(
+        current.copyWith(text: updatedText.trim()),
+        pageIndex: pageIndex,
+      ),
+    );
   }
 
   void _replaceObject(DocumentEditorObject updated, {bool pageOnly = false}) {
@@ -637,7 +781,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     if (selected == null || selected.type != DocumentObjectType.image) return;
 
     _recordChange();
-    final pageAspect = _config.pageWidthMm / _config.pageHeightMm;
+    final pageAspect = _currentPage.aspectRatio;
     var width = selected.height / pageAspect;
     var height = selected.width * pageAspect;
 
@@ -732,7 +876,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         final ratio = frame.image.width / frame.image.height;
         frame.image.dispose();
         codec.dispose();
-        final pageRatio = _config.pageWidthMm / _config.pageHeightMm;
+        final pageRatio = _currentPage.aspectRatio;
         final width = math.min(.54, .65 * ratio * pageRatio);
         final height = width / ratio * pageRatio;
         _recordChange();
@@ -935,13 +1079,16 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       );
       final path = await ImagePdfGenerationService.createConfiguredPdf(
         fileName: baseName,
-        pageCount: _config.pageCount,
-        pageWidthMm: _config.pageWidthMm,
-        pageHeightMm: _config.pageHeightMm,
-        backgroundRed: (_config.pageColor.r * 255).round(),
-        backgroundGreen: (_config.pageColor.g * 255).round(),
-        backgroundBlue: (_config.pageColor.b * 255).round(),
-        template: _config.template,
+        pageCount: _pages.length,
+        pageWidthMm: _pages.first.pageWidthMm,
+        pageHeightMm: _pages.first.pageHeightMm,
+        backgroundRed: (_pages.first.pageColor.r * 255).round(),
+        backgroundGreen: (_pages.first.pageColor.g * 255).round(),
+        backgroundBlue: (_pages.first.pageColor.b * 255).round(),
+        template: _pages.first.template,
+        pageDimensionsMm: _pages
+            .map((p) => (widthMm: p.pageWidthMm, heightMm: p.pageHeightMm))
+            .toList(),
         pageImageLoader: _renderPagePng,
       );
       if (!mounted) return;
@@ -968,15 +1115,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   }
 
   Future<Uint8List> _renderPagePng(int pageIndex) async {
-    final width = (_config.pageWidthMm * 180 / 25.4).round();
-    final height = (_config.pageHeightMm * 180 / 25.4).round();
+    final page = _pages[pageIndex];
+    final width = (page.pageWidthMm * 180 / 25.4).round();
+    final height = (page.pageHeightMm * 180 / 25.4).round();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final pageRect = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
-    canvas.drawRect(pageRect, Paint()..color = _config.pageColor);
-    _drawTemplate(canvas, width.toDouble(), height.toDouble());
-
-    final page = _pages[pageIndex];
+    canvas.drawRect(pageRect, Paint()..color = page.pageColor);
+    _drawTemplate(canvas, width.toDouble(), height.toDouble(), page.template);
     for (final stroke in page.strokes) {
       _drawNormalizedPath(
         canvas,
@@ -1043,7 +1189,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           );
         }
       } else if (object.type == DocumentObjectType.text) {
-        final renderedFontSize = object.fontSize * width / _pageWidthPoints;
+        final renderedFontSize = object.fontSize * width / page.widthPoints;
         final textPainter = CreatePdfTextLayout.buildTextPainter(
           object,
           containerWidthPx: rect.width,
@@ -1067,8 +1213,13 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 
-  void _drawTemplate(Canvas canvas, double width, double height) {
-    for (final segment in PageTemplateGeometry.segmentsFor(_config.template)) {
+  void _drawTemplate(
+    Canvas canvas,
+    double width,
+    double height,
+    String template,
+  ) {
+    for (final segment in PageTemplateGeometry.segmentsFor(template)) {
       final paint = Paint()
         ..color = switch (segment.stroke) {
           PageTemplateStroke.rule => const Color(0xFFC9CDD1),
@@ -1119,7 +1270,6 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final aspectRatio = _config.pageWidthMm / _config.pageHeightMm;
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
       appBar: AppBar(
@@ -1129,11 +1279,21 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           onPressed: _saving ? null : _closeEditor,
           icon: const Icon(Icons.close),
         ),
-        title: Text(
-          _config.fileName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 15, color: Colors.white),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _config.fileName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15, color: Colors.white),
+            ),
+            Text(
+              'Page ${_activePage + 1} of ${_pages.length}',
+              style: const TextStyle(fontSize: 11, color: AppColors.mainGrey),
+            ),
+          ],
         ),
         actions: [
           IconButton(
@@ -1175,12 +1335,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           _lastViewportWidth = viewportWidth;
           _lastViewportHeight = viewportHeight;
           final pageWidth = math.max(120.0, viewportWidth - 32);
-          final pageHeight = pageWidth / aspectRatio;
-          final contentHeight =
-              20.0 +
-              _pages.length * pageHeight +
-              math.max(0, _pages.length - 1) * 20.0 +
-              30.0;
+          final contentHeight = _totalContentHeight(pageWidth);
           final documentContent = ConstrainedBox(
             constraints: BoxConstraints(
               minWidth: viewportWidth,
@@ -1200,8 +1355,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                         child: _buildPage(
                           pageIndex,
                           pageWidth,
-                          pageHeight,
-                          aspectRatio,
+                          _pageHeightForViewport(_pages[pageIndex], pageWidth),
+                          _pages[pageIndex].aspectRatio,
                         ),
                       ),
                     ],
@@ -1282,8 +1437,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
               children: [
                 Positioned.fill(
                   child: DocumentTemplatePage(
-                    template: _config.template,
-                    pageColor: _config.pageColor,
+                    template: page.template,
+                    pageColor: page.pageColor,
                   ),
                 ),
                 Positioned.fill(
@@ -1336,7 +1491,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       );
     } else {
       final renderedFontSize =
-          object.fontSize * pageSize.width / _pageWidthPoints;
+          object.fontSize * pageSize.width / _pages[pageIndex].widthPoints;
       child = ClipRect(
         child: Align(
           alignment: Alignment.topLeft,
@@ -1828,6 +1983,12 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     child: Row(
       children: [
         _toolButton(
+          _EditorTool.addPage,
+          Icons.note_add_outlined,
+          'Add Page',
+          _addPage,
+        ),
+        _toolButton(
           _EditorTool.addText,
           Icons.text_fields,
           'Add Text',
@@ -1890,6 +2051,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
+                  maxLines: 1,
                   style: TextStyle(
                     color: active ? AppColors.selectedBlue : Colors.white70,
                     fontSize: 10,

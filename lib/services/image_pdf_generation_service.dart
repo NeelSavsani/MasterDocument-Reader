@@ -28,6 +28,7 @@ class ImagePdfGenerationService {
     required int backgroundGreen,
     required int backgroundBlue,
     required String template,
+    List<({double widthMm, double heightMm})>? pageDimensionsMm,
     Future<Uint8List> Function(int pageIndex)? pageImageLoader,
   }) async {
     if (pageCount < 1) throw ArgumentError.value(pageCount, 'pageCount');
@@ -40,8 +41,8 @@ class ImagePdfGenerationService {
       throw ArgumentError.value(fileName, 'fileName', 'Invalid PDF filename.');
     }
 
-    final pageWidth = pageWidthMm * 72 / 25.4;
-    final pageHeight = pageHeightMm * 72 / 25.4;
+    final defaultPageWidth = pageWidthMm * 72 / 25.4;
+    final defaultPageHeight = pageHeightMm * 72 / 25.4;
     final tempDirectory = await getTemporaryDirectory();
     final output = File(
       '${tempDirectory.path}${Platform.pathSeparator}'
@@ -95,6 +96,15 @@ class ImagePdfGenerationService {
       );
 
       for (var index = 0; index < pageCount; index++) {
+        final dims = (pageDimensionsMm != null && index < pageDimensionsMm.length)
+            ? pageDimensionsMm[index]
+            : null;
+        final pageWidth = dims != null
+            ? dims.widthMm * 72 / 25.4
+            : defaultPageWidth;
+        final pageHeight = dims != null
+            ? dims.heightMm * 72 / 25.4
+            : defaultPageHeight;
         final pageId = 3 + index * objectsPerPage;
         if (pageImageLoader == null) {
           final contentId = pageId + 1;
