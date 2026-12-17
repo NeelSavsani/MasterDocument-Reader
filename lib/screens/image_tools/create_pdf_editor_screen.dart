@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
     show ImageEditorTextInputDialog;
+import 'package:masterdocumentreader/services/create_pdf_image_layout.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
@@ -36,6 +37,9 @@ class CreatePdfEditorScreen extends StatefulWidget {
 
 class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   static const _palette = PdfAnnotationControls.palette;
+  static const double _imageHandleHitSize = 36.0;
+  static const double _imageHandlePad = _imageHandleHitSize / 2;
+  static const double _imageHandleVisualSize = 22.0;
 
   late final List<DocumentEditorPage> _pages;
   late final List<ValueNotifier<int>> _pageRevisions;
@@ -446,8 +450,11 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   }
 
   void _endObjectTransform() {
+    final hadTransform =
+        _transformStartGlobalPosition != null || _transformStartObject != null;
     _transformStartGlobalPosition = null;
     _transformStartObject = null;
+    if (hadTransform && mounted) setState(() {});
   }
 
   void _lockObjectPointer(PointerDownEvent event) {
@@ -653,33 +660,17 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
     if (start.type == DocumentObjectType.image ||
         start.type == DocumentObjectType.signature) {
-      final sourceRatio = start.sourceAspectRatio > 0
-          ? start.sourceAspectRatio
-          : 1.0;
-      final ratio =
-          start.type == DocumentObjectType.image &&
-              start.rotationQuarterTurns.isOdd
-          ? 1 / sourceRatio
-          : sourceRatio;
-      final widthFromHeight =
-          (start.height + delta.dy / pageSize.height) *
-          ratio *
-          pageSize.height /
-          pageSize.width;
-      final horizontalSizeChange = delta.dx.abs();
-      final verticalSizeChangeAsWidth =
-          delta.dy.abs() * ratio * pageSize.height / pageSize.width;
-      width =
-          (verticalSizeChangeAsWidth > horizontalSizeChange
-                  ? widthFromHeight
-                  : start.width + delta.dx / pageSize.width)
-              .clamp(minWidth, 1 - start.x)
-              .toDouble();
-      height = width / ratio * pageSize.width / pageSize.height;
-      if (height > 1 - start.y) {
-        height = 1 - start.y;
-        width = height * ratio * pageSize.height / pageSize.width;
-      }
+      _replaceObject(
+        CreatePdfImageLayout.resizeFromCorner(
+          start: start,
+          delta: delta,
+          pageSize: pageSize,
+          fromLeft: fromLeft,
+          fromTop: fromTop,
+        ),
+        pageOnly: true,
+      );
+      return;
     } else {
       const minTextWidth = .08;
       const minTextHeight = .05;
@@ -731,12 +722,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         updated = _resolveTextLayout(updated);
       }
       _replaceObject(updated, pageOnly: true);
-      return;
     }
-    _replaceObject(
-      start.copyWith(width: width, height: height),
-      pageOnly: true,
-    );
   }
 
   void _duplicateSelected() {
@@ -1404,6 +1390,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           children: [
             if (_selectedObject?.type == DocumentObjectType.text)
               _buildTextFormatPanel(_selectedObject!),
+            if (_selectedObject?.type == DocumentObjectType.image)
+              _buildImageFormatPanel(),
             if (_selectedObject != null) _buildObjectActions(),
             if (_tool == _EditorTool.annotate) _buildAnnotationControls(),
             _buildBottomToolbar(),
@@ -1510,11 +1498,13 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         ),
       );
     }
+    final imageSelected = selected && object.type == DocumentObjectType.image;
+    final pad = imageSelected ? _imageHandlePad : 0.0;
     return Positioned(
-      left: pageSize.width * object.x,
-      top: pageSize.height * object.y,
-      width: width,
-      height: height,
+      left: pageSize.width * object.x - pad,
+      top: pageSize.height * object.y - pad,
+      width: width + pad * 2,
+      height: height + pad * 2,
       child: IgnorePointer(
         ignoring: _tool == _EditorTool.annotate,
         child: RepaintBoundary(
@@ -1523,183 +1513,276 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
             onPointerDown: _lockObjectPointer,
             onPointerUp: _unlockObjectPointer,
             onPointerCancel: _unlockObjectPointer,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () async {
-                _selectObject(object, pageIndex);
-                if (object.type == DocumentObjectType.text) {
-                  await _editTextObject(object, pageIndex);
-                }
-              },
-              onPanStart: (details) => _beginObjectTransform(
-                object,
-                pageIndex,
-                details.globalPosition,
-              ),
-              onPanUpdate: (details) =>
-                  _moveObject(object, details, pageSize, pageIndex),
-              onPanEnd: (_) => _endObjectTransform(),
-              onPanCancel: _endObjectTransform,
-              child: DecoratedBox(
-                decoration: selected
-                    ? BoxDecoration(
-                        border: Border.all(
-                          color: AppColors.selectedBlue,
-                          width: 1.5,
-                        ),
-                      )
-                    : const BoxDecoration(),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(child: child),
-                    if (selected && object.type == DocumentObjectType.text) ...[
-                      // Keep center text region always clear for tap-to-edit while
-                      // keeping border resize handles inside Stack hitTest bounds.
-                      ...() {
-                        final vertEdgeW = (width * 0.30).clamp(10.0, 28.0);
-                        final vertEdgeH = (height * 0.24).clamp(4.0, 11.0);
-                        final horizEdgeW = (width * 0.20).clamp(6.0, 16.0);
-                        final horizEdgeH = (height * 0.44).clamp(8.0, 20.0);
-                        final cornerW = (width * 0.22).clamp(6.0, 16.0);
-                        final cornerH = (height * 0.28).clamp(5.0, 14.0);
-                        return <Widget>[
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            left: 0,
-                            top: ((height - horizEdgeH) / 2).clamp(0.0, height),
-                            hitWidth: horizEdgeW,
-                            hitHeight: horizEdgeH,
-                            visualOffset: const Offset(-6, 0),
-                            axes: _TextResizeAxes.horizontal,
-                            fromLeft: true,
-                          ),
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            right: 0,
-                            top: ((height - horizEdgeH) / 2).clamp(0.0, height),
-                            hitWidth: horizEdgeW,
-                            hitHeight: horizEdgeH,
-                            visualOffset: const Offset(6, 0),
-                            axes: _TextResizeAxes.horizontal,
-                          ),
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            left: ((width - vertEdgeW) / 2).clamp(0.0, width),
-                            top: 0,
-                            hitWidth: vertEdgeW,
-                            hitHeight: vertEdgeH,
-                            visualOffset: const Offset(0, -5),
-                            axes: _TextResizeAxes.vertical,
-                            fromTop: true,
-                          ),
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            left: ((width - vertEdgeW) / 2).clamp(0.0, width),
-                            bottom: 0,
-                            hitWidth: vertEdgeW,
-                            hitHeight: vertEdgeH,
-                            visualOffset: const Offset(0, 5),
-                            axes: _TextResizeAxes.vertical,
-                          ),
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            left: 0,
-                            top: 0,
-                            hitWidth: cornerW,
-                            hitHeight: cornerH,
-                            visualOffset: const Offset(-5, -5),
-                            axes: _TextResizeAxes.both,
-                            fromLeft: true,
-                            fromTop: true,
-                          ),
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            right: 0,
-                            top: 0,
-                            hitWidth: cornerW,
-                            hitHeight: cornerH,
-                            visualOffset: const Offset(5, -5),
-                            axes: _TextResizeAxes.both,
-                            fromTop: true,
-                          ),
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            left: 0,
-                            bottom: 0,
-                            hitWidth: cornerW,
-                            hitHeight: cornerH,
-                            visualOffset: const Offset(-5, 5),
-                            axes: _TextResizeAxes.both,
-                            fromLeft: true,
-                          ),
-                          _textResizeHandle(
-                            object,
-                            pageIndex,
-                            pageSize,
-                            right: 0,
-                            bottom: 0,
-                            hitWidth: cornerW,
-                            hitHeight: cornerH,
-                            visualOffset: const Offset(5, 5),
-                            axes: _TextResizeAxes.both,
-                          ),
-                        ];
-                      }(),
-                    ] else if (selected)
-                      Positioned(
-                        right: -11,
-                        bottom: -11,
-                        child: Listener(
-                          onPointerDown: _lockObjectPointer,
-                          onPointerUp: _unlockObjectPointer,
-                          onPointerCancel: _unlockObjectPointer,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onPanStart: (details) => _beginObjectTransform(
-                              object,
-                              pageIndex,
-                              details.globalPosition,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: pad,
+                  top: pad,
+                  width: width,
+                  height: height,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () async {
+                      _selectObject(object, pageIndex);
+                      if (object.type == DocumentObjectType.text) {
+                        await _editTextObject(object, pageIndex);
+                      }
+                    },
+                    onPanStart: (details) => _beginObjectTransform(
+                      object,
+                      pageIndex,
+                      details.globalPosition,
+                    ),
+                    onPanUpdate: (details) =>
+                        _moveObject(object, details, pageSize, pageIndex),
+                    onPanEnd: (_) => _endObjectTransform(),
+                    onPanCancel: _endObjectTransform,
+                    child: DecoratedBox(
+                      decoration: selected
+                          ? BoxDecoration(
+                              border: Border.all(
+                                color: AppColors.selectedBlue,
+                                width: 1.5,
+                              ),
+                            )
+                          : const BoxDecoration(),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(child: child),
+                          if (selected &&
+                              object.type == DocumentObjectType.text) ...[
+                            // Keep center text region always clear for tap-to-edit while
+                            // keeping border resize handles inside Stack hitTest bounds.
+                            ...() {
+                              final vertEdgeW = (width * 0.30).clamp(10.0, 28.0);
+                              final vertEdgeH = (height * 0.24).clamp(4.0, 11.0);
+                              final horizEdgeW = (width * 0.20).clamp(6.0, 16.0);
+                              final horizEdgeH = (height * 0.44).clamp(8.0, 20.0);
+                              final cornerW = (width * 0.22).clamp(6.0, 16.0);
+                              final cornerH = (height * 0.28).clamp(5.0, 14.0);
+                              return <Widget>[
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  left: 0,
+                                  top: ((height - horizEdgeH) / 2)
+                                      .clamp(0.0, height),
+                                  hitWidth: horizEdgeW,
+                                  hitHeight: horizEdgeH,
+                                  visualOffset: const Offset(-6, 0),
+                                  axes: _TextResizeAxes.horizontal,
+                                  fromLeft: true,
+                                ),
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  right: 0,
+                                  top: ((height - horizEdgeH) / 2)
+                                      .clamp(0.0, height),
+                                  hitWidth: horizEdgeW,
+                                  hitHeight: horizEdgeH,
+                                  visualOffset: const Offset(6, 0),
+                                  axes: _TextResizeAxes.horizontal,
+                                ),
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  left: ((width - vertEdgeW) / 2)
+                                      .clamp(0.0, width),
+                                  top: 0,
+                                  hitWidth: vertEdgeW,
+                                  hitHeight: vertEdgeH,
+                                  visualOffset: const Offset(0, -5),
+                                  axes: _TextResizeAxes.vertical,
+                                  fromTop: true,
+                                ),
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  left: ((width - vertEdgeW) / 2)
+                                      .clamp(0.0, width),
+                                  bottom: 0,
+                                  hitWidth: vertEdgeW,
+                                  hitHeight: vertEdgeH,
+                                  visualOffset: const Offset(0, 5),
+                                  axes: _TextResizeAxes.vertical,
+                                ),
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  left: 0,
+                                  top: 0,
+                                  hitWidth: cornerW,
+                                  hitHeight: cornerH,
+                                  visualOffset: const Offset(-5, -5),
+                                  axes: _TextResizeAxes.both,
+                                  fromLeft: true,
+                                  fromTop: true,
+                                ),
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  right: 0,
+                                  top: 0,
+                                  hitWidth: cornerW,
+                                  hitHeight: cornerH,
+                                  visualOffset: const Offset(5, -5),
+                                  axes: _TextResizeAxes.both,
+                                  fromTop: true,
+                                ),
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  left: 0,
+                                  bottom: 0,
+                                  hitWidth: cornerW,
+                                  hitHeight: cornerH,
+                                  visualOffset: const Offset(-5, 5),
+                                  axes: _TextResizeAxes.both,
+                                  fromLeft: true,
+                                ),
+                                _textResizeHandle(
+                                  object,
+                                  pageIndex,
+                                  pageSize,
+                                  right: 0,
+                                  bottom: 0,
+                                  hitWidth: cornerW,
+                                  hitHeight: cornerH,
+                                  visualOffset: const Offset(5, 5),
+                                  axes: _TextResizeAxes.both,
+                                ),
+                              ];
+                            }(),
+                          ] else if (selected &&
+                              object.type == DocumentObjectType.signature)
+                            Positioned(
+                              right: -11,
+                              bottom: -11,
+                              child: Listener(
+                                onPointerDown: _lockObjectPointer,
+                                onPointerUp: _unlockObjectPointer,
+                                onPointerCancel: _unlockObjectPointer,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onPanStart: (details) =>
+                                      _beginObjectTransform(
+                                        object,
+                                        pageIndex,
+                                        details.globalPosition,
+                                      ),
+                                  onPanUpdate: (details) => _resizeObject(
+                                    object,
+                                    details,
+                                    pageSize,
+                                    pageIndex: pageIndex,
+                                  ),
+                                  onPanEnd: (_) => _endObjectTransform(),
+                                  onPanCancel: _endObjectTransform,
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: Center(
+                                      child: _resizeHandleVisual(16),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                            onPanUpdate: (details) => _resizeObject(
-                              object,
-                              details,
-                              pageSize,
-                              pageIndex: pageIndex,
-                            ),
-                            onPanEnd: (_) => _endObjectTransform(),
-                            onPanCancel: _endObjectTransform,
-                            child: SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: Center(child: _resizeHandleVisual(16)),
-                            ),
-                          ),
-                        ),
+                        ],
                       ),
-                  ],
+                    ),
+                  ),
                 ),
-              ),
+                if (imageSelected) ...[
+                  _imageResizeHandle(
+                    object,
+                    pageIndex,
+                    pageSize,
+                    fromLeft: true,
+                    fromTop: true,
+                  ),
+                  _imageResizeHandle(
+                    object,
+                    pageIndex,
+                    pageSize,
+                    fromLeft: false,
+                    fromTop: true,
+                  ),
+                  _imageResizeHandle(
+                    object,
+                    pageIndex,
+                    pageSize,
+                    fromLeft: true,
+                    fromTop: false,
+                  ),
+                  _imageResizeHandle(
+                    object,
+                    pageIndex,
+                    pageSize,
+                    fromLeft: false,
+                    fromTop: false,
+                  ),
+                ],
+              ],
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _imageResizeHandle(
+    DocumentEditorObject object,
+    int pageIndex,
+    Size pageSize, {
+    required bool fromLeft,
+    required bool fromTop,
+  }) => Positioned(
+    key: ValueKey(
+      'image-handle-${object.id}-${fromTop ? 't' : 'b'}${fromLeft ? 'l' : 'r'}',
+    ),
+    left: fromLeft ? 0 : null,
+    right: fromLeft ? null : 0,
+    top: fromTop ? 0 : null,
+    bottom: fromTop ? null : 0,
+    child: Listener(
+      onPointerDown: _lockObjectPointer,
+      onPointerUp: _unlockObjectPointer,
+      onPointerCancel: _unlockObjectPointer,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (details) =>
+            _beginObjectTransform(object, pageIndex, details.globalPosition),
+        onPanUpdate: (details) => _resizeObject(
+          object,
+          details,
+          pageSize,
+          pageIndex: pageIndex,
+          fromLeft: fromLeft,
+          fromTop: fromTop,
+        ),
+        onPanEnd: (_) => _endObjectTransform(),
+        onPanCancel: _endObjectTransform,
+        child: SizedBox(
+          width: _imageHandleHitSize,
+          height: _imageHandleHitSize,
+          child: Center(
+            child: _resizeHandleVisual(_imageHandleVisualSize, shadow: true),
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _textResizeHandle(
     DocumentEditorObject object,
@@ -1753,13 +1836,22 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     ),
   );
 
-  Widget _resizeHandleVisual(double size) => Container(
+  Widget _resizeHandleVisual(double size, {bool shadow = false}) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
       color: AppColors.selectedBlue,
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 1.5),
+      border: Border.all(color: Colors.white, width: shadow ? 2 : 1.5),
+      boxShadow: shadow
+          ? const [
+              BoxShadow(
+                color: Colors.black45,
+                blurRadius: 3,
+                offset: Offset(0, 1),
+              ),
+            ]
+          : null,
     ),
   );
 
@@ -1789,6 +1881,71 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         icon: Icon(icon, size: 17),
         label: Text(label, style: const TextStyle(fontSize: 12)),
       );
+
+  Widget _buildImageFormatPanel() => Container(
+    padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+    color: AppColors.cardBackground,
+    child: ValueListenableBuilder<int>(
+      valueListenable: _pageRevisions[_activePage],
+      builder: (context, _, _) {
+        final selected = _selectedObject;
+        if (selected == null || selected.type != DocumentObjectType.image) {
+          return const SizedBox.shrink();
+        }
+        final pageAspect = _currentPage.aspectRatio;
+        final sliderValue = CreatePdfImageLayout.sliderValueForImage(
+          selected,
+          pageAspectRatio: pageAspect,
+        );
+        return _buildSizeSliderRow(
+          value: sliderValue,
+          onChangeStart: () => _recordChange(),
+          onChanged: (value) => _replaceObject(
+            CreatePdfImageLayout.applySliderValue(
+              selected,
+              value,
+              pageAspectRatio: pageAspect,
+            ),
+            pageOnly: true,
+          ),
+          onChangeEnd: () {
+            if (mounted) setState(() {});
+          },
+        );
+      },
+    ),
+  );
+
+  Widget _buildSizeSliderRow({
+    required double value,
+    required ValueChanged<double> onChanged,
+    VoidCallback? onChangeStart,
+    VoidCallback? onChangeEnd,
+    Widget? trailing,
+  }) => Row(
+    children: [
+      const Text('Size', style: TextStyle(color: Colors.white70, fontSize: 12)),
+      Expanded(
+        child: Slider(
+          min: CreatePdfImageLayout.sliderMin,
+          max: CreatePdfImageLayout.sliderMax,
+          value: value.clamp(
+            CreatePdfImageLayout.sliderMin,
+            CreatePdfImageLayout.sliderMax,
+          ),
+          activeColor: AppColors.selectedBlue,
+          onChangeStart: onChangeStart == null ? null : (_) => onChangeStart(),
+          onChanged: onChanged,
+          onChangeEnd: onChangeEnd == null ? null : (_) => onChangeEnd(),
+        ),
+      ),
+      Text(
+        value.toStringAsFixed(0),
+        style: const TextStyle(color: Colors.white70, fontSize: 12),
+      ),
+      ?trailing,
+    ],
+  );
 
   Widget _buildTextFormatPanel(DocumentEditorObject selected) => Container(
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
@@ -1827,48 +1984,36 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
             },
           ),
         ),
-        Row(
-          children: [
-            const Text(
-              'Size',
-              style: TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            Expanded(
-              child: Slider(
-                min: 8,
-                max: 48,
-                value: selected.fontSize.clamp(8, 48),
-                activeColor: AppColors.selectedBlue,
-                onChangeStart: (_) => _recordChange(),
-                onChanged: (value) => _replaceObject(
-                  _resolveTextLayout(selected.copyWith(fontSize: value)),
-                ),
+        _buildSizeSliderRow(
+          value: selected.fontSize,
+          onChangeStart: () => _recordChange(),
+          onChanged: (value) => _replaceObject(
+            _resolveTextLayout(selected.copyWith(fontSize: value)),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(width: 6),
+              DropdownButton<String>(
+                value: selected.fontFamily,
+                dropdownColor: AppColors.cardBackground,
+                underline: const SizedBox.shrink(),
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                items: const [
+                  DropdownMenuItem(value: 'Roboto', child: Text('Roboto')),
+                  DropdownMenuItem(value: 'serif', child: Text('Serif')),
+                  DropdownMenuItem(value: 'monospace', child: Text('Mono')),
+                ],
+                onChanged: (family) {
+                  if (family == null) return;
+                  _recordChange();
+                  _replaceObject(
+                    _resolveTextLayout(selected.copyWith(fontFamily: family)),
+                  );
+                },
               ),
-            ),
-            Text(
-              selected.fontSize.toStringAsFixed(0),
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(width: 6),
-            DropdownButton<String>(
-              value: selected.fontFamily,
-              dropdownColor: AppColors.cardBackground,
-              underline: const SizedBox.shrink(),
-              style: const TextStyle(color: Colors.white, fontSize: 12),
-              items: const [
-                DropdownMenuItem(value: 'Roboto', child: Text('Roboto')),
-                DropdownMenuItem(value: 'serif', child: Text('Serif')),
-                DropdownMenuItem(value: 'monospace', child: Text('Mono')),
-              ],
-              onChanged: (family) {
-                if (family == null) return;
-                _recordChange();
-                _replaceObject(
-                  _resolveTextLayout(selected.copyWith(fontFamily: family)),
-                );
-              },
-            ),
-          ],
+            ],
+          ),
         ),
         Wrap(
           alignment: WrapAlignment.center,
