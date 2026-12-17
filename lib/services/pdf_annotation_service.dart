@@ -3,11 +3,11 @@ import 'dart:ffi' as ffi;
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as image_lib;
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
+import 'package:masterdocumentreader/services/pdfium_text_export_helper.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfium_dart/pdfium_dart.dart' as pdfium;
@@ -65,7 +65,11 @@ class PdfAnnotationService {
     };
 
     try {
-      final outputPath = await compute(_writePdfiumAnnotations, payload);
+      await pdfrx.pdfrxFlutterInitialize();
+      final outputPath = await pdfrx.PdfrxEntryFunctions.instance.compute(
+        _writePdfiumAnnotations,
+        payload,
+      );
       final file = File(outputPath);
       if (!await file.exists() || await file.length() < 8) {
         throw const FormatException('PDFium did not create a valid PDF.');
@@ -158,7 +162,6 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
   final textEntries = (payload['texts'] as List<Object?>?) ?? const [];
   final imageEntries = (payload['images'] as List<Object?>?) ?? const [];
   final api = pdfium.getPdfium();
-  api.FPDF_InitLibrary();
 
   final encodedPath = utf8.encode(sourcePath);
   final pathPointer = calloc<ffi.Uint8>(encodedPath.length + 1);
@@ -201,117 +204,45 @@ String _writePdfiumAnnotations(Map<String, Object> payload) {
       openPages.add(page);
       final pageWidth = api.FPDF_GetPageWidthF(page);
       final pageHeight = api.FPDF_GetPageHeightF(page);
-
-      for (final textValue in texts) {
-        final value = textValue! as Map<Object?, Object?>;
-        final bold = value['bold'] == true;
-        final italic = value['italic'] == true;
-        final family = value['fontFamily'] as String? ?? 'Roboto';
-        final fontPrefix = family == 'serif'
-            ? 'Times'
-            : family == 'monospace'
-            ? 'Courier'
-            : 'Helvetica';
-        final fontName = fontPrefix == 'Times'
-            ? bold && italic
-                  ? 'Times-BoldItalic'
-                  : bold
-                  ? 'Times-Bold'
-                  : italic
-                  ? 'Times-Italic'
-                  : 'Times-Roman'
-            : fontPrefix == 'Courier'
-            ? bold && italic
-                  ? 'Courier-BoldOblique'
-                  : bold
-                  ? 'Courier-Bold'
-                  : italic
-                  ? 'Courier-Oblique'
-                  : 'Courier'
-            : bold && italic
-            ? 'Helvetica-BoldOblique'
-            : bold
-            ? 'Helvetica-Bold'
-            : italic
-            ? 'Helvetica-Oblique'
-            : 'Helvetica';
-        final fontBytes = utf8.encode(fontName);
-        final nativeFontName = calloc<ffi.Uint8>(fontBytes.length + 1);
-        try {
-          nativeFontName.asTypedList(fontBytes.length).setAll(0, fontBytes);
-          final font = api.FPDFText_LoadStandardFont(
-            document,
-            nativeFontName.cast<ffi.Char>(),
-          );
-          if (font.address == 0) {
-            throw StateError('PDFium could not load a text font.');
-          }
-          final size = (value['fontSize']! as num).toDouble();
-          final object = api.FPDFPageObj_CreateTextObj(document, font, size);
-          if (object.address == 0) {
-            throw StateError('PDFium could not create text.');
-          }
-          final text = value['text']! as String;
-          final wideText = calloc<ffi.Uint16>(text.length + 1);
-          try {
-            wideText.asTypedList(text.length).setAll(0, text.codeUnits);
-            if (api.FPDFText_SetText(
-                  object,
-                  wideText.cast<pdfium.FPDF_WCHAR>(),
-                ) ==
-                0) {
-              api.FPDFPageObj_Destroy(object);
-              throw StateError('PDFium could not set the inserted text.');
-            }
-            final color = Color(value['color']! as int);
-            api.FPDFPageObj_SetFillColor(
-              object,
-              (color.r * 255).round(),
-              (color.g * 255).round(),
-              (color.b * 255).round(),
-              (color.a * 255).round(),
-            );
-            final boxWidth = (value['width']! as num).toDouble() * pageWidth;
-            var x = (value['x']! as num).toDouble() * pageWidth;
-            final objectLeft = calloc<ffi.Float>();
-            final objectBottom = calloc<ffi.Float>();
-            final objectRight = calloc<ffi.Float>();
-            final objectTop = calloc<ffi.Float>();
-            try {
-              if (api.FPDFPageObj_GetBounds(
-                    object,
-                    objectLeft,
-                    objectBottom,
-                    objectRight,
-                    objectTop,
-                  ) !=
-                  0) {
-                final textWidth = objectRight.value - objectLeft.value;
-                if (value['alignment'] == 'center') {
-                  x += (boxWidth - textWidth) / 2;
-                } else if (value['alignment'] == 'right') {
-                  x += boxWidth - textWidth;
-                }
-              }
-            } finally {
-              calloc.free(objectLeft);
-              calloc.free(objectBottom);
-              calloc.free(objectRight);
-              calloc.free(objectTop);
-            }
-            final top = (value['y']! as num).toDouble() * pageHeight;
-            final baseline = pageHeight - top - size;
-            api.FPDFPageObj_Transform(object, 1, 0, 0, 1, x, baseline);
-            if (api.FPDFPage_InsertObject(page, object) == 0) {
-              api.FPDFPageObj_Destroy(object);
-              throw StateError('PDFium could not insert text on the page.');
-            }
-          } finally {
-            calloc.free(wideText);
-          }
-        } finally {
-          calloc.free(nativeFontName);
+      final rotation = api.FPDFPage_GetRotation(page).clamp(0, 3);
+      var bbLeft = 0.0;
+      var bbBottom = 0.0;
+      final bbRect = calloc<pdfium.FS_RECTF>();
+      final objL = calloc<ffi.Float>();
+      final objB = calloc<ffi.Float>();
+      final objR = calloc<ffi.Float>();
+      final objT = calloc<ffi.Float>();
+      try {
+        if (api.FPDF_GetPageBoundingBox(page, bbRect) != 0) {
+          bbLeft = bbRect.ref.left.toDouble();
+          bbBottom = bbRect.ref.bottom.toDouble();
         }
+        final coord = PdfPageCoordHelper(
+          visualWidth: pageWidth,
+          visualHeight: pageHeight,
+          rotation: rotation,
+          bbLeft: bbLeft,
+          bbBottom: bbBottom,
+        );
+        for (final textValue in texts) {
+          insertFormattedPdfTextBlock(
+            api: api,
+            document: document,
+            page: page,
+            coord: coord,
+            block: textValue! as Map<Object?, Object?>,
+            objL: objL,
+            objB: objB,
+            objR: objR,
+            objT: objT,
+          );
+        }
+      } finally {
+        calloc.free(bbRect);
+        calloc.free(objL);
+        calloc.free(objB);
+        calloc.free(objR);
+        calloc.free(objT);
       }
 
       final pagePointer = calloc<pdfium.FPDF_PAGE>()..value = page;

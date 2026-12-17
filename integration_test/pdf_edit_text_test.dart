@@ -15,7 +15,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_text_editor_screen.
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_text_detection_service.dart';
 import 'package:masterdocumentreader/services/pdf_text_edit_export_service.dart';
-import 'package:masterdocumentreader/widgets/pdf_text_format_sheet.dart';
+import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -225,10 +225,10 @@ void main() {
         );
         await _pumpUntilPdfReady(tester);
 
-        // Header shows filename, no unnecessary buttons initially, bottom toolbar hidden.
+        // Header shows filename, no unnecessary buttons initially, bottom format panel hidden.
         expect(find.text('NativeEditSample_$runTag.pdf'), findsOneWidget);
-        expect(find.text('T+'), findsNothing);
-        expect(find.text('T-'), findsNothing);
+        expect(find.byType(PdfTextFormatPanel), findsNothing);
+        expect(find.byType(PdfTextObjectActionsBar), findsNothing);
         expect(find.text('Done'), findsNothing);
 
         final firstBlock = detection.blocks.firstWhere((b) => b.pageIndex == 0);
@@ -237,21 +237,17 @@ void main() {
         // Tap first block on page 1 to select it.
         await _tapBlock(tester, firstBlock);
 
-        // Verify exact floating toolbar actions: Edit Text, Copy, Delete.
-        expect(find.byTooltip('Edit Text'), findsOneWidget);
-        expect(find.byTooltip('Copy'), findsOneWidget);
-        expect(find.byTooltip('Delete'), findsOneWidget);
-
-        // Verify all 5 bottom editing toolbar controls.
-        expect(find.byTooltip('Keyboard'), findsOneWidget);
-        expect(find.text('T+'), findsOneWidget);
-        expect(find.text('T-'), findsOneWidget);
-        expect(find.byTooltip('Text color'), findsOneWidget);
-        expect(find.byTooltip('Format'), findsOneWidget);
+        // Shared Create PDF formatting panel & action bar appear.
+        expect(find.byType(PdfTextFormatPanel), findsOneWidget);
+        expect(find.byType(PdfTextObjectActionsBar), findsOneWidget);
+        expect(find.text('Edit'), findsOneWidget);
+        expect(find.text('Copy'), findsOneWidget);
+        expect(find.text('Duplicate'), findsOneWidget);
+        expect(find.text('Delete'), findsOneWidget);
 
         // Copy places text into clipboard and preserves selection.
         await Clipboard.setData(const ClipboardData(text: ''));
-        await tester.tap(find.byTooltip('Copy'));
+        await tester.tap(find.text('Copy'));
         await tester.pumpAndSettle();
         ClipboardData? clip;
         for (var i = 0; i < 12; i++) {
@@ -260,10 +256,10 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
         }
         expect(clip?.text, equals(firstBlock.originalText));
-        expect(find.text('T+'), findsOneWidget);
+        expect(find.byType(PdfTextFormatPanel), findsOneWidget);
 
-        // Edit Text modifies content in preview immediately.
-        await tester.tap(find.byTooltip('Edit Text'));
+        // Edit modifies content in preview immediately.
+        await tester.tap(find.text('Edit'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'Updated Header Block');
         await tester.tap(find.text('Apply'));
@@ -271,35 +267,29 @@ void main() {
         expect(find.text('Updated Header Block'), findsOneWidget);
         expect(find.text('Done'), findsOneWidget);
 
-        // Increase & decrease font size via T+ / T-.
-        await tester.tap(find.text('T+'));
+        // Adjust Font-Size Slider -> size changes in preview.
+        final sliderFinder = find.byType(Slider);
+        expect(sliderFinder, findsOneWidget);
+        final initialFontSize =
+            tester.widget<Text>(find.text('Updated Header Block')).style!.fontSize!;
+        final sliderRect = tester.getRect(sliderFinder);
+        await tester.dragFrom(
+          sliderRect.center,
+          Offset(sliderRect.width * 0.35, 0),
+        );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('T+'));
-        await tester.pumpAndSettle();
-        final enlargedText = tester.widget<Text>(find.text('Updated Header Block'));
-        final enlargedSize = enlargedText.style!.fontSize!;
-        await tester.tap(find.text('T-'));
-        await tester.pumpAndSettle();
-        final reducedText = tester.widget<Text>(find.text('Updated Header Block'));
-        expect(reducedText.style!.fontSize!, lessThan(enlargedSize));
+        expect(
+          tester.widget<Text>(find.text('Updated Header Block')).style!.fontSize!,
+          greaterThan(initialFontSize),
+        );
 
-        // Open horizontal Text Color palette & pick Red swatch while keeping selection.
-        await tester.tap(find.byTooltip('Text color'));
-        await tester.pumpAndSettle();
-        await _tapPaletteSwatch(tester, const Color(0xFFE53935));
+        // Pick Red from inline color palette while keeping selection.
+        await _tapPaletteSwatch(tester, Colors.red);
         final redPreview = tester.widget<Text>(find.text('Updated Header Block'));
-        expect(redPreview.style!.color, equals(const Color(0xFFE53935)));
-        expect(find.byTooltip('Format'), findsOneWidget);
-
-        // Open Format Controller Sheet (Aa + alignment).
-        await tester.tap(find.byTooltip('Format'));
-        await tester.pumpAndSettle();
-        expect(find.byType(PdfTextFormatSheet), findsOneWidget);
-        expect(find.text('Format'), findsOneWidget);
-        expect(find.byTooltip('Close format panel'), findsOneWidget);
+        expect(redPreview.style!.color, equals(Colors.red));
 
         // Change font family to Serif, combine Bold + Italic + Underline + Strikethrough,
-        // and switch through all 4 alignments ending on Justify.
+        // and switch through all 4 alignments ending on Center.
         await tester.tap(find.byType(DropdownButton<String>));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Serif').last);
@@ -324,12 +314,6 @@ void main() {
           await tester.tap(find.byTooltip(alignTooltip));
           await tester.pumpAndSettle();
         }
-
-        // Close Format Sheet -> selection must remain active!
-        await tester.tap(find.byTooltip('Close format panel'));
-        await tester.pumpAndSettle();
-        expect(find.byType(PdfTextFormatSheet), findsNothing);
-        expect(find.byTooltip('Edit Text'), findsOneWidget);
 
         final formattedPreview = tester.widget<Text>(
           find.text('Updated Header Block'),
@@ -373,8 +357,8 @@ void main() {
         await pdfController.goToPage(pageNumber: 2, duration: Duration.zero);
         await tester.pumpAndSettle();
         await _tapBlock(tester, page1Block);
-        expect(find.byTooltip('Delete'), findsOneWidget);
-        await tester.tap(find.byTooltip('Delete'));
+        expect(find.text('Delete'), findsOneWidget);
+        await tester.tap(find.text('Delete'));
         await tester.pumpAndSettle();
 
         // Tap Done -> exports *_Edited.pdf without altering original PDF.
@@ -489,6 +473,7 @@ Future<void> _tapBlock(WidgetTester tester, PdfEditableTextBlock block) async {
   final globalPoint = controller.documentToGlobal(docCenter);
   expect(globalPoint, isNotNull);
   await tester.tapAt(globalPoint!);
+  await tester.pump(const Duration(milliseconds: 350));
   await tester.pumpAndSettle();
 }
 

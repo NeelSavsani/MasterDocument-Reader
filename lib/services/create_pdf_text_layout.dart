@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 
+/// Resize axes supported by shared editable text boxes.
+enum TextResizeAxes { horizontal, vertical, both }
+
 /// Describes a single underline stroke segment derived from laid-out text lines.
 @immutable
 class UnderlineSegment {
@@ -25,6 +28,20 @@ abstract final class CreatePdfTextLayout {
   /// Multiplier applied to the font's proportional default decoration thickness
   /// (`~fontSize / 14`) so underlines scale naturally from small to large sizes.
   static const double underlineThicknessScale = 1.2;
+
+  static const double minFontSize = 8.0;
+  static const double maxFontSize = 48.0;
+  static const List<String> fontFamilies = <String>[
+    'Roboto',
+    'serif',
+    'monospace',
+  ];
+
+  static String fontFamilyLabel(String family) => switch (family) {
+    'serif' => 'Serif',
+    'monospace' => 'Mono',
+    _ => 'Roboto',
+  };
 
   static double underlineThickness(double renderedFontSize) =>
       math.max(0.75, (renderedFontSize / 14.0) * underlineThicknessScale);
@@ -208,5 +225,96 @@ abstract final class CreatePdfTextLayout {
       width: normWidth.toDouble(),
       height: normHeight.toDouble(),
     );
+  }
+
+  /// Moves [start] by [delta] within normalized `[0, 1] x [0, 1]` page bounds.
+  static DocumentEditorObject moveTextBox({
+    required DocumentEditorObject start,
+    required Offset delta,
+    required Size pageSize,
+  }) {
+    final safeW = pageSize.width > 0 ? pageSize.width : 1.0;
+    final safeH = pageSize.height > 0 ? pageSize.height : 1.0;
+    final x = (start.x + delta.dx / safeW)
+        .clamp(0.0, math.max(0.0, 1.0 - start.width))
+        .toDouble();
+    final y = (start.y + delta.dy / safeH)
+        .clamp(0.0, math.max(0.0, 1.0 - start.height))
+        .toDouble();
+    return start.copyWith(x: x, y: y);
+  }
+
+  /// Resizes [start] independently on horizontal/vertical axes or corners and
+  /// re-runs auto-fit on any axis not explicitly pinned manually.
+  static DocumentEditorObject resizeTextBox({
+    required DocumentEditorObject start,
+    required Offset delta,
+    required Size pageSize,
+    required double pageWidthPoints,
+    required double pageHeightPoints,
+    required TextResizeAxes axes,
+    bool fromLeft = false,
+    bool fromTop = false,
+  }) {
+    const minTextWidth = .08;
+    const minTextHeight = .05;
+    final safeW = pageSize.width > 0 ? pageSize.width : 1.0;
+    final safeH = pageSize.height > 0 ? pageSize.height : 1.0;
+    final right = start.x + start.width;
+    final bottom = start.y + start.height;
+    var left = start.x;
+    var top = start.y;
+    var nextRight = right;
+    var nextBottom = bottom;
+
+    if (axes != TextResizeAxes.vertical) {
+      if (fromLeft) {
+        left = (start.x + delta.dx / safeW)
+            .clamp(0.0, math.max(0.0, right - minTextWidth))
+            .toDouble();
+      } else {
+        nextRight = (right + delta.dx / safeW)
+            .clamp(math.min(1.0, start.x + minTextWidth), 1.0)
+            .toDouble();
+      }
+    }
+    if (axes != TextResizeAxes.horizontal) {
+      if (fromTop) {
+        top = (start.y + delta.dy / safeH)
+            .clamp(0.0, math.max(0.0, bottom - minTextHeight))
+            .toDouble();
+      } else {
+        nextBottom = (bottom + delta.dy / safeH)
+            .clamp(math.min(1.0, start.y + minTextHeight), 1.0)
+            .toDouble();
+      }
+    }
+
+    final width = (nextRight - left).clamp(minTextWidth, 1.0 - left).toDouble();
+    final height = (nextBottom - top)
+        .clamp(minTextHeight, 1.0 - top)
+        .toDouble();
+    final nextAutoWidth = axes == TextResizeAxes.vertical
+        ? start.autoWidth
+        : false;
+    final nextAutoHeight = axes == TextResizeAxes.horizontal
+        ? start.autoHeight
+        : false;
+    var updated = start.copyWith(
+      x: left,
+      y: top,
+      width: width,
+      height: height,
+      autoWidth: nextAutoWidth,
+      autoHeight: nextAutoHeight,
+    );
+    if (nextAutoWidth || nextAutoHeight) {
+      updated = resolveTextBox(
+        updated,
+        pageWidthPoints: pageWidthPoints,
+        pageHeightPoints: pageHeightPoints,
+      );
+    }
+    return updated;
   }
 }

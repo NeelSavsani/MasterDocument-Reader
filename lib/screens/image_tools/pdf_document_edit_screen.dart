@@ -4,14 +4,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/models/pdf_fill_sign_item.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
-import 'package:masterdocumentreader/models/pdf_text_image_item.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_fill_sign_screen.dart'
-    show PdfSignatureDialog, PdfSignatureResult, pdfDateVectorPaths;
+    show PdfSignatureDialog, PdfSignatureResult;
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
     show ImageEditorTextInputDialog;
+import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_drawing.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
@@ -19,10 +20,39 @@ import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
+import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
 enum _PdfEditTool { text, image, annotate, fillSign }
+
+class _PlacedDocObject {
+  const _PlacedDocObject({required this.pageIndex, required this.object});
+  final int pageIndex;
+  final DocumentEditorObject object;
+
+  _PlacedDocObject copyWith({int? pageIndex, DocumentEditorObject? object}) =>
+      _PlacedDocObject(
+        pageIndex: pageIndex ?? this.pageIndex,
+        object: object ?? this.object,
+      );
+
+  _PlacedDocObject deepCopy() =>
+      _PlacedDocObject(pageIndex: pageIndex, object: object.deepCopy());
+}
+
+class _DocEditSnapshot {
+  const _DocEditSnapshot(
+    this.objects,
+    this.signs,
+    this.selectedObjectId,
+    this.selectedSignId,
+  );
+  final List<_PlacedDocObject> objects;
+  final List<PdfFillSignItem> signs;
+  final int? selectedObjectId;
+  final String? selectedSignId;
+}
 
 /// Existing-PDF editor using the same gallery, text dialog, annotation model,
 /// Fill & Sign model and PDFium export service as the app's other editors.
@@ -62,21 +92,25 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     _liveAnnotations,
     _revision,
   ]);
-  final List<PdfTextImageItem> _objects = [];
+  final List<_PlacedDocObject> _objects = [];
   final List<PdfFillSignItem> _signs = [];
+  final List<_DocEditSnapshot> _undoHistory = [];
+  final List<_DocEditSnapshot> _redoHistory = [];
   final Map<int, Rect> _pageRects = {};
   final Set<int> _activePointers = {};
   final Set<int> _floatingControlPointers = {};
+  final Set<int> _textPointerIds = {};
+  final Set<int> _textOriginatedPointers = {};
   final Map<int, Offset> _tapDownPositions = {};
   bool _multiTouchTapCancelled = false;
   _PdfEditTool _tool = _PdfEditTool.text;
   PdfFillSignTool? _pendingSign;
-  String? _pendingText;
   String? _pendingImagePath;
   List<List<Offset>>? _pendingSignature;
-  String? _selectedObjectId;
+  int? _selectedObjectId;
   String? _selectedSignId;
-  String? _draggingId;
+  int? _draggingObjectId;
+  String? _draggingSignId;
   Offset _dragOffset = Offset.zero;
   bool _eraseMode = false;
   bool _saving = false;
@@ -154,19 +188,200 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     return PdfAnnotationDrawing.normalizedPoint(point - r.topLeft, r.size);
   }
 
+  _PlacedDocObject? get _selectedObject {
+    final id = _selectedObjectId;
+    if (id == null) return null;
+    for (final entry in _objects) {
+      if (entry.object.id == id) return entry;
+    }
+    return null;
+  }
+
+  _PlacedDocObject? get _selectedTextObject {
+    final selected = _selectedObject;
+    return selected != null && selected.object.type == DocumentObjectType.text
+        ? selected
+        : null;
+  }
+
+  Size _pagePointsFor(int pageIndex) {
+    if (_viewer.isReady &&
+        pageIndex >= 0 &&
+        pageIndex < _viewer.document.pages.length) {
+      final page = _viewer.document.pages[pageIndex];
+      return Size(page.width, page.height);
+    }
+    return const Size(595.28, 841.89);
+  }
+
+  void _recordObjectChange() {
+    _undoHistory.add(
+      _DocEditSnapshot(
+        _objects.map((o) => o.deepCopy()).toList(growable: false),
+        _signs.map((s) => s.copyWith()).toList(growable: false),
+        _selectedObjectId,
+        _selectedSignId,
+      ),
+    );
+    _redoHistory.clear();
+  }
+
+  void _undoObject() {
+    if (_undoHistory.isEmpty || _saving) return;
+    _redoHistory.add(
+      _DocEditSnapshot(
+        _objects.map((o) => o.deepCopy()).toList(growable: false),
+        _signs.map((s) => s.copyWith()).toList(growable: false),
+        _selectedObjectId,
+        _selectedSignId,
+      ),
+    );
+    final prev = _undoHistory.removeLast();
+    setState(() {
+      _objects
+        ..clear()
+        ..addAll(prev.objects.map((o) => o.deepCopy()));
+      _signs
+        ..clear()
+        ..addAll(prev.signs.map((s) => s.copyWith()));
+      _selectedObjectId = prev.selectedObjectId;
+      _selectedSignId = prev.selectedSignId;
+    });
+    _revision.value++;
+  }
+
+  void _redoObject() {
+    if (_redoHistory.isEmpty || _saving) return;
+    _undoHistory.add(
+      _DocEditSnapshot(
+        _objects.map((o) => o.deepCopy()).toList(growable: false),
+        _signs.map((s) => s.copyWith()).toList(growable: false),
+        _selectedObjectId,
+        _selectedSignId,
+      ),
+    );
+    final next = _redoHistory.removeLast();
+    setState(() {
+      _objects
+        ..clear()
+        ..addAll(next.objects.map((o) => o.deepCopy()));
+      _signs
+        ..clear()
+        ..addAll(next.signs.map((s) => s.copyWith()));
+      _selectedObjectId = next.selectedObjectId;
+      _selectedSignId = next.selectedSignId;
+    });
+    _revision.value++;
+  }
+
+  void _replacePlacedObject(DocumentEditorObject updated) {
+    final index = _objects.indexWhere((o) => o.object.id == updated.id);
+    if (index < 0) return;
+    setState(() {
+      _objects[index] = _objects[index].copyWith(object: updated);
+    });
+    _revision.value++;
+  }
+
   Future<void> _addText() async {
     final text = await showDialog<String>(
       context: context,
       builder: (_) => const ImageEditorTextInputDialog(initial: ''),
     );
     if (!mounted || text == null || text.trim().isEmpty) return;
+    final pageIndex = _currentPageIndex.clamp(
+      0,
+      _viewer.isReady && _viewer.document.pages.isNotEmpty
+          ? _viewer.document.pages.length - 1
+          : 0,
+    );
+    final pagePts = _pagePointsFor(pageIndex);
+    _recordObjectChange();
+    final object = CreatePdfTextLayout.resolveTextBox(
+      DocumentEditorObject(
+        id: _id++,
+        type: DocumentObjectType.text,
+        x: .12,
+        y: .14,
+        width: .40,
+        height: .08,
+        text: text.trim(),
+        fontSize: 24,
+        color: Colors.black,
+        autoWidth: true,
+        autoHeight: true,
+      ),
+      pageWidthPoints: pagePts.width,
+      pageHeightPoints: pagePts.height,
+    );
     setState(() {
       _tool = _PdfEditTool.text;
-      _pendingText = text.trim();
-      _selectedObjectId = null;
+      _pendingImagePath = null;
+      _pendingSign = null;
+      _objects.add(_PlacedDocObject(pageIndex: pageIndex, object: object));
+      _selectedObjectId = object.id;
       _selectedSignId = null;
     });
-    _hint('Tap anywhere to add text');
+    _revision.value++;
+  }
+
+  Future<void> _editSelectedText() async {
+    final selected = _selectedTextObject;
+    if (selected == null || _saving) return;
+    final edited = await showDialog<String>(
+      context: context,
+      builder: (_) => ImageEditorTextInputDialog(initial: selected.object.text),
+    );
+    if (!mounted || edited == null || edited.trim().isEmpty) return;
+    final current = _selectedTextObject;
+    if (current == null) return;
+    final pagePts = _pagePointsFor(current.pageIndex);
+    _recordObjectChange();
+    _replacePlacedObject(
+      CreatePdfTextLayout.resolveTextBox(
+        current.object.copyWith(text: edited.trim()),
+        pageWidthPoints: pagePts.width,
+        pageHeightPoints: pagePts.height,
+      ),
+    );
+  }
+
+  void _duplicateSelected() {
+    final selected = _selectedObject;
+    if (selected == null) return;
+    _recordObjectChange();
+    final obj = selected.object;
+    final clone = DocumentEditorObject(
+      id: _id++,
+      type: obj.type,
+      x: (obj.x + .04).clamp(0.0, math.max(0.0, 1.0 - obj.width)),
+      y: (obj.y + .04).clamp(0.0, math.max(0.0, 1.0 - obj.height)),
+      width: obj.width,
+      height: obj.height,
+      text: obj.text,
+      imagePath: obj.imagePath,
+      sourceAspectRatio: obj.sourceAspectRatio,
+      rotationQuarterTurns: obj.rotationQuarterTurns,
+      paths: obj.paths.map((p) => List<Offset>.unmodifiable(p)).toList(),
+      fontSize: obj.fontSize,
+      color: obj.color,
+      fontFamily: obj.fontFamily,
+      bold: obj.bold,
+      italic: obj.italic,
+      underline: obj.underline,
+      strikethrough: obj.strikethrough,
+      alignment: obj.alignment,
+      autoWidth: obj.autoWidth,
+      autoHeight: obj.autoHeight,
+    );
+    setState(() {
+      _objects.add(
+        _PlacedDocObject(pageIndex: selected.pageIndex, object: clone),
+      );
+      _selectedObjectId = clone.id;
+      _selectedSignId = null;
+    });
+    _revision.value++;
   }
 
   Future<void> _addImage() async {
@@ -316,15 +531,19 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   void _pointerDown(PointerDownEvent event) {
     _activePointers.add(event.pointer);
     _tapDownPositions[event.pointer] = event.position;
-    if (_floatingControlPointers.contains(event.pointer)) return;
+    if (_floatingControlPointers.contains(event.pointer) ||
+        _textPointerIds.contains(event.pointer)) {
+      return;
+    }
 
     if (_activePointers.length > 1) {
       // A second finger belongs to the PDF viewer's pinch gesture. Cancel an
       // in-progress one-finger mark so the pinch cannot leave a stray stroke.
       _multiTouchTapCancelled = true;
       _liveAnnotations.cancelActive();
-      if (_draggingId != null) {
-        _draggingId = null;
+      if (_draggingObjectId != null || _draggingSignId != null) {
+        _draggingObjectId = null;
+        _draggingSignId = null;
         _interaction.setObjectInteractionLocked(false);
       }
       return;
@@ -351,9 +570,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       return;
     }
 
-    if (_pendingText != null ||
-        _pendingImagePath != null ||
-        _pendingSign != null) {
+    if (_pendingImagePath != null || _pendingSign != null) {
       return;
     }
 
@@ -361,30 +578,33 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       if (sign.pageIndex == tap.page &&
           (tap.point.dx - sign.center.dx).abs() <= sign.width / 2 &&
           (tap.point.dy - sign.center.dy).abs() <= sign.height / 2) {
+        _recordObjectChange();
         _interaction.setObjectInteractionLocked(true);
         setState(() {
           _selectedSignId = sign.id;
           _selectedObjectId = null;
-          _draggingId = sign.id;
+          _draggingSignId = sign.id;
           _dragOffset = tap.point - sign.center;
         });
         return;
       }
     }
-    for (final object in _objects.reversed) {
-      if (object.pageIndex == tap.page &&
-          tap.point.dx >= object.x &&
-          tap.point.dx <= object.x + object.width &&
-          tap.point.dy >= object.y &&
-          tap.point.dy <= object.y + object.height) {
+    for (final entry in _objects.reversed) {
+      final obj = entry.object;
+      if (obj.type != DocumentObjectType.image) continue;
+      if (entry.pageIndex == tap.page &&
+          tap.point.dx >= obj.x &&
+          tap.point.dx <= obj.x + obj.width &&
+          tap.point.dy >= obj.y &&
+          tap.point.dy <= obj.y + obj.height) {
+        _recordObjectChange();
         _interaction.setObjectInteractionLocked(true);
         setState(() {
-          _selectedObjectId = object.id;
+          _selectedObjectId = obj.id;
           _selectedSignId = null;
-          _draggingId = object.id;
+          _draggingObjectId = obj.id;
           _dragOffset =
-              tap.point -
-              Offset(object.x + object.width / 2, object.y + object.height / 2);
+              tap.point - Offset(obj.x + obj.width / 2, obj.y + obj.height / 2);
         });
         return;
       }
@@ -416,23 +636,27 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       if (!mounted) return;
       final width = .3;
       final height = width * page.width / page.height / ratio;
-      final id = 'edit_${_id++}';
+      final id = _id++;
+      _recordObjectChange();
       setState(() {
         _objects.add(
-          PdfTextImageItem(
-            id: id,
+          _PlacedDocObject(
             pageIndex: tap.page,
-            isImage: true,
-            x: (tap.point.dx - width / 2).clamp(0.0, 1 - width),
-            y: (tap.point.dy - height / 2).clamp(0.0, 1 - height),
-            width: width,
-            height: height,
-            imagePath: file.path,
-            color: Colors.white,
+            object: DocumentEditorObject(
+              id: id,
+              type: DocumentObjectType.image,
+              x: (tap.point.dx - width / 2).clamp(0.0, 1 - width),
+              y: (tap.point.dy - height / 2).clamp(0.0, 1 - height),
+              width: width,
+              height: height,
+              imagePath: file.path,
+              sourceAspectRatio: ratio,
+            ),
           ),
         );
         _pendingImagePath = null;
         _selectedObjectId = id;
+        _selectedSignId = null;
       });
       _revision.value++;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -456,13 +680,51 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
 
   void _placeSign(_PageTap tap) {
     final tool = _pendingSign!;
-    final date = tool == PdfFillSignTool.date ? DateTime.now() : null;
-    final text = date == null
-        ? null
-        : '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    if (tool == PdfFillSignTool.date) {
+      final date = DateTime.now();
+      final text =
+          '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+      final pagePts = _pagePointsFor(tap.page);
+      final resolved = CreatePdfTextLayout.resolveTextBox(
+        DocumentEditorObject(
+          id: _id++,
+          type: DocumentObjectType.text,
+          x: tap.point.dx,
+          y: tap.point.dy,
+          width: .25,
+          height: .06,
+          text: text,
+          fontSize: 18,
+          color: const Color(0xFF111111),
+          autoWidth: true,
+          autoHeight: true,
+        ),
+        pageWidthPoints: pagePts.width,
+        pageHeightPoints: pagePts.height,
+      );
+      final centered = resolved.copyWith(
+        x: (tap.point.dx - resolved.width / 2)
+            .clamp(0.0, math.max(0.0, 1.0 - resolved.width))
+            .toDouble(),
+        y: (tap.point.dy - resolved.height / 2)
+            .clamp(0.0, math.max(0.0, 1.0 - resolved.height))
+            .toDouble(),
+      );
+      _recordObjectChange();
+      setState(() {
+        _objects.add(_PlacedDocObject(pageIndex: tap.page, object: centered));
+        _pendingSign = null;
+        _pendingSignature = null;
+        _selectedObjectId = centered.id;
+        _selectedSignId = null;
+      });
+      _revision.value++;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      return;
+    }
+
     final paths = switch (tool) {
       PdfFillSignTool.signature => _pendingSignature ?? const <List<Offset>>[],
-      PdfFillSignTool.date => pdfDateVectorPaths(text!),
       PdfFillSignTool.check => [
         [
           const Offset(.08, .52),
@@ -486,19 +748,15 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       PdfFillSignTool.line => [
         [const Offset(.04, .5), const Offset(.96, .5)],
       ],
+      PdfFillSignTool.date => const <List<Offset>>[],
     };
-    final width = tool == PdfFillSignTool.signature
-        ? .27
-        : tool == PdfFillSignTool.date
-        ? .27
-        : .13;
+    final width = tool == PdfFillSignTool.signature ? .27 : .13;
     final page = _viewer.document.pages[tap.page];
     final height = tool == PdfFillSignTool.signature
         ? width * page.width / page.height / _pendingSignatureAspect
-        : tool == PdfFillSignTool.date
-        ? .045
         : .075;
     final id = 'sign_${_id++}';
+    _recordObjectChange();
     setState(() {
       _signs.add(
         PdfFillSignItem(
@@ -511,12 +769,12 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
           paths: paths,
           color: const Color(0xFF111111),
           strokeWidth: .045,
-          text: text,
         ),
       );
       _pendingSign = null;
       _pendingSignature = null;
       _selectedSignId = id;
+      _selectedObjectId = null;
     });
     _revision.value++;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -550,29 +808,36 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       }
       return;
     }
-    final id = _draggingId;
-    if (id == null) return;
-    final tap = _pageAt(event.position);
-    if (tap == null) return;
-    final oi = _objects.indexWhere((item) => item.id == id);
-    if (oi >= 0 && _objects[oi].pageIndex == tap.page) {
-      final old = _objects[oi];
-      setState(
-        () => _objects[oi] = old.copyWith(
-          x: (tap.point.dx - _dragOffset.dx - old.width / 2).clamp(
-            0.0,
-            1 - old.width,
+    final objId = _draggingObjectId;
+    if (objId != null) {
+      final tap = _pageAt(event.position);
+      if (tap == null) return;
+      final oi = _objects.indexWhere((entry) => entry.object.id == objId);
+      if (oi >= 0 && _objects[oi].pageIndex == tap.page) {
+        final old = _objects[oi].object;
+        setState(
+          () => _objects[oi] = _objects[oi].copyWith(
+            object: old.copyWith(
+              x: (tap.point.dx - _dragOffset.dx - old.width / 2).clamp(
+                0.0,
+                1 - old.width,
+              ),
+              y: (tap.point.dy - _dragOffset.dy - old.height / 2).clamp(
+                0.0,
+                1 - old.height,
+              ),
+            ),
           ),
-          y: (tap.point.dy - _dragOffset.dy - old.height / 2).clamp(
-            0.0,
-            1 - old.height,
-          ),
-        ),
-      );
-      _revision.value++;
+        );
+        _revision.value++;
+      }
       return;
     }
-    final si = _signs.indexWhere((item) => item.id == id);
+    final signId = _draggingSignId;
+    if (signId == null) return;
+    final tap = _pageAt(event.position);
+    if (tap == null) return;
+    final si = _signs.indexWhere((item) => item.id == signId);
     if (si >= 0 && _signs[si].pageIndex == tap.page) {
       final old = _signs[si];
       setState(
@@ -596,11 +861,14 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   void _pointerUp(PointerUpEvent event) {
     final downPosition = _tapDownPositions.remove(event.pointer);
     final isFloatingControl = _floatingControlPointers.remove(event.pointer);
+    final isTextObjectPointer = _textOriginatedPointers.remove(event.pointer);
+    _textPointerIds.remove(event.pointer);
     _activePointers.remove(event.pointer);
-    final wasDragging = _draggingId != null;
+    final wasDragging = _draggingObjectId != null || _draggingSignId != null;
     if (_activePointers.isEmpty) {
-      _draggingId = null;
-      _interaction.setObjectInteractionLocked(false);
+      _draggingObjectId = null;
+      _draggingSignId = null;
+      _interaction.setObjectInteractionLocked(_textPointerIds.isNotEmpty);
     }
 
     if (_tool == _PdfEditTool.annotate && _interaction.canDraw) {
@@ -616,6 +884,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
 
     final isCleanTap =
         !isFloatingControl &&
+        !isTextObjectPointer &&
         !_multiTouchTapCancelled &&
         _activePointers.isEmpty &&
         !wasDragging &&
@@ -625,29 +894,6 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
 
     if (isCleanTap) {
       final tap = _pageAt(event.position);
-      if (tap != null && _pendingText != null) {
-        final id = 'edit_${_id++}';
-        setState(() {
-          _objects.add(
-            PdfTextImageItem(
-              id: id,
-              pageIndex: tap.page,
-              isImage: false,
-              x: tap.point.dx,
-              y: tap.point.dy,
-              width: .42,
-              height: .09,
-              text: _pendingText!,
-              color: Colors.black,
-            ),
-          );
-          _pendingText = null;
-          _selectedObjectId = id;
-        });
-        _revision.value++;
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        return;
-      }
       if (tap != null && _pendingImagePath != null) {
         _placeImage(tap);
         return;
@@ -670,13 +916,16 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   void _pointerCancel(PointerCancelEvent event) {
     _tapDownPositions.remove(event.pointer);
     _floatingControlPointers.remove(event.pointer);
+    _textOriginatedPointers.remove(event.pointer);
+    _textPointerIds.remove(event.pointer);
     _activePointers.remove(event.pointer);
     _liveAnnotations.cancelActive();
     if (_activePointers.isEmpty) {
       _multiTouchTapCancelled = false;
-      if (_draggingId != null) {
-        _draggingId = null;
-        _interaction.setObjectInteractionLocked(false);
+      if (_draggingObjectId != null || _draggingSignId != null) {
+        _draggingObjectId = null;
+        _draggingSignId = null;
+        _interaction.setObjectInteractionLocked(_textPointerIds.isNotEmpty);
         if (mounted) setState(() {});
       }
     }
@@ -698,18 +947,24 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   }
 
   void _resizeSelected(double factor) {
-    final oi = _objects.indexWhere((item) => item.id == _selectedObjectId);
+    final oi = _objects.indexWhere((entry) => entry.object.id == _selectedObjectId);
     if (oi >= 0) {
+      _recordObjectChange();
+      final obj = _objects[oi].object;
       setState(
         () => _objects[oi] = _objects[oi].copyWith(
-          width: (_objects[oi].width * factor).clamp(.04, .8),
-          height: (_objects[oi].height * factor).clamp(.025, .7),
+          object: obj.copyWith(
+            width: (obj.width * factor).clamp(.04, .8),
+            height: (obj.height * factor).clamp(.025, .7),
+          ),
         ),
       );
+      _revision.value++;
       return;
     }
     final si = _signs.indexWhere((item) => item.id == _selectedSignId);
     if (si >= 0) {
+      _recordObjectChange();
       setState(
         () => _signs[si] = _signs[si].copyWith(
           width: (_signs[si].width * factor).clamp(.035, .8),
@@ -721,8 +976,10 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   }
 
   void _deleteSelected() {
+    if (_selectedObjectId == null && _selectedSignId == null) return;
+    _recordObjectChange();
     setState(() {
-      _objects.removeWhere((item) => item.id == _selectedObjectId);
+      _objects.removeWhere((entry) => entry.object.id == _selectedObjectId);
       _signs.removeWhere((item) => item.id == _selectedSignId);
       _selectedObjectId = null;
       _selectedSignId = null;
@@ -772,29 +1029,6 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         );
       }
     }
-    for (final item in _objects.where((item) => !item.isImage)) {
-      if (!item.underline && !item.strikethrough) continue;
-      final color = item.color.withValues(alpha: item.opacity);
-      final yOffsets = <double>[
-        if (item.underline) .88,
-        if (item.strikethrough) .52,
-      ];
-      for (final yOffset in yOffsets) {
-        result[item.pageIndex].add(
-          PdfInkStroke(
-            points: [
-              Offset(item.x, item.y + item.height * yOffset),
-              Offset(item.x + item.width, item.y + item.height * yOffset),
-            ],
-            color: color,
-            width: math.max(
-              1,
-              _viewer.document.pages[item.pageIndex].width * .0015,
-            ),
-          ),
-        );
-      }
-    }
     return result;
   }
 
@@ -815,28 +1049,31 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         _viewer.document.pages.length,
         (_) => <Map<String, Object>>[],
       );
-      for (final item in _objects) {
-        if (item.isImage) {
-          images[item.pageIndex].add({
-            'path': item.imagePath!,
-            'x': item.x,
-            'y': item.y,
-            'width': item.width,
-            'height': item.height,
+      for (final entry in _objects) {
+        final obj = entry.object;
+        if (obj.type == DocumentObjectType.image) {
+          images[entry.pageIndex].add({
+            'path': obj.imagePath!,
+            'x': obj.x,
+            'y': obj.y,
+            'width': obj.width,
+            'height': obj.height,
           });
-        } else {
-          texts[item.pageIndex].add({
-            'text': item.text,
-            'x': item.x,
-            'y': item.y,
-            'width': item.width,
-            'height': item.height,
-            'fontSize': item.fontSize,
-            'color': item.color.withValues(alpha: item.opacity).toARGB32(),
-            'bold': item.bold,
-            'italic': item.italic,
-            'fontFamily': item.fontFamily,
-            'alignment': item.alignment.name,
+        } else if (obj.type == DocumentObjectType.text) {
+          texts[entry.pageIndex].add({
+            'text': obj.text,
+            'x': obj.x,
+            'y': obj.y,
+            'width': obj.width,
+            'height': obj.height,
+            'fontSize': obj.fontSize,
+            'color': obj.color.toARGB32(),
+            'bold': obj.bold,
+            'italic': obj.italic,
+            'underline': obj.underline,
+            'strikethrough': obj.strikethrough,
+            'fontFamily': obj.fontFamily,
+            'alignment': obj.alignment.name,
           });
         }
       }
@@ -876,19 +1113,22 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     final localRect = Offset.zero & pageRect.size;
     final objects = _objects.where((o) => o.pageIndex == pageIndex).toList();
     final signs = _signs.where((s) => s.pageIndex == pageIndex).toList();
-    PdfTextImageItem? selectedObject;
-    for (final object in objects) {
-      if (object.id == _selectedObjectId) selectedObject = object;
+    _PlacedDocObject? selectedImage;
+    for (final entry in objects) {
+      if (entry.object.id == _selectedObjectId &&
+          entry.object.type == DocumentObjectType.image) {
+        selectedImage = entry;
+      }
     }
     PdfFillSignItem? selectedSign;
     for (final sign in signs) {
       if (sign.id == _selectedSignId) selectedSign = sign;
     }
-    final controlCenterX = selectedObject != null
-        ? selectedObject.x + selectedObject.width / 2
+    final controlCenterX = selectedImage != null
+        ? selectedImage.object.x + selectedImage.object.width / 2
         : selectedSign?.center.dx ?? 0;
-    final controlTop = selectedObject != null
-        ? selectedObject.y * pageRect.height - 47
+    final controlTop = selectedImage != null
+        ? selectedImage.object.y * pageRect.height - 47
         : selectedSign == null
         ? 0.0
         : (selectedSign.center.dy - selectedSign.height / 2) * pageRect.height -
@@ -896,6 +1136,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     return [
       Stack(
         fit: StackFit.expand,
+        clipBehavior: Clip.none,
         children: [
           IgnorePointer(
             child: CustomPaint(
@@ -909,49 +1150,73 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
               ),
             ),
           ),
-          for (final object in objects)
-            Positioned(
-              left: object.x * pageRect.width,
-              top: object.y * pageRect.height,
-              width: object.width * pageRect.width,
-              height: object.height * pageRect.height,
-              child: IgnorePointer(
-                child: Container(
-                decoration: object.id == _selectedObjectId
-                    ? BoxDecoration(
-                        border: Border.all(
-                          color: AppColors.selectedBlue,
-                          width: 1.5,
-                        ),
-                      )
-                    : null,
-                child: object.isImage
-                    ? Image.file(File(object.imagePath!), fit: BoxFit.contain)
-                    : Text(
-                        object.text,
-                        textAlign: object.alignment,
-                        style: TextStyle(
-                          color: object.color.withValues(alpha: object.opacity),
-                          fontSize:
-                              object.fontSize * pageRect.width / page.width,
-                          fontWeight: object.bold
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                          fontStyle: object.italic
-                              ? FontStyle.italic
-                              : FontStyle.normal,
-                          fontFamily: object.fontFamily,
-                          decoration: TextDecoration.combine([
-                            if (object.underline) TextDecoration.underline,
-                            if (object.strikethrough)
-                              TextDecoration.lineThrough,
-                          ]),
-                        ),
-                      ),
+          for (final entry in objects)
+            if (entry.object.type == DocumentObjectType.image)
+              Positioned(
+                left: entry.object.x * pageRect.width,
+                top: entry.object.y * pageRect.height,
+                width: entry.object.width * pageRect.width,
+                height: entry.object.height * pageRect.height,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: entry.object.id == _selectedObjectId
+                        ? BoxDecoration(
+                            border: Border.all(
+                              color: AppColors.selectedBlue,
+                              width: 1.5,
+                            ),
+                          )
+                        : null,
+                    child: Image.file(
+                      File(entry.object.imagePath!),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                 ),
+              )
+            else if (entry.object.type == DocumentObjectType.text)
+              PdfEditableTextOverlayBox(
+                listenerKey: ValueKey('add-text-${entry.object.id}'),
+                object: entry.object,
+                pageSize: pageRect.size,
+                pageWidthPoints: page.width,
+                pageHeightPoints: page.height,
+                selected: entry.object.id == _selectedObjectId,
+                ignorePointer: _tool == _PdfEditTool.annotate,
+                onPointerLockChanged: (pointer, locked) {
+                  if (locked) {
+                    _textOriginatedPointers.add(pointer);
+                    if (_textPointerIds.add(pointer)) {
+                      _interaction.setObjectInteractionLocked(true);
+                    }
+                  } else {
+                    if (_textPointerIds.remove(pointer)) {
+                      _interaction.setObjectInteractionLocked(
+                        _textPointerIds.isNotEmpty || _draggingSignId != null || _draggingObjectId != null,
+                      );
+                    }
+                  }
+                },
+                onTap: () {
+                  if (_selectedObjectId == entry.object.id) {
+                    _editSelectedText();
+                  } else {
+                    setState(() {
+                      _selectedObjectId = entry.object.id;
+                      _selectedSignId = null;
+                    });
+                  }
+                },
+                onTransformStart: () {
+                  _recordObjectChange();
+                  setState(() {
+                    _selectedObjectId = entry.object.id;
+                    _selectedSignId = null;
+                  });
+                },
+                onUpdateObject: _replacePlacedObject,
               ),
-            ),
-          if (selectedObject != null || selectedSign != null)
+          if (selectedImage != null || selectedSign != null)
             Positioned(
               left: (controlCenterX * pageRect.width - 72).clamp(
                 0.0,
@@ -1000,10 +1265,10 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                 _tool = tool;
                 _selectedObjectId = null;
                 _selectedSignId = null;
-                _draggingId = null;
+                _draggingObjectId = null;
+                _draggingSignId = null;
                 _interaction.resetToNavigation();
                 if (tool == _PdfEditTool.annotate) {
-                  _pendingText = null;
                   _pendingImagePath = null;
                   _pendingSign = null;
                 }
@@ -1071,167 +1336,25 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         interactionController: _interaction,
       );
     }
-    PdfTextImageItem? selected;
-    for (final object in _objects) {
-      if (object.id == _selectedObjectId && !object.isImage) selected = object;
-    }
+    final selected = _selectedTextObject;
     if (selected == null) return const SizedBox.shrink();
-    final selectedObject = selected;
-    void update(PdfTextImageItem Function(PdfTextImageItem) transform) =>
-        setState(() {
-          final index = _objects.indexWhere((o) => o.id == selectedObject.id);
-          if (index >= 0) _objects[index] = transform(_objects[index]);
-        });
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: math.min(150, MediaQuery.sizeOf(context).height * .25),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final color in PdfAnnotationControls.palette)
-                    GestureDetector(
-                      onTap: () =>
-                          update((item) => item.copyWith(color: color)),
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        margin: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: selectedObject.color == color
-                                ? AppColors.selectedBlue
-                                : Colors.white54,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  DropdownButton<String>(
-                    value: selectedObject.fontFamily,
-                    dropdownColor: AppColors.cardBackground,
-                    underline: const SizedBox.shrink(),
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
-                    items: const [
-                      DropdownMenuItem(value: 'Roboto', child: Text('Roboto')),
-                      DropdownMenuItem(value: 'serif', child: Text('Serif')),
-                      DropdownMenuItem(value: 'monospace', child: Text('Mono')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        update((item) => item.copyWith(fontFamily: value));
-                      }
-                    },
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        update((item) => item.copyWith(bold: !item.bold)),
-                    icon: Icon(
-                      Icons.format_bold,
-                      color: selectedObject.bold
-                          ? AppColors.selectedBlue
-                          : Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        update((item) => item.copyWith(italic: !item.italic)),
-                    icon: Icon(
-                      Icons.format_italic,
-                      color: selectedObject.italic
-                          ? AppColors.selectedBlue
-                          : Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => update(
-                      (item) => item.copyWith(underline: !item.underline),
-                    ),
-                    icon: Icon(
-                      Icons.format_underline,
-                      color: selectedObject.underline
-                          ? AppColors.selectedBlue
-                          : Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => update(
-                      (item) =>
-                          item.copyWith(strikethrough: !item.strikethrough),
-                    ),
-                    icon: Icon(
-                      Icons.format_strikethrough,
-                      color: selectedObject.strikethrough
-                          ? AppColors.selectedBlue
-                          : Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => update(
-                      (item) => item.copyWith(
-                        alignment: switch (item.alignment) {
-                          TextAlign.left => TextAlign.center,
-                          TextAlign.center => TextAlign.right,
-                          _ => TextAlign.left,
-                        },
-                      ),
-                    ),
-                    icon: Icon(
-                      selectedObject.alignment == TextAlign.left
-                          ? Icons.format_align_left
-                          : selectedObject.alignment == TextAlign.center
-                          ? Icons.format_align_center
-                          : Icons.format_align_right,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Row(
-              children: [
-                const Text(
-                  'Size',
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                Expanded(
-                  child: Slider(
-                    value: selectedObject.fontSize.clamp(8, 72),
-                    min: 8,
-                    max: 72,
-                    onChanged: (value) =>
-                        update((item) => item.copyWith(fontSize: value)),
-                    activeColor: AppColors.selectedBlue,
-                  ),
-                ),
-                Text(
-                  '${(selectedObject.opacity * 100).round()}%',
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                ),
-                SizedBox(
-                  width: 72,
-                  child: Slider(
-                    value: selectedObject.opacity,
-                    min: .1,
-                    max: 1,
-                    onChanged: (value) =>
-                        update((item) => item.copyWith(opacity: value)),
-                    activeColor: AppColors.selectedBlue,
-                  ),
-                ),
-              ],
-            ),
-          ],
+    final pagePts = _pagePointsFor(selected.pageIndex);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PdfTextFormatPanel(
+          object: selected.object,
+          pageWidthPoints: pagePts.width,
+          pageHeightPoints: pagePts.height,
+          onCommitChangeStart: _recordObjectChange,
+          onChanged: _replacePlacedObject,
         ),
-      ),
+        PdfTextObjectActionsBar(
+          onEdit: _editSelectedText,
+          onDuplicate: _duplicateSelected,
+          onDelete: _deleteSelected,
+        ),
+      ],
     );
   }
 
@@ -1264,6 +1387,34 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                     ),
                   ),
                 ),
+                if (_undoHistory.isNotEmpty || _redoHistory.isNotEmpty) ...[
+                  IconButton(
+                    tooltip: 'Undo',
+                    onPressed: _undoHistory.isEmpty || _saving
+                        ? null
+                        : _undoObject,
+                    icon: Icon(
+                      Icons.undo,
+                      color: _undoHistory.isEmpty
+                          ? AppColors.mainGrey
+                          : Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Redo',
+                    onPressed: _redoHistory.isEmpty || _saving
+                        ? null
+                        : _redoObject,
+                    icon: Icon(
+                      Icons.redo,
+                      color: _redoHistory.isEmpty
+                          ? AppColors.mainGrey
+                          : Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ],
                 TextButton(
                   onPressed: _saving ? null : _save,
                   child: _saving
@@ -1311,11 +1462,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_tool == _PdfEditTool.annotate ||
-                (_selectedObjectId != null &&
-                    _objects.any(
-                      (o) => o.id == _selectedObjectId && !o.isImage,
-                    )))
+            if (_tool == _PdfEditTool.annotate || _selectedTextObject != null)
               _extraControls(),
             Row(
               children: [

@@ -6,10 +6,11 @@ import 'package:masterdocumentreader/models/pdf_editable_text_block.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
     show ImageEditorTextInputDialog;
+import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_text_edit_export_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
-import 'package:masterdocumentreader/widgets/pdf_text_format_sheet.dart';
+import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
@@ -45,15 +46,14 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
   final PdfInteractionController _interaction = PdfInteractionController(
     initialMode: PdfInteractionMode.navigation,
   );
-  final ValueNotifier<PdfEditableTextBlock?> _selectedBlockNotifier =
-      ValueNotifier<PdfEditableTextBlock?>(null);
-
   late List<PdfEditableTextBlock> _blocks;
   final List<_TextEditHistorySnapshot> _undoStack = <_TextEditHistorySnapshot>[];
   final List<_TextEditHistorySnapshot> _redoStack = <_TextEditHistorySnapshot>[];
+  final Set<int> _objectPointerIds = <int>{};
+  final Map<int, Size> _pagePoints = <int, Size>{};
 
   String? _selectedBlockId;
-  bool _colorPaletteOpen = false;
+  int _duplicateCounter = 0;
   bool _saving = false;
 
   @override
@@ -66,7 +66,6 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
 
   @override
   void dispose() {
-    _selectedBlockNotifier.dispose();
     _interaction.dispose();
     super.dispose();
   }
@@ -80,11 +79,10 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     return null;
   }
 
-  bool get _hasUnsavedChanges => _blocks.any((block) => block.hasModifications);
+  Size _pagePointsFor(int pageIndex) =>
+      _pagePoints[pageIndex] ?? const Size(595.28, 841.89);
 
-  void _syncSelectionNotifier() {
-    _selectedBlockNotifier.value = _selectedBlock;
-  }
+  bool get _hasUnsavedChanges => _blocks.any((block) => block.hasModifications);
 
   void _pushUndoSnapshot() {
     _undoStack.add(
@@ -108,9 +106,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     setState(() {
       _blocks = prev.blocks.map((b) => b.deepCopy()).toList(growable: true);
       _selectedBlockId = prev.selectedBlockId;
-      if (_selectedBlock == null) _colorPaletteOpen = false;
     });
-    _syncSelectionNotifier();
   }
 
   void _redo() {
@@ -125,9 +121,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     setState(() {
       _blocks = next.blocks.map((b) => b.deepCopy()).toList(growable: true);
       _selectedBlockId = next.selectedBlockId;
-      if (_selectedBlock == null) _colorPaletteOpen = false;
     });
-    _syncSelectionNotifier();
   }
 
   void _selectBlock(String blockId) {
@@ -135,16 +129,13 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     setState(() {
       _selectedBlockId = blockId;
     });
-    _syncSelectionNotifier();
   }
 
   void _clearSelection() {
-    if (_selectedBlockId == null && !_colorPaletteOpen) return;
+    if (_selectedBlockId == null) return;
     setState(() {
       _selectedBlockId = null;
-      _colorPaletteOpen = false;
     });
-    _syncSelectionNotifier();
   }
 
   void _updateSelectedBlock(
@@ -160,7 +151,6 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     setState(() {
       _blocks[index] = updater(_blocks[index]);
     });
-    _syncSelectionNotifier();
   }
 
   Future<void> _editSelectedText() async {
@@ -173,7 +163,15 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     if (!mounted || edited == null) return;
     final trimmed = edited.trim();
     if (trimmed.isEmpty || trimmed == selected.text) return;
-    _updateSelectedBlock((block) => block.copyWith(text: trimmed));
+    final pagePts = _pagePointsFor(selected.pageIndex);
+    _updateSelectedBlock((block) {
+      final resolved = CreatePdfTextLayout.resolveTextBox(
+        block.toDocumentEditorObject().copyWith(text: trimmed),
+        pageWidthPoints: pagePts.width,
+        pageHeightPoints: pagePts.height,
+      );
+      return block.applyDocumentEditorObject(resolved);
+    });
   }
 
   Future<void> _copySelectedText() async {
@@ -191,6 +189,19 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
       );
   }
 
+  void _duplicateSelectedText() {
+    final selected = _selectedBlock;
+    if (selected == null) return;
+    _pushUndoSnapshot();
+    final copy = selected.duplicateWithId(
+      'dup_${_duplicateCounter++}_${selected.id}',
+    );
+    setState(() {
+      _blocks.add(copy);
+      _selectedBlockId = copy.id;
+    });
+  }
+
   void _deleteSelectedText() {
     final id = _selectedBlockId;
     if (id == null) return;
@@ -201,96 +212,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     setState(() {
       _blocks[index] = _blocks[index].copyWith(deleted: true);
       _selectedBlockId = null;
-      _colorPaletteOpen = false;
     });
-    _syncSelectionNotifier();
-  }
-
-  Future<Color?> _pickCustomColor(Color initialColor) async {
-    var r = (initialColor.r * 255).round();
-    var g = (initialColor.g * 255).round();
-    var b = (initialColor.b * 255).round();
-    return showDialog<Color>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          final current = Color.fromARGB(255, r, g, b);
-          return AlertDialog(
-            backgroundColor: AppColors.cardBackground,
-            title: const Text(
-              'Custom color',
-              style: TextStyle(color: Colors.white),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(radius: 22, backgroundColor: current),
-                for (final channel in [
-                  ('Red', r, (int v) => r = v, Colors.red),
-                  ('Green', g, (int v) => g = v, Colors.green),
-                  ('Blue', b, (int v) => b = v, AppColors.selectedBlue),
-                ])
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 48,
-                        child: Text(
-                          channel.$1,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Slider(
-                          value: channel.$2.toDouble(),
-                          min: 0,
-                          max: 255,
-                          activeColor: channel.$4,
-                          onChanged: (value) => setDialogState(
-                            () => channel.$3(value.round()),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, current),
-                child: const Text('Apply'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _openFormatSheet() async {
-    if (_selectedBlock == null) return;
-    if (_colorPaletteOpen) {
-      setState(() => _colorPaletteOpen = false);
-    }
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black26,
-      isScrollControlled: true,
-      builder: (_) => PdfTextFormatSheet(
-        selectedBlockListenable: _selectedBlockNotifier,
-        onUpdateBlock: _updateSelectedBlock,
-        onBeginContinuousEdit: _pushUndoSnapshot,
-        onPickCustomColor: _pickCustomColor,
-        onKeyboardTap: _editSelectedText,
-      ),
-    );
   }
 
   Future<void> _saveEditedPdf() async {
@@ -340,45 +262,12 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     PdfPage page,
   ) {
     final pageIndex = page.pageNumber - 1;
+    final pagePts = Size(page.width, page.height);
+    _pagePoints[pageIndex] = pagePts;
     final pageBlocks = _blocks
         .where((block) => block.pageIndex == pageIndex)
         .toList(growable: false);
     final pageScale = page.height > 0 ? pageRect.height / page.height : 1.0;
-
-    PdfEditableTextBlock? selectedOnThisPage;
-    for (final block in pageBlocks) {
-      if (block.id == _selectedBlockId && !block.deleted) {
-        selectedOnThisPage = block;
-        break;
-      }
-    }
-
-    Rect? selectedRect;
-    if (selectedOnThisPage != null) {
-      selectedRect = Rect.fromLTWH(
-        selectedOnThisPage.x * pageRect.width,
-        selectedOnThisPage.y * pageRect.height,
-        math.max(12.0, selectedOnThisPage.width * pageRect.width),
-        math.max(12.0, selectedOnThisPage.height * pageRect.height),
-      );
-    }
-
-    const toolbarWidth = 148.0;
-    const toolbarHeight = 40.0;
-    double? toolbarLeft;
-    double? toolbarTop;
-    if (selectedRect != null) {
-      toolbarLeft = (selectedRect.center.dx - toolbarWidth / 2).clamp(
-        4.0,
-        math.max(4.0, pageRect.width - toolbarWidth - 4.0),
-      );
-      toolbarTop = selectedRect.top >= toolbarHeight + 10
-          ? selectedRect.top - toolbarHeight - 8
-          : math.min(
-              selectedRect.bottom + 8,
-              math.max(8.0, pageRect.height - toolbarHeight - 4),
-            );
-    }
 
     return [
       Positioned.fill(
@@ -393,21 +282,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
                 ),
               ),
             for (final block in pageBlocks)
-              ..._buildBlockLayerWidgets(block, pageRect, pageScale),
-            if (selectedOnThisPage != null &&
-                toolbarLeft != null &&
-                toolbarTop != null)
-              Positioned(
-                left: toolbarLeft,
-                top: toolbarTop,
-                width: toolbarWidth,
-                height: toolbarHeight,
-                child: _FloatingTextContextToolbar(
-                  onEdit: _editSelectedText,
-                  onCopy: _copySelectedText,
-                  onDelete: _deleteSelectedText,
-                ),
-              ),
+              ..._buildBlockLayerWidgets(block, pageRect, pageScale, pagePts),
           ],
         ),
       ),
@@ -418,22 +293,24 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     PdfEditableTextBlock block,
     Rect pageRect,
     double pageScale,
+    Size pagePoints,
   ) {
-    final rect = Rect.fromLTWH(
-      block.x * pageRect.width,
-      block.y * pageRect.height,
-      math.max(12.0, block.width * pageRect.width),
-      math.max(12.0, block.height * pageRect.height),
+    final origRect = Rect.fromLTWH(
+      block.originalX * pageRect.width,
+      block.originalY * pageRect.height,
+      math.max(12.0, block.originalWidth * pageRect.width),
+      math.max(12.0, block.originalHeight * pageRect.height),
     );
     final pad = 1.5 * pageScale;
     final patchRect = Rect.fromLTRB(
-      math.max(0.0, rect.left - pad),
-      math.max(0.0, rect.top - pad),
-      math.min(pageRect.width, rect.right + pad),
-      math.min(pageRect.height, rect.bottom + pad),
+      math.max(0.0, origRect.left - pad),
+      math.max(0.0, origRect.top - pad),
+      math.min(pageRect.width, origRect.right + pad),
+      math.min(pageRect.height, origRect.bottom + pad),
     );
 
     if (block.deleted) {
+      if (block.isDuplicate) return const [];
       return [
         Positioned.fromRect(
           rect: patchRect,
@@ -451,13 +328,9 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     }
 
     final selected = block.id == _selectedBlockId;
-    final decorations = <TextDecoration>[
-      if (block.underline) TextDecoration.underline,
-      if (block.strikethrough) TextDecoration.lineThrough,
-    ];
 
     return [
-      if (block.hasModifications)
+      if (!block.isDuplicate && block.hasModifications)
         Positioned.fromRect(
           rect: patchRect,
           child: IgnorePointer(
@@ -470,102 +343,52 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
                 : ColoredBox(color: block.reconstructedBgColor),
           ),
         ),
-      Positioned(
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _selectBlock(block.id),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: rect.width,
-                  minHeight: rect.height,
-                ),
-                child: block.hasModifications
-                    ? Text(
-                        block.text,
-                        textAlign: block.alignment,
-                        style: TextStyle(
-                          fontFamily: block.fontFamily,
-                          fontSize: block.fontSize * pageScale,
-                          color: block.color,
-                          fontWeight: block.bold
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                          fontStyle: block.italic
-                              ? FontStyle.italic
-                              : FontStyle.normal,
-                          decoration: decorations.isEmpty
-                              ? null
-                              : TextDecoration.combine(decorations),
-                          decorationColor: block.color,
-                          height: 1.24,
-                        ),
-                      )
-                    : SizedBox(width: rect.width, height: rect.height),
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: selected
-                      ? Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: AppColors.selectedBlue,
-                              width: 1.8,
-                            ),
-                            color: AppColors.selectedBlue.withValues(
-                              alpha: 0.06,
-                            ),
-                          ),
-                        )
-                      : CustomPaint(
-                          painter: _DashedBorderPainter(
-                            color: AppColors.selectedBlue.withValues(
-                              alpha: 0.48,
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-              if (selected) ...[
-                _selectionHandle(left: -4, top: -4),
-                _selectionHandle(right: -4, top: -4),
-                _selectionHandle(left: -4, bottom: -4),
-                _selectionHandle(right: -4, bottom: -4),
-              ],
-            ],
-          ),
+      PdfEditableTextOverlayBox(
+        listenerKey: ValueKey('edit-block-${block.id}'),
+        object: block.toDocumentEditorObject(),
+        pageSize: pageRect.size,
+        pageWidthPoints: pagePoints.width,
+        pageHeightPoints: pagePoints.height,
+        selected: selected,
+        ignorePointer: false,
+        renderText: block.hasModifications,
+        unselectedBorderPainter: _DashedBorderPainter(
+          color: AppColors.selectedBlue.withValues(alpha: 0.48),
         ),
+        onPointerLockChanged: (pointer, locked) {
+          if (locked) {
+            if (_objectPointerIds.add(pointer)) {
+              _interaction.setObjectInteractionLocked(true);
+            }
+          } else {
+            if (_objectPointerIds.remove(pointer)) {
+              _interaction.setObjectInteractionLocked(
+                _objectPointerIds.isNotEmpty,
+              );
+            }
+          }
+        },
+        onTap: () {
+          if (selected) {
+            _editSelectedText();
+          } else {
+            _selectBlock(block.id);
+          }
+        },
+        onTransformStart: () {
+          _pushUndoSnapshot();
+          _selectBlock(block.id);
+        },
+        onUpdateObject: (updatedObj) {
+          final index = _blocks.indexWhere((b) => b.id == block.id && !b.deleted);
+          if (index < 0) return;
+          setState(() {
+            _blocks[index] = _blocks[index].applyDocumentEditorObject(updatedObj);
+          });
+        },
       ),
     ];
   }
-
-  Widget _selectionHandle({
-    double? left,
-    double? right,
-    double? top,
-    double? bottom,
-  }) => Positioned(
-    left: left,
-    right: right,
-    top: top,
-    bottom: bottom,
-    child: IgnorePointer(
-      child: Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.selectedBlue, width: 1.6),
-        ),
-      ),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -668,244 +491,33 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     ),
   );
 
-  Widget _buildBottomEditingToolbar(PdfEditableTextBlock selected) => SafeArea(
-    top: false,
-    child: Container(
-      color: AppColors.cardBackground,
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+  Widget _buildBottomEditingToolbar(PdfEditableTextBlock selected) {
+    final pagePts = _pagePointsFor(selected.pageIndex);
+    return SafeArea(
+      top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_colorPaletteOpen)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: SizedBox(
-                height: 38,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final swatch in PdfTextEditPalette.swatches)
-                      GestureDetector(
-                        onTap: () => _updateSelectedBlock(
-                          (b) => b.copyWith(color: swatch),
-                        ),
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: swatch,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color:
-                                  selected.color.toARGB32() ==
-                                      swatch.toARGB32()
-                                  ? AppColors.selectedBlue
-                                  : Colors.white54,
-                              width:
-                                  selected.color.toARGB32() ==
-                                      swatch.toARGB32()
-                                  ? 2.6
-                                  : 1.4,
-                            ),
-                          ),
-                        ),
-                      ),
-                    IconButton(
-                      tooltip: 'Custom color',
-                      onPressed: () async {
-                        final picked = await _pickCustomColor(selected.color);
-                        if (picked != null) {
-                          _updateSelectedBlock(
-                            (b) => b.copyWith(color: picked),
-                          );
-                        }
-                      },
-                      icon: Icon(
-                        Icons.colorize,
-                        color: selected.color,
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          PdfTextFormatPanel(
+            object: selected.toDocumentEditorObject(),
+            pageWidthPoints: pagePts.width,
+            pageHeightPoints: pagePts.height,
+            onCommitChangeStart: _pushUndoSnapshot,
+            onChanged: (updatedObj) => _updateSelectedBlock(
+              (current) => current.applyDocumentEditorObject(updatedObj),
+              recordUndo: false,
             ),
-          Row(
-            children: [
-              // 1. Keyboard icon
-              Expanded(
-                child: IconButton(
-                  tooltip: 'Keyboard',
-                  onPressed: _editSelectedText,
-                  icon: const Icon(
-                    Icons.keyboard_outlined,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              // 2. Text Plus (T+)
-              Expanded(
-                child: IconButton(
-                  tooltip: 'Increase font size',
-                  onPressed: () => _updateSelectedBlock(
-                    (b) => b.copyWith(
-                      fontSize: (b.fontSize + 2).clamp(6.0, 96.0),
-                    ),
-                  ),
-                  icon: const Text(
-                    'T+',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ),
-              // 3. Text Minus (T-)
-              Expanded(
-                child: IconButton(
-                  tooltip: 'Decrease font size',
-                  onPressed: () => _updateSelectedBlock(
-                    (b) => b.copyWith(
-                      fontSize: (b.fontSize - 2).clamp(6.0, 96.0),
-                    ),
-                  ),
-                  icon: const Text(
-                    'T-',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ),
-              // 4. Text Color button
-              Expanded(
-                child: IconButton(
-                  tooltip: 'Text color',
-                  onPressed: () => setState(
-                    () => _colorPaletteOpen = !_colorPaletteOpen,
-                  ),
-                  icon: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: selected.color,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _colorPaletteOpen
-                            ? AppColors.selectedBlue
-                            : Colors.white,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              // 5. Combined Font and Alignment (Aa)
-              Expanded(
-                child: IconButton(
-                  tooltip: 'Format',
-                  onPressed: _openFormatSheet,
-                  icon: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Aa',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        _alignmentIcon(selected.alignment),
-                        color: Colors.white,
-                        size: 16,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+          ),
+          PdfTextObjectActionsBar(
+            onEdit: _editSelectedText,
+            onCopy: _copySelectedText,
+            onDuplicate: _duplicateSelectedText,
+            onDelete: _deleteSelectedText,
           ),
         ],
       ),
-    ),
-  );
-
-  static IconData _alignmentIcon(TextAlign alignment) => switch (alignment) {
-    TextAlign.center => Icons.format_align_center,
-    TextAlign.right => Icons.format_align_right,
-    TextAlign.justify => Icons.format_align_justify,
-    _ => Icons.format_align_left,
-  };
-}
-
-class _FloatingTextContextToolbar extends StatelessWidget {
-  const _FloatingTextContextToolbar({
-    required this.onEdit,
-    required this.onCopy,
-    required this.onDelete,
-  });
-
-  final VoidCallback onEdit;
-  final VoidCallback onCopy;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.cardBackground,
-    elevation: 6,
-    borderRadius: BorderRadius.circular(10),
-    child: Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          IconButton(
-            tooltip: 'Edit Text',
-            constraints: const BoxConstraints(minWidth: 42, minHeight: 36),
-            padding: EdgeInsets.zero,
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 19),
-          ),
-          IconButton(
-            tooltip: 'Copy',
-            constraints: const BoxConstraints(minWidth: 42, minHeight: 36),
-            padding: EdgeInsets.zero,
-            onPressed: onCopy,
-            icon: const Icon(
-              Icons.content_copy_outlined,
-              color: Colors.white,
-              size: 18,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Delete',
-            constraints: const BoxConstraints(minWidth: 42, minHeight: 36),
-            padding: EdgeInsets.zero,
-            onPressed: onDelete,
-            icon: const Icon(
-              Icons.delete_outline,
-              color: Colors.redAccent,
-              size: 19,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
+    );
+  }
 }
 
 class _DashedBorderPainter extends CustomPainter {
