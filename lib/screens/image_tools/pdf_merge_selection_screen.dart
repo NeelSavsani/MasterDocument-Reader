@@ -15,6 +15,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart
 import 'package:masterdocumentreader/screens/image_tools/pdf_text_editor_screen.dart';
 import 'package:masterdocumentreader/services/pdf_text_detection_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class PdfMergeSelectionScreen extends StatefulWidget {
   const PdfMergeSelectionScreen({
@@ -271,11 +272,11 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const AlertDialog(
-          backgroundColor: AppColors.cardBackground,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: AppTheme.cardOf(dialogContext),
           content: Row(
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
@@ -283,11 +284,11 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                   color: AppColors.selectedBlue,
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   'Scanning PDF for editable text…',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppTheme.textPrimaryOf(dialogContext)),
                 ),
               ),
             ],
@@ -310,10 +311,10 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            backgroundColor: AppColors.cardBackground,
-            content: const Text(
+            backgroundColor: AppTheme.cardOf(dialogContext),
+            content: Text(
               'No editing text found. Please select another file',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppTheme.textPrimaryOf(dialogContext)),
             ),
             actions: [
               FilledButton(
@@ -402,14 +403,9 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.mainBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -420,7 +416,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
                   Expanded(
                     child: _searchOpen
@@ -428,19 +424,23 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                             controller: _searchController,
                             autofocus: true,
                             onChanged: (_) => setState(() {}),
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: AppTheme.textPrimaryOf(context),
+                            ),
                             cursorColor: AppColors.selectedBlue,
                             decoration: const InputDecoration(
                               hintText: 'Search PDFs',
                               hintStyle: TextStyle(color: AppColors.mainGrey),
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                               isDense: true,
                             ),
                           )
-                        : const Text(
+                        : Text(
                             'Select a file',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.textPrimaryOf(context),
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
@@ -454,7 +454,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                     }),
                     icon: Icon(
                       _searchOpen ? Icons.close : Icons.search,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                     ),
                   ),
                 ],
@@ -478,7 +478,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                         : () => Navigator.of(context).pop(_selectionInOrder()),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.selectedBlue,
-                      disabledBackgroundColor: AppColors.cardBackground,
+                      disabledBackgroundColor: AppTheme.cardOf(context),
                       foregroundColor: Colors.white,
                       disabledForegroundColor: AppColors.mainGrey,
                       shape: RoundedRectangleBorder(
@@ -569,8 +569,8 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                           document.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),

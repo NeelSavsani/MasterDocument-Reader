@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/services/file_access_permission_service.dar
 import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/screens/search_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/file_category_tabs.dart';
 import 'package:masterdocumentreader/theme/file_actions_menu.dart';
 
@@ -306,11 +307,15 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     _ => widget.title,
   };
 
-  Color get _headerColor => switch (_selectedCategoryKey) {
+  Color _headerColorOf(BuildContext context) => switch (_selectedCategoryKey) {
     'bookmarks' => AppColors.bookmarkHeader,
     'recent' => AppColors.recentHeader,
-    _ => AppColors.cardBackground,
+    _ => AppTheme.cardOf(context),
   };
+
+  Color _headerForegroundOf(BuildContext context) => _isSavedCollection
+      ? AppColors.textWhite
+      : AppTheme.textPrimaryOf(context);
 
   Future<void> _refreshCurrentCategory() => _isSavedCollection
       ? _loadSavedCollection(showLoading: false)
@@ -338,20 +343,24 @@ class _AllFilesScreenState extends State<AllFilesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final headerColor = _headerColorOf(context);
+    final headerFg = _headerForegroundOf(context);
+    final bg = AppTheme.backgroundOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: _headerColor,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: AppColors.mainBackground,
-        systemNavigationBarIconBrightness: Brightness.light,
+      value: AppTheme.overlayStyleOf(
+        context,
+        statusBarColor: headerColor,
+        statusBarIconBrightness: _isSavedCollection
+            ? Brightness.light
+            : null,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.mainBackground,
+        backgroundColor: bg,
         body: SafeArea(
           child: Column(
             children: [
               Container(
-                color: _headerColor,
+                color: headerColor,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(2, 2, 6, 4),
                   child: SizedBox(
@@ -361,13 +370,13 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                         IconButton(
                           onPressed: () => Navigator.of(context).pop(),
                           icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                          color: Colors.white,
+                          color: headerFg,
                         ),
                         Expanded(
                           child: Text(
                             _titleForCategory(_selectedCategoryKey),
                             style: TextStyle(
-                              color: Colors.white,
+                              color: headerFg,
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
@@ -382,18 +391,18 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                             ),
                           ),
                           tooltip: 'Search',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.search,
-                            color: Colors.white,
+                            color: headerFg,
                             size: 24,
                           ),
                         ),
                         IconButton(
                           onPressed: _showSortOptions,
                           tooltip: 'Sort files',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.sort,
-                            color: Colors.white,
+                            color: headerFg,
                             size: 23,
                           ),
                         ),
@@ -408,7 +417,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                     top: Radius.circular(18),
                   ),
                   child: ColoredBox(
-                    color: AppColors.mainBackground,
+                    color: bg,
                     child: Column(
                       children: [
                         if (!_isSavedCollection)
@@ -584,9 +593,9 @@ class _SortOptionsSheet extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        decoration: const BoxDecoration(
-          color: AppColors.mainBackground,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        decoration: BoxDecoration(
+          color: AppTheme.cardOf(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -600,12 +609,12 @@ class _SortOptionsSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'Filter by',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -651,9 +660,9 @@ class _SortOptionsSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const Padding(
-              padding: EdgeInsets.only(top: 14, bottom: 10),
-              child: Divider(color: AppColors.cardBackground, height: 1),
+            Padding(
+              padding: const EdgeInsets.only(top: 14, bottom: 10),
+              child: Divider(color: AppTheme.dividerOf(context), height: 1),
             ),
             Row(
               children: [
@@ -746,7 +755,9 @@ class _SortChoice extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? AppColors.selectedBlue : Colors.white,
+                  color: selected
+                      ? AppColors.selectedBlue
+                      : AppTheme.textPrimaryOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -806,8 +817,8 @@ class DocumentListTile extends StatelessWidget {
                     document.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(context),
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
@@ -830,7 +841,9 @@ class DocumentListTile extends StatelessWidget {
               constraints: const BoxConstraints.tightFor(width: 36, height: 48),
               icon: Icon(
                 bookmarked ? Icons.bookmark : Icons.bookmark_border,
-                color: bookmarked ? Colors.white : AppColors.mainGrey,
+                color: bookmarked
+                    ? AppTheme.textPrimaryOf(context)
+                    : AppColors.mainGrey,
                 size: 21,
               ),
             ),

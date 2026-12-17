@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -308,10 +309,10 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.cardBackground,
-          title: const Text(
+          backgroundColor: AppTheme.cardOf(context),
+          title: Text(
             'Custom color',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
           content: SizedBox(
             width: 300,
@@ -417,10 +418,16 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white24),
+            border: Border.all(color: AppTheme.borderOf(context)),
           ),
           child: selected
-              ? const Icon(Icons.check, color: Colors.white, size: 17)
+              ? Icon(
+                  Icons.check,
+                  color: color.computeLuminance() > 0.65
+                      ? AppColors.textBlack
+                      : AppColors.textWhite,
+                  size: 17,
+                )
               : null,
         ),
       ),
@@ -432,7 +439,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
     final canRedo = _liveAnnotations.canRedoPage(_activeAnnotationPage);
     final activeSize = _eraseMode ? _eraserSize : _brushSize;
     return Container(
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: SafeArea(
         top: false,
@@ -484,8 +491,10 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   style: IconButton.styleFrom(
                     backgroundColor: _eraseMode
                         ? AppColors.selectedBlue
-                        : AppColors.mainBackground,
-                    foregroundColor: Colors.white,
+                        : AppTheme.backgroundOf(context),
+                    foregroundColor: _eraseMode
+                        ? AppColors.textWhite
+                        : AppTheme.textPrimaryOf(context),
                   ),
                   icon: const Icon(Symbols.ink_eraser),
                 ),
@@ -504,7 +513,10 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   _eraseMode
                       ? 'Eraser ${_eraserSize.toStringAsFixed(0)}'
                       : 'Brush ${_brushSize.toStringAsFixed(1)}',
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: TextStyle(
+                    color: AppTheme.textPrimaryOf(context),
+                    fontSize: 13,
+                  ),
                 ),
                 Expanded(
                   child: Slider(
@@ -538,14 +550,9 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.cardBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context, statusBarColor: AppTheme.cardOf(context)),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -557,9 +564,9 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                     onPressed: _saving
                         ? null
                         : () => Navigator.of(context).pop(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios_new,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                       size: 18,
                     ),
                   ),
@@ -568,8 +575,8 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                       widget.fileName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -603,7 +610,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                       context,
                       interaction: _interaction,
                       controller: _viewerController,
-                      backgroundColor: AppColors.mainBackground,
+                      backgroundColor: AppTheme.backgroundOf(context),
                       onViewerReady: _onViewerReady,
                       pageOverlaysBuilder: (context, pageRect, page) => [
                         IgnorePointer(

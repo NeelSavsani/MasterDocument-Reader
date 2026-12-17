@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_theme.dart';
 
 class FileActionsMenu extends StatelessWidget {
   const FileActionsMenu({
@@ -21,7 +22,7 @@ class FileActionsMenu extends StatelessWidget {
       padding: EdgeInsets.zero,
       iconSize: 21,
       icon: const Icon(Icons.more_vert, color: AppColors.mainGrey),
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       onSelected: (action) {
         switch (action) {
           case _FileAction.open:
@@ -60,12 +61,13 @@ class _FileActionItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textPrimary = AppTheme.textPrimaryOf(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: Colors.white, size: 20),
+        Icon(icon, color: textPrimary, size: 20),
         const SizedBox(width: 12),
-        Text(label, style: const TextStyle(color: Colors.white)),
+        Text(label, style: TextStyle(color: textPrimary)),
       ],
     );
   }

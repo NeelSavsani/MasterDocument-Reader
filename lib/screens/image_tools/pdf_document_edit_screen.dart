@@ -20,6 +20,7 @@ import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
@@ -476,15 +477,15 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       }
       final album = await showModalBottomSheet<GalleryAlbum>(
         context: context,
-        backgroundColor: AppColors.cardBackground,
+        backgroundColor: AppTheme.cardOf(context),
         builder: (sheetContext) => SafeArea(
           child: ListView(
             shrinkWrap: true,
             children: [
-              const ListTile(
+              ListTile(
                 title: Text(
                   'Choose an album',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppTheme.textPrimaryOf(sheetContext)),
                 ),
               ),
               for (final item in albums)
@@ -495,7 +496,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                   ),
                   title: Text(
                     item.name,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppTheme.textPrimaryOf(sheetContext)),
                   ),
                   subtitle: Text(
                     '${item.count} images',
@@ -515,10 +516,10 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       final selected = await showDialog<GalleryImage>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.cardBackground,
-          title: const Text(
+          backgroundColor: AppTheme.cardOf(dialogContext),
+          title: Text(
             'Choose an image',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(dialogContext)),
           ),
           content: SizedBox(
             width: 330,
@@ -558,7 +559,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   Future<void> _chooseFillSign() async {
     final tool = await showModalBottomSheet<PdfFillSignTool>(
       context: context,
-      backgroundColor: AppColors.cardBackground,
+      backgroundColor: AppTheme.cardOf(context),
       builder: (sheetContext) => SafeArea(
         child: Wrap(
           children: [
@@ -574,7 +575,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                 leading: Icon(entry.$3, color: AppColors.selectedBlue),
                 title: Text(
                   entry.$2,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppTheme.textPrimaryOf(sheetContext)),
                 ),
                 onTap: () => Navigator.pop(sheetContext, entry.$1),
               ),
@@ -1284,7 +1285,9 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
           children: [
             Icon(
               _toolIcons[tool],
-              color: _tool == tool ? AppColors.selectedBlue : Colors.white70,
+              color: _tool == tool
+                  ? AppColors.selectedBlue
+                  : AppTheme.textMutedOf(context),
               size: 23,
             ),
             const SizedBox(height: 4),
@@ -1292,7 +1295,9 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
               _toolNames[tool]!,
               maxLines: 1,
               style: TextStyle(
-                color: _tool == tool ? AppColors.selectedBlue : Colors.white70,
+                color: _tool == tool
+                    ? AppColors.selectedBlue
+                    : AppTheme.textMutedOf(context),
                 fontSize: 10,
               ),
             ),
@@ -1415,7 +1420,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
@@ -1425,9 +1430,9 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
               children: [
                 IconButton(
                   onPressed: _saving ? null : () => Navigator.pop(context),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_ios_new,
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                     size: 18,
                   ),
                 ),
@@ -1436,8 +1441,8 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                     widget.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1452,7 +1457,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                       Icons.undo,
                       color: _undoHistory.isEmpty
                           ? AppColors.mainGrey
-                          : Colors.white,
+                          : AppTheme.textPrimaryOf(context),
                       size: 20,
                     ),
                   ),
@@ -1465,7 +1470,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                       Icons.redo,
                       color: _redoHistory.isEmpty
                           ? AppColors.mainGrey
-                          : Colors.white,
+                          : AppTheme.textPrimaryOf(context),
                       size: 20,
                     ),
                   ),
@@ -1498,7 +1503,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                     context,
                     interaction: _interaction,
                     controller: _viewer,
-                    backgroundColor: AppColors.mainBackground,
+                    backgroundColor: AppTheme.backgroundOf(context),
                     onViewerReady: _onViewerReady,
                     pageOverlaysBuilder: _overlay,
                   ),
@@ -1512,7 +1517,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     bottomNavigationBar: SafeArea(
       top: false,
       child: Container(
-        color: AppColors.cardBackground,
+        color: AppTheme.cardOf(context),
         padding: const EdgeInsets.fromLTRB(4, 5, 4, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,

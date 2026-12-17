@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/screens/image_tools/image_edit_screen.dart'
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
   const ImageToPdfScreen({super.key});
@@ -111,9 +112,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                 color: Colors.transparent,
                 child: Container(
                   height: MediaQuery.sizeOf(context).height * 0.65,
-                  decoration: const BoxDecoration(
-                    color: AppColors.mainBackground,
-                    borderRadius: BorderRadius.vertical(
+                  decoration: BoxDecoration(
+                    color: AppTheme.backgroundOf(context),
+                    borderRadius: const BorderRadius.vertical(
                       bottom: Radius.circular(18),
                     ),
                   ),
@@ -125,23 +126,23 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         onTap: _chooseAlbum,
                         child: Container(
                           height: 60,
-                          color: AppColors.cardBackground,
+                          color: AppTheme.cardOf(context),
                           alignment: Alignment.center,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
                                 _selectedAlbum?.name ?? 'All Images',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: AppTheme.textPrimaryOf(context),
                                   fontSize: 18,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                               const SizedBox(width: 5),
-                              const Icon(
+                              Icon(
                                 Icons.arrow_drop_up,
-                                color: Colors.white,
+                                color: AppTheme.textPrimaryOf(context),
                                 size: 22,
                               ),
                             ],
@@ -186,7 +187,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                                               style: TextStyle(
                                                 color: selected
                                                     ? AppColors.selectedBlue
-                                                    : Colors.white,
+                                                    : AppTheme.textPrimaryOf(
+                                                        context,
+                                                      ),
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w500,
                                               ),
@@ -373,22 +376,22 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
         visibleImages.isNotEmpty &&
         visibleImages.every((image) => _selectedImageIds.contains(image.id));
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
             Container(
               height: 56,
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
                 children: [
                   IconButton(
                     tooltip: 'Close',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                       size: 25,
                     ),
                   ),
@@ -406,16 +409,16 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                         children: [
                           Text(
                             _selectedAlbum?.name ?? 'All Images',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppTheme.textPrimaryOf(context),
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(width: 5),
-                          const Icon(
+                          Icon(
                             Icons.arrow_drop_down,
-                            color: Colors.white,
+                            color: AppTheme.textPrimaryOf(context),
                             size: 22,
                           ),
                         ],
@@ -430,7 +433,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                       allSelected
                           ? Icons.check_box
                           : Icons.check_box_outline_blank,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                       size: 30,
                     ),
                   ),
@@ -507,16 +510,18 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
               Container(
                 height: 86,
                 padding: const EdgeInsets.symmetric(horizontal: 15),
-                decoration: const BoxDecoration(
-                  color: AppColors.cardBackground,
-                  border: Border(top: BorderSide(color: Color(0xFF292E38))),
+                decoration: BoxDecoration(
+                  color: AppTheme.cardOf(context),
+                  border: Border(
+                    top: BorderSide(color: AppTheme.dividerOf(context)),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Text(
+                    Text(
                       'Selected Images: ',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -578,7 +583,7 @@ class _CameraTile extends StatelessWidget {
     borderRadius: BorderRadius.circular(9),
     child: Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF18354F),
+        color: AppTheme.cardOf(context),
         border: Border.all(color: AppColors.selectedBlue),
         borderRadius: BorderRadius.circular(9),
       ),
@@ -701,22 +706,22 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
           Container(
             height: 56,
-            color: AppColors.cardBackground,
+            color: AppTheme.cardOf(context),
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(
               children: [
                 IconButton(
                   tooltip: 'Back',
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_ios_new,
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                     size: 22,
                   ),
                 ),
@@ -725,8 +730,8 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
                     '${widget.albumName} (${widget.position}/${widget.total})',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -737,7 +742,7 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
                   onPressed: _toggleSelection,
                   icon: Icon(
                     _selected ? Icons.check_box : Icons.check_box_outline_blank,
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                     size: 23,
                   ),
                 ),
@@ -804,15 +809,15 @@ class _GalleryImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (path.isEmpty || path.startsWith('content://')) {
-      return const ColoredBox(color: AppColors.cardBackground);
+      return ColoredBox(color: AppTheme.cardOf(context));
     }
     return Image.file(
       File(path),
       fit: BoxFit.cover,
       cacheWidth: 360,
-      errorBuilder: (context, error, stackTrace) => const ColoredBox(
-        color: AppColors.cardBackground,
-        child: Icon(Icons.broken_image_outlined, color: AppColors.mainGrey),
+      errorBuilder: (context, error, stackTrace) => ColoredBox(
+        color: AppTheme.cardOf(context),
+        child: const Icon(Icons.broken_image_outlined, color: AppColors.mainGrey),
       ),
     );
   }

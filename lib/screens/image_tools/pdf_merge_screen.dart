@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_merge_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class PdfMergeScreen extends StatefulWidget {
   const PdfMergeScreen({super.key, required this.documents});
@@ -145,14 +146,9 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.mainBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -165,13 +161,13 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                         ? null
                         : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Merge PDF',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -180,7 +176,10 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                   IconButton(
                     onPressed: _merging ? null : _addPdfs,
                     tooltip: 'Add PDFs',
-                    icon: const Icon(Icons.add, color: Colors.white),
+                    icon: Icon(
+                      Icons.add,
+                      color: AppTheme.textPrimaryOf(context),
+                    ),
                   ),
                 ],
               ),
@@ -199,7 +198,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
               onPressed: _canMerge ? _merge : null,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.selectedBlue,
-                disabledBackgroundColor: AppColors.cardBackground,
+                disabledBackgroundColor: AppTheme.cardOf(context),
                 foregroundColor: Colors.white,
                 disabledForegroundColor: AppColors.mainGrey,
                 shape: RoundedRectangleBorder(
@@ -251,7 +250,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
           key: ValueKey<String>('merge-${document.path}'),
           margin: const EdgeInsets.symmetric(vertical: 3),
           decoration: BoxDecoration(
-            color: AppColors.cardBackground,
+            color: AppTheme.cardOf(context),
             borderRadius: BorderRadius.circular(12),
           ),
           child: SizedBox(
@@ -283,8 +282,8 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                         document.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -298,7 +297,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                           color:
                               pageCount == null &&
                                   _pageCounts.containsKey(document.path)
-                              ? const Color(0xFFFF8A80)
+                              ? AppColors.pdfHeader
                               : AppColors.mainGrey,
                           fontSize: 12,
                         ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/pdf_fill_sign_item.dart';
 import '../services/create_pdf_image_layout.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import 'shared_text_editor_controls.dart';
 
 /// Shared visual styling and hit-target constants for object selection handles.
@@ -62,11 +63,12 @@ class PdfSizeSliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safeValue = value.clamp(min, max).toDouble();
+    final muted = AppTheme.textMutedOf(context);
     return Row(
       children: [
-        const Text(
+        Text(
           'Size',
-          style: TextStyle(color: Colors.white70, fontSize: 12),
+          style: TextStyle(color: muted, fontSize: 12),
         ),
         Expanded(
           child: Slider(
@@ -83,7 +85,7 @@ class PdfSizeSliderRow extends StatelessWidget {
         ),
         Text(
           safeValue.toStringAsFixed(0),
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
+          style: TextStyle(color: muted, fontSize: 12),
         ),
         ?trailing,
       ],
@@ -123,7 +125,7 @@ class SharedObjectBottomControls extends StatelessWidget {
       ),
       Container(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-        color: AppColors.cardBackground,
+        color: AppTheme.cardOf(context),
         child: PdfSizeSliderRow(
           value: sliderValue,
           onChangeStart: onSliderChangeStart,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_theme.dart';
 
 class FileCategoryTabs extends StatefulWidget {
   const FileCategoryTabs({
@@ -107,7 +108,7 @@ class _FileCategoryTabsState extends State<FileCategoryTabs> {
                       label,
                       style: TextStyle(
                         color: widget.selectedCategory == key
-                            ? Colors.white
+                            ? AppTheme.textPrimaryOf(context)
                             : AppColors.mainGrey,
                         fontSize: 16,
                         fontWeight: widget.selectedCategory == key
@@ -121,7 +122,7 @@ class _FileCategoryTabsState extends State<FileCategoryTabs> {
                       width: widget.selectedCategory == key ? 40 : 0,
                       height: 3,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),

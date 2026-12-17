@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 
@@ -44,7 +45,7 @@ class PdfTextFormatPanel extends StatelessWidget {
         : 'Roboto';
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -71,7 +72,7 @@ class PdfTextFormatPanel extends StatelessWidget {
                       border: Border.all(
                         color: isSelected
                             ? AppColors.selectedBlue
-                            : Colors.white54,
+                            : AppTheme.outlineOf(context),
                         width: isSelected ? 2.5 : 1,
                       ),
                     ),
@@ -92,9 +93,12 @@ class PdfTextFormatPanel extends StatelessWidget {
               padding: const EdgeInsets.only(left: 6),
               child: DropdownButton<String>(
                 value: safeFontFamily,
-                dropdownColor: AppColors.cardBackground,
+                dropdownColor: AppTheme.cardOf(context),
                 underline: const SizedBox.shrink(),
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
+                  fontSize: 12,
+                ),
                 items: [
                   for (final family in CreatePdfTextLayout.fontFamilies)
                     DropdownMenuItem(
@@ -115,18 +119,21 @@ class PdfTextFormatPanel extends StatelessWidget {
             spacing: 4,
             children: [
               _formatToggle(
+                context,
                 tooltip: 'Bold',
                 icon: Icons.format_bold,
                 active: object.bold,
                 onTap: () => _resolve(object.copyWith(bold: !object.bold)),
               ),
               _formatToggle(
+                context,
                 tooltip: 'Italic',
                 icon: Icons.format_italic,
                 active: object.italic,
                 onTap: () => _resolve(object.copyWith(italic: !object.italic)),
               ),
               _formatToggle(
+                context,
                 tooltip: 'Underline',
                 icon: Icons.format_underline,
                 active: object.underline,
@@ -134,6 +141,7 @@ class PdfTextFormatPanel extends StatelessWidget {
                     _resolve(object.copyWith(underline: !object.underline)),
               ),
               _formatToggle(
+                context,
                 tooltip: 'Strikethrough',
                 icon: Icons.format_strikethrough,
                 active: object.strikethrough,
@@ -152,7 +160,7 @@ class PdfTextFormatPanel extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   color: object.alignment == entry.$1
                       ? AppColors.selectedBlue
-                      : Colors.white70,
+                      : AppTheme.textMutedOf(context),
                   onPressed: () {
                     onCommitChangeStart?.call();
                     onChanged(_resolve(object.copyWith(alignment: entry.$1)));
@@ -181,7 +189,8 @@ class PdfTextFormatPanel extends StatelessWidget {
     );
   }
 
-  Widget _formatToggle({
+  Widget _formatToggle(
+    BuildContext context, {
     required String tooltip,
     required IconData icon,
     required bool active,
@@ -189,7 +198,7 @@ class PdfTextFormatPanel extends StatelessWidget {
   }) => IconButton(
     tooltip: tooltip,
     visualDensity: VisualDensity.compact,
-    color: active ? AppColors.selectedBlue : Colors.white70,
+    color: active ? AppColors.selectedBlue : AppTheme.textMutedOf(context),
     onPressed: () {
       onCommitChangeStart?.call();
       onChanged(onTap());
@@ -218,33 +227,39 @@ class PdfTextObjectActionsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 46,
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (onEdit != null)
-            _action(Icons.edit_outlined, 'Edit', onEdit!),
-          if (onCopy != null)
-            _action(Icons.copy, 'Copy', onCopy!),
+            _action(context, Icons.edit_outlined, 'Edit', onEdit!),
+          if (onCopy != null) _action(context, Icons.copy, 'Copy', onCopy!),
           if (onRotate != null)
-            _action(Icons.rotate_right, 'Rotate', onRotate!),
+            _action(context, Icons.rotate_right, 'Rotate', onRotate!),
           if (onDuplicate != null)
-            _action(Icons.copy_outlined, 'Duplicate', onDuplicate!),
+            _action(context, Icons.copy_outlined, 'Duplicate', onDuplicate!),
           if (onDelete != null)
-            _action(Icons.delete_outline, 'Delete', onDelete!),
+            _action(context, Icons.delete_outline, 'Delete', onDelete!),
         ],
       ),
     ),
   );
 
-  Widget _action(IconData icon, String label, VoidCallback onPressed) =>
-      TextButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 17),
-        label: Text(label, style: const TextStyle(fontSize: 12)),
-      );
+  Widget _action(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onPressed,
+  ) => TextButton.icon(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      foregroundColor: AppTheme.textPrimaryOf(context),
+    ),
+    icon: Icon(icon, size: 17),
+    label: Text(label, style: const TextStyle(fontSize: 12)),
+  );
 }
 
 /// Shared interactive text box overlay used across Create PDF, Edit Text,

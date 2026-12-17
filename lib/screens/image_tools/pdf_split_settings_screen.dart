@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_split_output_previe
 import 'package:masterdocumentreader/screens/image_tools/pdf_split_page_selection_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 enum _SplitMethod { custom, fixed }
@@ -152,14 +153,9 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.mainBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -170,13 +166,13 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Split PDF',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -219,14 +215,14 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
             else ...[
               _buildFileInfo(),
               const SizedBox(height: 18),
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: Text(
                     'Split method',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                     ),
@@ -260,7 +256,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
               onPressed: _loading || _loadError != null ? null : _continue,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.selectedBlue,
-                disabledBackgroundColor: AppColors.cardBackground,
+                disabledBackgroundColor: AppTheme.cardOf(context),
                 foregroundColor: Colors.white,
                 disabledForegroundColor: AppColors.mainGrey,
                 shape: RoundedRectangleBorder(
@@ -285,7 +281,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
     margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       borderRadius: BorderRadius.circular(14),
     ),
     child: Row(
@@ -319,8 +315,8 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
                 widget.document.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -356,12 +352,12 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: AppColors.cardBackground,
+            color: AppTheme.cardOf(context),
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
               color: selected
                   ? AppColors.selectedBlue
-                  : Colors.white.withValues(alpha: .08),
+                  : AppTheme.borderOf(context),
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -373,8 +369,8 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -406,15 +402,18 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
     margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
             'Interval settings',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
         IconButton(
@@ -429,8 +428,8 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
           child: Text(
             '$_interval',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),

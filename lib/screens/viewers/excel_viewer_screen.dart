@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' sho
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class ExcelViewerScreen extends StatefulWidget {
   const ExcelViewerScreen({super.key, required this.document});
@@ -74,12 +75,12 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
           content: Text(
             next ? 'Added to Bookmark' : 'Removed from bookmark',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
           width: 200,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(milliseconds: 1800),
-          backgroundColor: AppColors.cardBackground,
+          backgroundColor: AppTheme.cardOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -182,7 +183,7 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
@@ -193,10 +194,10 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios_new,
                       size: 18,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                     ),
                   ),
                   Expanded(
@@ -206,8 +207,8 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
                             widget.document.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppTheme.textPrimaryOf(context),
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -217,13 +218,16 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
                     onPressed: _searchOpen ? _closeSearch : _openSearch,
                     icon: Icon(
                       _searchOpen ? Icons.close : Icons.search,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                     ),
                   ),
                   if (!_searchOpen)
                     IconButton(
                       onPressed: _showMoreMenu,
-                      icon: const Icon(Icons.more_vert, color: Colors.white),
+                      icon: Icon(
+                        Icons.more_vert,
+                        color: AppTheme.textPrimaryOf(context),
+                      ),
                     ),
                 ],
               ),
@@ -248,7 +252,7 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
         child: IgnorePointer(
           ignoring: !_chromeVisible,
           child: Container(
-            color: AppColors.cardBackground,
+            color: AppTheme.cardOf(context),
             child: Row(
               children: [
                 Expanded(
@@ -302,8 +306,8 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: selected
-                        ? AppColors.dayCardBackground
-                        : AppColors.cardBackground,
+                        ? AppColors.selectedBlue.withValues(alpha: 0.14)
+                        : AppTheme.cardOf(context),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: selected
@@ -318,7 +322,9 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: selected ? AppColors.selectedBlue : Colors.white,
+                      color: selected
+                          ? AppColors.selectedBlue
+                          : AppTheme.textPrimaryOf(context),
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ),
@@ -352,12 +358,12 @@ class _ExcelActionButton extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: Colors.white, size: 21),
+          Icon(icon, color: AppTheme.textPrimaryOf(context), size: 21),
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
@@ -387,9 +393,9 @@ class _ExcelMoreSheet extends StatelessWidget {
     top: false,
     child: Container(
       padding: const EdgeInsets.fromLTRB(20, 10, 16, 22),
-      decoration: const BoxDecoration(
-        color: AppColors.mainBackground,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundOf(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -420,8 +426,8 @@ class _ExcelMoreSheet extends StatelessWidget {
                           document.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -447,7 +453,7 @@ class _ExcelMoreSheet extends StatelessWidget {
           const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -500,14 +506,14 @@ class _ExcelMoreOption extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            Icon(icon, color: Colors.white, size: 21),
+            Icon(icon, color: AppTheme.textPrimaryOf(context), size: 21),
           ],
         ),
       ),

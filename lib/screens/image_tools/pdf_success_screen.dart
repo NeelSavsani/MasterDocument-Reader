@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/services/pdf_success_service.dart';
 import 'package:masterdocumentreader/services/pdf_compression_service.dart';
 import 'package:masterdocumentreader/services/pdf_to_word_conversion_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 enum PdfSuccessDocumentType { pdf, word, images }
@@ -164,12 +165,12 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.cardBackground,
+          backgroundColor: AppTheme.cardOf(context),
           title: Text('Rename $_fileTypeLabel'),
           content: TextField(
             controller: controller,
             autofocus: true,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             decoration: InputDecoration(
               suffixText: _extension,
               errorText: validationMessage,
@@ -335,7 +336,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       if (!didPop) _goToDashboard();
     },
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -346,7 +347,10 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                 child: IconButton(
                   tooltip: 'Back to dashboard',
                   onPressed: _goToDashboard,
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  icon: Icon(
+                    Icons.arrow_back,
+                    color: AppTheme.textPrimaryOf(context),
+                  ),
                 ),
               ),
             ),
@@ -368,18 +372,18 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             vertical: 16,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.cardBackground,
+                            color: AppTheme.cardOf(context),
                             border: Border.all(color: AppColors.selectedBlue),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Row(
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.check_circle,
                                 color: AppColors.selectedBlue,
                                 size: 28,
                               ),
-                              SizedBox(width: 12),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   widget.successTitle ??
@@ -389,7 +393,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                                           ? 'Images Converted Successfully'
                                           : 'Converted Successfully'),
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.textPrimaryOf(context),
                                     fontSize: 17,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -488,7 +492,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                               widget.conversionNotice!,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                color: Color(0xFFFFC266),
+                                color: AppColors.bookmarkHeader,
                                 fontSize: 12,
                               ),
                             ),
@@ -500,7 +504,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             widget.conversionNotice!,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: Color(0xFFFFC266),
+                              color: AppColors.bookmarkHeader,
                               fontSize: 12,
                             ),
                           ),
@@ -635,7 +639,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: AppTheme.cardOf(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -643,8 +647,8 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
         children: [
           Text(
             'Compression · ${result.profile.label}',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -681,7 +685,10 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
+              fontSize: 12,
+            ),
           ),
         ),
       ],

@@ -14,6 +14,7 @@ import 'package:masterdocumentreader/services/office_to_pdf_conversion_service.d
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class PptViewerScreen extends StatefulWidget {
   const PptViewerScreen({
@@ -80,7 +81,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
           width: 210,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(milliseconds: 1800),
-          backgroundColor: AppColors.cardBackground,
+          backgroundColor: AppTheme.cardOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -298,7 +299,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
       if (!didPop && _presenting) unawaited(_exitPresentation());
     },
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: Stack(
         children: [
           _buildReader(),
@@ -376,7 +377,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                     ),
                     Expanded(
                       child: _searchOpen
@@ -385,8 +386,8 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
                               widget.document.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: AppTheme.textPrimaryOf(context),
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -400,14 +401,17 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
                       tooltip: 'Search in presentation',
                       icon: Icon(
                         _searchOpen ? Icons.close : Icons.search,
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                       ),
                     ),
                     if (!_searchOpen)
                       IconButton(
                         onPressed: _showMoreMenu,
                         tooltip: 'More options',
-                        icon: const Icon(Icons.more_vert, color: Colors.white),
+                        icon: Icon(
+                          Icons.more_vert,
+                          color: AppTheme.textPrimaryOf(context),
+                        ),
                       ),
                   ],
                 ),
@@ -469,13 +473,14 @@ class _SlideCounter extends StatelessWidget {
       builder: (context, parts, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.mainGrey,
+          color: AppTheme.cardOf(context),
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.borderOf(context)),
         ),
         child: Text(
           '${parts.isEmpty ? 0 : index + 1}/${parts.length}',
-          style: const TextStyle(
-            color: Colors.black,
+          style: TextStyle(
+            color: AppTheme.textPrimaryOf(context),
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -526,7 +531,7 @@ class _SlideThumbnailStrip extends StatelessWidget {
                     height: 70,
                     decoration: const BoxDecoration(color: Colors.white),
                     placeholder: (_) =>
-                        const ColoredBox(color: AppColors.cardBackground),
+                        ColoredBox(color: AppTheme.cardOf(context)),
                   ),
                   Align(
                     alignment: Alignment.bottomCenter,
@@ -585,9 +590,9 @@ class _PptMoreSheet extends StatelessWidget {
     top: false,
     child: Container(
       padding: const EdgeInsets.fromLTRB(20, 10, 14, 18),
-      decoration: const BoxDecoration(
-        color: AppColors.mainBackground,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundOf(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -618,7 +623,10 @@ class _PptMoreSheet extends StatelessWidget {
               document.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(
+                color: AppTheme.textPrimaryOf(context),
+                fontSize: 14,
+              ),
             ),
             subtitle: Text(
               document.path,
@@ -634,7 +642,7 @@ class _PptMoreSheet extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 5),
             decoration: BoxDecoration(
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Column(
@@ -697,14 +705,14 @@ class _PptMenuAction extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            Icon(icon, color: Colors.white, size: 22),
+            Icon(icon, color: AppTheme.textPrimaryOf(context), size: 22),
           ],
         ),
       ),
@@ -736,10 +744,10 @@ class _GoToSlideDialogState extends State<_GoToSlideDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.mainBackground,
-    title: const Text(
+    backgroundColor: AppTheme.cardOf(context),
+    title: Text(
       'Enter Slide Number to Jump',
-      style: TextStyle(color: Colors.white, fontSize: 16),
+      style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 16),
     ),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -747,7 +755,7 @@ class _GoToSlideDialogState extends State<_GoToSlideDialog> {
       children: [
         Text(
           'Enter the slide number (1 to ${widget.slideCount}):',
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: AppTheme.textPrimaryOf(context)),
         ),
         const SizedBox(height: 16),
         TextField(
@@ -756,7 +764,7 @@ class _GoToSlideDialogState extends State<_GoToSlideDialog> {
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onChanged: (_) => setState(() {}),
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
             enabledBorder: OutlineInputBorder(

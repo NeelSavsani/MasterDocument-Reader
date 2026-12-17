@@ -4,6 +4,7 @@ import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/screens/image_tools/create_pdf_editor_screen.dart';
 import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 
 class CreatePdfScreen extends StatefulWidget {
@@ -116,7 +117,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     final sizeLabel =
         '${_paperSize.name} ($_paperWidthLabel × $_paperHeightLabel mm)';
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -251,12 +252,12 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
       children: [
         IconButton(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: AppTheme.textPrimaryOf(context)),
         ),
-        const Text(
+        Text(
           'Create PDF',
           style: TextStyle(
-            color: Colors.white,
+            color: AppTheme.textPrimaryOf(context),
             fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
@@ -279,8 +280,8 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
             flex: 3,
             child: Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: AppTheme.textPrimaryOf(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
               ),
@@ -318,11 +319,11 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     padding: const EdgeInsets.fromLTRB(20, 0, 20, 15),
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
             'Page Count',
             style: TextStyle(
-              color: Colors.white,
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
@@ -336,8 +337,8 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
         ),
         Text(
           '$_pageCount',
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: AppTheme.textPrimaryOf(context),
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -423,16 +424,16 @@ class _FileNameDialogState extends State<_FileNameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
+    backgroundColor: AppTheme.cardOf(context),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-    title: const Text('File Name', style: TextStyle(color: Colors.white)),
+    title: Text('File Name', style: TextStyle(color: AppTheme.textPrimaryOf(context))),
     content: TextField(
       controller: _controller,
       focusNode: _focusNode,
       autofocus: true,
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _save(),
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
       inputFormatters: [
         FilteringTextInputFormatter.deny(_invalidFileNameCharacters),
       ],
@@ -440,7 +441,7 @@ class _FileNameDialogState extends State<_FileNameDialog> {
         hintText: 'Enter file name',
         errorText: _error,
         filled: true,
-        fillColor: AppColors.mainBackground,
+        fillColor: AppTheme.backgroundOf(context),
         suffixIcon: IconButton(
           tooltip: 'Clear',
           onPressed: _controller.clear,
@@ -452,10 +453,13 @@ class _FileNameDialogState extends State<_FileNameDialog> {
     actions: [
       TextButton(
         onPressed: _closing ? null : _cancel,
-        child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+        child: Text('Cancel', style: TextStyle(color: AppTheme.textMutedOf(context))),
       ),
       FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: AppColors.selectedBlue),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.selectedBlue,
+          foregroundColor: AppColors.textWhite,
+        ),
         onPressed: _closing ? null : _save,
         child: const Text('Save'),
       ),

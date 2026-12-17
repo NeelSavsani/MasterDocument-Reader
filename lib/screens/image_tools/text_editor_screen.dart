@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
 class _ImageText {
@@ -285,7 +286,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
@@ -302,14 +303,17 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
 
   Widget _buildHeader() => Container(
     height: 56,
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Row(
       children: [
         IconButton(
           tooltip: 'Back',
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            color: AppTheme.textPrimaryOf(context),
+          ),
         ),
         const Spacer(),
         Padding(
@@ -429,7 +433,9 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           onPressed: _undo.isEmpty ? null : _undoChange,
           icon: Icon(
             Icons.undo,
-            color: _undo.isEmpty ? AppColors.mainGrey : Colors.white,
+            color: _undo.isEmpty
+                ? AppColors.mainGrey
+                : AppTheme.textPrimaryOf(context),
           ),
         ),
         IconButton(
@@ -437,7 +443,9 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           onPressed: _redo.isEmpty ? null : _redoChange,
           icon: Icon(
             Icons.redo,
-            color: _redo.isEmpty ? AppColors.mainGrey : Colors.white,
+            color: _redo.isEmpty
+                ? AppColors.mainGrey
+                : AppTheme.textPrimaryOf(context),
           ),
         ),
         const Spacer(),
@@ -450,13 +458,19 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           IconButton(
             tooltip: 'Edit selected text',
             onPressed: () => _editItem(_selected!),
-            icon: const Icon(Icons.edit_outlined, color: Colors.white),
+            icon: Icon(
+              Icons.edit_outlined,
+              color: AppTheme.textPrimaryOf(context),
+            ),
           ),
         if (_selected != null)
           IconButton(
             tooltip: 'Delete selected text',
             onPressed: _deleteSelected,
-            icon: const Icon(Icons.delete_outline, color: Colors.white),
+            icon: Icon(
+              Icons.delete_outline,
+              color: AppTheme.textPrimaryOf(context),
+            ),
           ),
       ],
     ),
@@ -466,9 +480,12 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
     padding: const EdgeInsets.fromLTRB(18, 0, 12, 0),
     child: Row(
       children: [
-        const SizedBox(
+        SizedBox(
           width: 58,
-          child: Text('Opacity', style: TextStyle(color: Colors.white)),
+          child: Text(
+            'Opacity',
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+          ),
         ),
         Expanded(
           child: Slider(
@@ -493,7 +510,10 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           child: Text(
             '${((_selected?.opacity ?? 1) * 100).round()}%',
             textAlign: TextAlign.end,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+            style: TextStyle(
+              color: AppTheme.textMutedOf(context),
+              fontSize: 12,
+            ),
           ),
         ),
       ],
@@ -543,7 +563,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
                 border: Border.all(
                   color: _selected?.color == color
                       ? AppColors.selectedBlue
-                      : Colors.white54,
+                      : AppTheme.borderOf(context),
                   width: _selected?.color == color ? 3 : 1,
                 ),
               ),
@@ -568,7 +588,10 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
                   Colors.red,
                 ],
               ),
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(
+                color: AppTheme.outlineOf(context),
+                width: 2,
+              ),
             ),
             child: const Icon(Icons.add, color: Colors.white, size: 20),
           ),
@@ -644,14 +667,14 @@ class _ImageEditorTextInputDialogState
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
+    backgroundColor: AppTheme.cardOf(context),
     title: Text(
       widget.initial.isEmpty ||
               widget.initial == 'Tap to enter' ||
               widget.initial == 'Tap to edit'
           ? 'Add text'
           : 'Edit text',
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
     ),
     content: TextField(
       controller: _controller,
@@ -661,7 +684,7 @@ class _ImageEditorTextInputDialogState
       minLines: 1,
       keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
       decoration: InputDecoration(
         hintText: 'Enter text',
         hintStyle: TextStyle(color: AppColors.mainGrey),
@@ -718,10 +741,10 @@ class _TextColorDialogState extends State<_TextColorDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
-    title: const Text(
+    backgroundColor: AppTheme.cardOf(context),
+    title: Text(
       'Choose text color',
-      style: TextStyle(color: Colors.white),
+      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
     ),
     content: SizedBox(
       width: 260,
@@ -751,7 +774,10 @@ class _TextColorDialogState extends State<_TextColorDialog> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text('Brightness', style: TextStyle(color: Colors.white)),
+              Text(
+                'Brightness',
+                style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+              ),
               Expanded(
                 child: Slider(
                   value: _hsv.value,

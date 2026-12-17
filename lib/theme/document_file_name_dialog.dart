@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
+import 'app_theme.dart';
 
 class DocumentFileNameDialog extends StatefulWidget {
   const DocumentFileNameDialog({
@@ -93,86 +94,97 @@ class _DocumentFileNameDialogState extends State<DocumentFileNameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
-    surfaceTintColor: Colors.transparent,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: const Text('File Name', style: TextStyle(color: Colors.white)),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _controller,
-          enabled: !_creating,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          textInputAction: TextInputAction.done,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          onSubmitted: (_) => _create(),
-          decoration: InputDecoration(
-            hintText: 'Enter file name',
-            hintStyle: const TextStyle(color: AppColors.mainGrey),
-            filled: true,
-            fillColor: AppColors.mainBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
-            ),
-            suffixIcon: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _controller,
-              builder: (_, value, _) => value.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      tooltip: 'Clear filename',
-                      onPressed: _creating
-                          ? null
-                          : () {
-                              _controller.clear();
-                              setState(() => _error = null);
-                            },
-                      icon: const Icon(Icons.close, color: AppColors.mainGrey),
-                    ),
+  Widget build(BuildContext context) {
+    final textPrimary = AppTheme.textPrimaryOf(context);
+    return AlertDialog(
+      backgroundColor: AppTheme.cardOf(context),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text('File Name', style: TextStyle(color: textPrimary)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            enabled: !_creating,
+            autofocus: true,
+            style: TextStyle(color: textPrimary),
+            textInputAction: TextInputAction.done,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _create(),
+            decoration: InputDecoration(
+              hintText: 'Enter file name',
+              hintStyle: const TextStyle(color: AppColors.mainGrey),
+              filled: true,
+              fillColor: AppTheme.backgroundOf(context),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppColors.selectedBlue),
+              ),
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (_, value, _) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: 'Clear filename',
+                        onPressed: _creating
+                            ? null
+                            : () {
+                                _controller.clear();
+                                setState(() => _error = null);
+                              },
+                        icon: const Icon(Icons.close, color: AppColors.mainGrey),
+                      ),
+              ),
             ),
           ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _error!,
-            style: const TextStyle(color: Color(0xFFFF7676), fontSize: 12),
-          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: const TextStyle(color: AppColors.pdfHeader, fontSize: 12),
+            ),
+          ],
         ],
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: _creating ? null : () => Navigator.of(context).pop(),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: textPrimary,
+            side: const BorderSide(color: AppColors.mainGrey),
+          ),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _creating ? null : _create,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.selectedBlue,
+            foregroundColor: AppColors.textWhite,
+          ),
+          child: _creating
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.textWhite,
+                  ),
+                )
+              : const Text('Create'),
+        ),
       ],
-    ),
-    actions: [
-      OutlinedButton(
-        onPressed: _creating ? null : () => Navigator.of(context).pop(),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          side: const BorderSide(color: AppColors.mainGrey),
-        ),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _creating ? null : _create,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.selectedBlue,
-          foregroundColor: Colors.white,
-        ),
-        child: _creating
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Text('Create'),
-      ),
-    ],
-  );
+    );
+  }
 }

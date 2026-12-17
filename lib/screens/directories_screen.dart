@@ -7,6 +7,7 @@ import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/file_actions_menu.dart';
 
 class DirectoriesScreen extends StatefulWidget {
@@ -191,20 +192,22 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                         autofocus: true,
                         controller: _searchController,
                         onChanged: _onDirectorySearchChanged,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                         decoration: const InputDecoration(
                           hintText: 'Search folders',
                           hintStyle: TextStyle(color: AppColors.mainGrey),
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                         ),
                       ),
                     )
                   else
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Directories',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.textPrimaryOf(context),
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                         ),
@@ -215,7 +218,7 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                     tooltip: 'Search folders',
                     icon: Icon(
                       _isSearching ? Icons.close : Icons.search,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                       size: 25,
                     ),
                   ),
@@ -240,7 +243,9 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                         child: Text(
                           'Internal Storage',
                           style: TextStyle(
-                            color: atRoot ? AppColors.mainGrey : Colors.white,
+                            color: atRoot
+                                ? AppColors.mainGrey
+                                : AppTheme.textPrimaryOf(context),
                             fontSize: 14,
                           ),
                         ),
@@ -264,7 +269,7 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                             style: TextStyle(
                               color: index == breadcrumbSegments.length - 1
                                   ? AppColors.mainGrey
-                                  : Colors.white,
+                                  : AppTheme.textPrimaryOf(context),
                               fontSize: 14,
                             ),
                           ),
@@ -376,8 +381,8 @@ class _DirectoryRow extends StatelessWidget {
                       directory.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -451,8 +456,8 @@ class _DirectorySearchFileRow extends StatelessWidget {
                       document.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),

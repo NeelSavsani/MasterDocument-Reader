@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/services/file_access_permission_service.dar
 import 'package:masterdocumentreader/services/onboarding_service.dart';
 import 'package:masterdocumentreader/screens/onboarding/permission_required_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -98,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: Stack(
         children: [
           Center(
@@ -128,7 +129,7 @@ class _SplashScreenState extends State<SplashScreen>
                       'Master\nDocument Reader',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: _textSize.value,
                         fontWeight: FontWeight.bold,
                         height: 1.2,

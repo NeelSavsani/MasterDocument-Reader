@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class MoreAppsScreen extends StatelessWidget {
   const MoreAppsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final textPrimary = AppTheme.textPrimaryOf(context);
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -21,13 +23,13 @@ class MoreAppsScreen extends StatelessWidget {
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                      color: Colors.white,
+                      color: textPrimary,
                     ),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'More Apps',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                         ),
@@ -36,9 +38,9 @@ class MoreAppsScreen extends StatelessWidget {
                     IconButton(
                       onPressed: () {},
                       tooltip: 'Search',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.search,
-                        color: Colors.white,
+                        color: textPrimary,
                         size: 25,
                       ),
                     ),
@@ -90,8 +92,8 @@ class _MoreAppRow extends StatelessWidget {
             Expanded(
               child: Text(
                 name,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),

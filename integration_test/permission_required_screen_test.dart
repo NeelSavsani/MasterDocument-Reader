@@ -6,6 +6,7 @@ import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 import 'package:masterdocumentreader/screens/onboarding/permission_required_screen.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
+            theme: AppTheme.darkTheme,
             home: PermissionRequiredScreen(
               hasFileAccess: () async => false,
               openFileAccessSettings: () async {},
@@ -64,7 +66,7 @@ void main() {
         final appNameSpan = spans.firstWhere(
           (s) => s.text == 'Master Document Reader',
         );
-        expect(appNameSpan.style?.color, AppColors.selectedBlue);
+        expect(appNameSpan.style?.color, AppColors.excelHeader);
 
         // Heading sits below illustration; description below heading; button at bottom.
         expect(tester.getTopLeft(headingFinder).dy, greaterThan(imageRect.top));
@@ -167,8 +169,8 @@ void main() {
 
         // Simulate user returning from Settings without granting permission.
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-        await tester.pump();
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump(const Duration(milliseconds: 100));
         await tester.pumpAndSettle();
 
         expect(completedCount, 0);
@@ -187,8 +189,8 @@ void main() {
 
         granted = true;
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-        await tester.pump();
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump(const Duration(milliseconds: 100));
         await tester.pumpAndSettle();
 
         expect(completedCount, 1);

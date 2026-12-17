@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 enum _DoodleTool {
   eraser('Eraser', Icons.auto_fix_normal_outlined),
@@ -188,7 +189,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
@@ -204,14 +205,17 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
 
   Widget _buildHeader() => Container(
     height: 56,
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Row(
       children: [
         IconButton(
           tooltip: 'Back',
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            color: AppTheme.textPrimaryOf(context),
+          ),
         ),
         const Spacer(),
         Padding(
@@ -295,7 +299,9 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           onPressed: _actions.isEmpty ? null : _undo,
           icon: Icon(
             Icons.undo,
-            color: _actions.isEmpty ? AppColors.mainGrey : Colors.white,
+            color: _actions.isEmpty
+                ? AppColors.mainGrey
+                : AppTheme.textPrimaryOf(context),
           ),
         ),
         IconButton(
@@ -303,11 +309,19 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           onPressed: _redo.isEmpty ? null : _redoAction,
           icon: Icon(
             Icons.redo,
-            color: _redo.isEmpty ? AppColors.mainGrey : Colors.white,
+            color: _redo.isEmpty
+                ? AppColors.mainGrey
+                : AppTheme.textPrimaryOf(context),
           ),
         ),
         const SizedBox(width: 8),
-        const Text('Size', style: TextStyle(color: Colors.white, fontSize: 13)),
+        Text(
+          'Size',
+          style: TextStyle(
+            color: AppTheme.textPrimaryOf(context),
+            fontSize: 13,
+          ),
+        ),
         Expanded(
           child: Slider(
             value: _brushSize,
@@ -340,7 +354,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
                 border: Border.all(
                   color: _color == color
                       ? AppColors.selectedBlue
-                      : Colors.white54,
+                      : AppTheme.borderOf(context),
                   width: _color == color ? 3 : 1,
                 ),
               ),
@@ -365,7 +379,10 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
                   Colors.red,
                 ],
               ),
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(
+                color: AppTheme.outlineOf(context),
+                width: 2,
+              ),
             ),
             child: const Icon(Icons.add, color: Colors.white, size: 20),
           ),
@@ -377,7 +394,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: _color,
-            border: Border.all(color: Colors.white70),
+            border: Border.all(color: AppTheme.borderOf(context)),
           ),
         ),
       ],
@@ -386,7 +403,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
 
   Widget _buildTools() => Container(
     height: 76,
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -402,7 +419,9 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
             width: 76,
             padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFF2B3240) : Colors.transparent,
+              color: selected
+                  ? AppColors.selectedBlue.withValues(alpha: 0.18)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
@@ -411,14 +430,21 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
                 Icon(
                   tool.icon,
                   size: 23,
-                  color: selected ? AppColors.selectedBlue : Colors.white,
+                  color: selected
+                      ? AppColors.selectedBlue
+                      : AppTheme.textPrimaryOf(context),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   tool.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 10),
+                  style: TextStyle(
+                    color: selected
+                        ? AppColors.selectedBlue
+                        : AppTheme.textPrimaryOf(context),
+                    fontSize: 10,
+                  ),
                 ),
               ],
             ),
@@ -601,8 +627,11 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
-    title: const Text('Choose color', style: TextStyle(color: Colors.white)),
+    backgroundColor: AppTheme.cardOf(context),
+    title: Text(
+      'Choose color',
+      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+    ),
     content: SizedBox(
       width: 280,
       child: Column(
@@ -631,7 +660,10 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Text('Brightness', style: TextStyle(color: Colors.white)),
+              Text(
+                'Brightness',
+                style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+              ),
               Expanded(
                 child: Slider(
                   value: _value,

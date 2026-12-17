@@ -7,6 +7,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_split_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class PdfSplitOutputPreviewScreen extends StatefulWidget {
   const PdfSplitOutputPreviewScreen({
@@ -67,12 +68,15 @@ class _PdfSplitOutputPreviewScreenState
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.cardBackground,
-          title: const Text('File name', style: TextStyle(color: Colors.white)),
+          backgroundColor: AppTheme.cardOf(context),
+          title: Text(
+            'File name',
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+          ),
           content: TextField(
             controller: controller,
             autofocus: true,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             cursorColor: AppColors.selectedBlue,
             decoration: InputDecoration(
               suffixText: '.pdf',
@@ -191,14 +195,9 @@ class _PdfSplitOutputPreviewScreenState
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.mainBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -211,13 +210,13 @@ class _PdfSplitOutputPreviewScreenState
                         ? null
                         : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Split PDF',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -250,7 +249,7 @@ class _PdfSplitOutputPreviewScreenState
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.cardBackground,
+                        color: AppTheme.cardOf(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -284,8 +283,8 @@ class _PdfSplitOutputPreviewScreenState
                                         output.fileName,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: AppTheme.textPrimaryOf(context),
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -335,7 +334,7 @@ class _PdfSplitOutputPreviewScreenState
               onPressed: _canSplit ? _split : null,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.selectedBlue,
-                disabledBackgroundColor: AppColors.cardBackground,
+                disabledBackgroundColor: AppTheme.cardOf(context),
                 foregroundColor: Colors.white,
                 disabledForegroundColor: AppColors.mainGrey,
                 shape: RoundedRectangleBorder(

@@ -5,7 +5,9 @@ import 'package:masterdocumentreader/screens/app_theme_screen.dart';
 import 'package:masterdocumentreader/screens/more_apps_screen.dart';
 import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
+import 'package:masterdocumentreader/services/theme_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -62,15 +64,19 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final generalItems = <_SettingsEntry>[
-      _SettingsEntry(
-        icon: Icons.settings_suggest_outlined,
-        title: 'App Theme',
-        subtitle: 'System default',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const AppThemeScreen()),
-        ),
-      ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.instance,
+      builder: (context, themeMode, _) {
+        final textPrimary = AppTheme.textPrimaryOf(context);
+        final generalItems = <_SettingsEntry>[
+          _SettingsEntry(
+            icon: Icons.settings_suggest_outlined,
+            title: 'App Theme',
+            subtitle: ThemeController.labelFor(themeMode),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AppThemeScreen()),
+            ),
+          ),
       _SettingsEntry(
         icon: Icons.language,
         title: 'App Language',
@@ -127,21 +133,23 @@ class _SettingsScreenState extends State<SettingsScreen>
                         autofocus: true,
                         onChanged: (value) => setState(() => _query = value),
                         textAlignVertical: TextAlignVertical.center,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: textPrimary),
                         cursorColor: AppColors.selectedBlue,
                         decoration: const InputDecoration(
                           hintText: 'Search settings...',
                           hintStyle: TextStyle(color: AppColors.mainGrey),
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                         ),
                       ),
                     )
                   else
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Settings',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: textPrimary,
                           fontSize: 19,
                           fontWeight: FontWeight.w600,
                         ),
@@ -162,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     tooltip: _isSearching ? 'Close search' : 'Search settings',
                     icon: Icon(
                       _isSearching ? Icons.close : Icons.search,
-                      color: Colors.white,
+                      color: textPrimary,
                       size: 26,
                     ),
                   ),
@@ -202,6 +210,8 @@ class _SettingsScreenState extends State<SettingsScreen>
             const Expanded(child: SizedBox()),
         ],
       ),
+    );
+      },
     );
   }
 }
@@ -287,6 +297,7 @@ class _SettingsItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textPrimary = AppTheme.textPrimaryOf(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -296,7 +307,7 @@ class _SettingsItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             children: [
-              Icon(icon, color: Colors.white, size: 22),
+              Icon(icon, color: textPrimary, size: 22),
               const SizedBox(width: 18),
               Expanded(
                 child: Column(
@@ -305,8 +316,8 @@ class _SettingsItem extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),

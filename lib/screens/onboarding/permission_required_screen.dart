@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class PermissionRequiredScreen extends StatefulWidget {
   const PermissionRequiredScreen({
@@ -152,15 +153,12 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
 
   @override
   Widget build(BuildContext context) {
+    final bg = AppTheme.backgroundOf(context);
+    final textPrimary = AppTheme.textPrimaryOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.mainBackground,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: AppColors.mainBackground,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
+      value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
-        backgroundColor: AppColors.mainBackground,
+        backgroundColor: bg,
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -201,33 +199,35 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
                                       math.min(420.0, constraints.maxWidth - 24),
                                     ),
                                   ),
-                                  child: Image.asset(
-                                    'assets/images/permission_required.png',
-                                    fit: BoxFit.contain,
+                                  child: SizedBox.expand(
+                                    child: Image.asset(
+                                      'assets/images/permission_required.png',
+                                      fit: BoxFit.contain,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
                           SizedBox(height: compactHeight ? 14 : 20),
-                          const Text(
+                          Text(
                             'Permission Required',
                             style: TextStyle(
-                              color: AppColors.textWhite,
+                              color: textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               height: 1.25,
                             ),
                           ),
                           const SizedBox(height: 12),
-                          const Text.rich(
+                          Text.rich(
                             TextSpan(
                               style: TextStyle(
-                                color: AppColors.textWhite,
+                                color: textPrimary,
                                 fontSize: 15.5,
                                 height: 1.45,
                               ),
-                              children: [
+                              children: const [
                                 TextSpan(
                                   text:
                                       'To read and edit documents on your device, please allow ',

@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/screens/dashboard_screen.dart';
 import 'package:masterdocumentreader/screens/onboarding/onboard_screen2.dart';
 import 'package:masterdocumentreader/screens/onboarding/onboard_screen3.dart';
-import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/services/onboarding_service.dart';
+import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class OnBoardScreen1 extends StatefulWidget {
   const OnBoardScreen1({super.key, this.onStart});
@@ -52,7 +53,7 @@ class _OnBoardScreen1State extends State<OnBoardScreen1> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: Stack(
         fit: StackFit.expand,
         children: [

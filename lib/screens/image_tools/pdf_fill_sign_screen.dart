@@ -13,6 +13,7 @@ import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
@@ -742,7 +743,13 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                   color: active ? AppColors.selectedBlue : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(_toolIcons[tool], color: Colors.white, size: 23),
+                child: Icon(
+                  _toolIcons[tool],
+                  color: active
+                      ? AppColors.textWhite
+                      : AppTheme.textPrimaryOf(context),
+                  size: 23,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -750,7 +757,9 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: active ? AppColors.selectedBlue : AppColors.textWhite,
+                  color: active
+                      ? AppColors.selectedBlue
+                      : AppTheme.textPrimaryOf(context),
                   fontSize: 10,
                 ),
               ),
@@ -763,14 +772,9 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.cardBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context, statusBarColor: AppTheme.cardOf(context)),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -782,10 +786,10 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                     onPressed: _saving
                         ? null
                         : () => Navigator.of(context).pop(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios_new,
                       size: 18,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                     ),
                   ),
                   Expanded(
@@ -793,8 +797,8 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                       widget.fileName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -807,7 +811,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                         Icons.undo,
                         color: _undoHistory.isEmpty
                             ? AppColors.mainGrey
-                            : Colors.white,
+                            : AppTheme.textPrimaryOf(context),
                         size: 20,
                       ),
                     ),
@@ -818,7 +822,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                         Icons.redo,
                         color: _redoHistory.isEmpty
                             ? AppColors.mainGrey
-                            : Colors.white,
+                            : AppTheme.textPrimaryOf(context),
                         size: 20,
                       ),
                     ),
@@ -849,7 +853,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                     context,
                     interaction: _interaction,
                     controller: _viewer,
-                    backgroundColor: AppColors.mainBackground,
+                    backgroundColor: AppTheme.backgroundOf(context),
                     pageOverlaysBuilder: _pageOverlay,
                     onTap: _handleViewerTap,
                   ),
@@ -862,7 +866,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
-          color: AppColors.cardBackground,
+          color: AppTheme.cardOf(context),
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -945,42 +949,44 @@ class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
   );
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
-    title: const Text(
-      'Create signature',
-      style: TextStyle(color: Colors.white),
-    ),
-    content: SizedBox(
-      width: 320,
-      height: 170,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          return GestureDetector(
-            onPanStart: (details) => setState(() {
-              _current = [_normalize(details.localPosition, size)];
-              _paths.add(_current!);
-            }),
-            onPanUpdate: (details) => setState(
-              () => _current?.add(_normalize(details.localPosition, size)),
-            ),
-            onPanEnd: (_) => _current = null,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.mainBackground,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.mainGrey),
-              ),
-              child: CustomPaint(
-                painter: _SignaturePainter(_paths),
-                size: size,
-              ),
-            ),
-          );
-        },
+  Widget build(BuildContext context) {
+    final strokeColor = AppTheme.textPrimaryOf(context);
+    return AlertDialog(
+      backgroundColor: AppTheme.cardOf(context),
+      title: Text(
+        'Create signature',
+        style: TextStyle(color: strokeColor),
       ),
-    ),
+      content: SizedBox(
+        width: 320,
+        height: 170,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final size = constraints.biggest;
+            return GestureDetector(
+              onPanStart: (details) => setState(() {
+                _current = [_normalize(details.localPosition, size)];
+                _paths.add(_current!);
+              }),
+              onPanUpdate: (details) => setState(
+                () => _current?.add(_normalize(details.localPosition, size)),
+              ),
+              onPanEnd: (_) => _current = null,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppTheme.backgroundOf(context),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.mainGrey),
+                ),
+                child: CustomPaint(
+                  painter: _SignaturePainter(_paths, strokeColor),
+                  size: size,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     actions: [
       TextButton(
         onPressed: () => setState(_paths.clear),
@@ -998,6 +1004,7 @@ class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
       ),
     ],
   );
+  }
 
   PdfSignatureResult _normalizedSignature() {
     final all = _paths.expand((path) => path).toList();
@@ -1030,12 +1037,13 @@ class PdfSignatureResult {
 }
 
 class _SignaturePainter extends CustomPainter {
-  const _SignaturePainter(this.paths);
+  const _SignaturePainter(this.paths, this.strokeColor);
   final List<List<Offset>> paths;
+  final Color strokeColor;
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white
+      ..color = strokeColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round

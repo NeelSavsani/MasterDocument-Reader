@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_text_edit_export_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -394,14 +395,9 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
   Widget build(BuildContext context) {
     final selected = _selectedBlock;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.mainBackground,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: AppColors.mainBackground,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
+      value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
-        backgroundColor: AppColors.mainBackground,
+        backgroundColor: AppTheme.backgroundOf(context),
         body: SafeArea(
           child: Column(
             children: [
@@ -416,7 +412,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
                       context,
                       interaction: _interaction,
                       controller: _viewer,
-                      backgroundColor: AppColors.mainBackground,
+                      backgroundColor: AppTheme.backgroundOf(context),
                       pageOverlaysBuilder: _pageOverlay,
                     ),
                   ),
@@ -438,9 +434,9 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
       children: [
         IconButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new,
-            color: Colors.white,
+            color: AppTheme.textPrimaryOf(context),
             size: 18,
           ),
         ),
@@ -449,8 +445,8 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
             widget.fileName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
@@ -462,7 +458,9 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
             onPressed: _undoStack.isEmpty || _saving ? null : _undo,
             icon: Icon(
               Icons.undo,
-              color: _undoStack.isEmpty ? AppColors.mainGrey : Colors.white,
+              color: _undoStack.isEmpty
+                  ? AppColors.mainGrey
+                  : AppTheme.textPrimaryOf(context),
               size: 20,
             ),
           ),
@@ -471,7 +469,9 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
             onPressed: _redoStack.isEmpty || _saving ? null : _redo,
             icon: Icon(
               Icons.redo,
-              color: _redoStack.isEmpty ? AppColors.mainGrey : Colors.white,
+              color: _redoStack.isEmpty
+                  ? AppColors.mainGrey
+                  : AppTheme.textPrimaryOf(context),
               size: 20,
             ),
           ),

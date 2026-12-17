@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/screens/image_tools/image_edit_screen.dart'
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Full-screen camera preview used by the Scan to PDF tool.
@@ -640,7 +641,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     return PopScope(
       canPop: !_isCapturing && !_isConfirming,
       child: Scaffold(
-        backgroundColor: AppColors.mainBackground,
+        backgroundColor: AppTheme.backgroundOf(context),
         body: SafeArea(
           child: Column(
             children: [
@@ -727,7 +728,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
                               width: 56,
                               height: 56,
                               decoration: BoxDecoration(
-                                color: AppColors.cardBackground,
+                                color: AppTheme.cardOf(context),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               alignment: Alignment.center,
@@ -759,7 +760,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       return Container(
         height: 156,
         width: double.infinity,
-        color: AppColors.cardBackground,
+        color: AppTheme.cardOf(context),
         alignment: Alignment.center,
         child: _CameraErrorMessage(
           message: _cameraError!,
@@ -770,7 +771,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     return Container(
       height: 156,
       width: double.infinity,
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -809,11 +810,14 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       child: latest == null
           ? DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.mainBackground,
+                color: AppTheme.backgroundOf(context),
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Colors.white24),
+                border: Border.all(color: AppTheme.borderOf(context)),
               ),
-              child: const Icon(Icons.photo_outlined, color: Colors.white54),
+              child: Icon(
+                Icons.photo_outlined,
+                color: AppTheme.textMutedOf(context),
+              ),
             )
           : ClipRRect(
               borderRadius: BorderRadius.circular(9),
@@ -868,10 +872,10 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       return CameraPreview(controller);
     }
     if (_cameraError != null) {
-      return const ColoredBox(color: AppColors.mainBackground);
+      return ColoredBox(color: AppTheme.backgroundOf(context));
     }
-    return const ColoredBox(
-      color: AppColors.mainBackground,
+    return ColoredBox(
+      color: AppTheme.backgroundOf(context),
       child: Center(
         child: CircularProgressIndicator(color: AppColors.selectedBlue),
       ),
@@ -1033,7 +1037,7 @@ class _CameraErrorMessage extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
           const SizedBox(height: 8),
           TextButton(onPressed: onRetry, child: const Text('Retry')),

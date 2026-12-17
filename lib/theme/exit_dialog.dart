@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
+import 'app_theme.dart';
+
 Future<bool?> showExitDialog(BuildContext context) {
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (context) {
       return Dialog(
-        backgroundColor: const Color(0xFF191C26),
+        backgroundColor: AppTheme.cardOf(context),
         surfaceTintColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 0),
         shape: RoundedRectangleBorder(
@@ -20,18 +23,18 @@ Future<bool?> showExitDialog(BuildContext context) {
               // Exit Icon
               const Icon(
                 Icons.directions_run_rounded,
-                color: Color(0xFF2196F3),
+                color: AppColors.selectedBlue,
                 size: 52,
               ),
 
               const SizedBox(height: 28),
 
               // Dialog Message
-              const Text(
+              Text(
                 'Are you sure you want to quit?',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),
@@ -51,9 +54,9 @@ Future<bool?> showExitDialog(BuildContext context) {
                           Navigator.of(context).pop(false);
                         },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppTheme.textPrimaryOf(context),
                           side: const BorderSide(
-                            color: Color(0xFF777B85),
+                            color: AppColors.mainGrey,
                             width: 1,
                           ),
                           shape: RoundedRectangleBorder(
@@ -82,8 +85,8 @@ Future<bool?> showExitDialog(BuildContext context) {
                           Navigator.of(context).pop(true);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2196F3),
-                          foregroundColor: Colors.white,
+                          backgroundColor: AppColors.selectedBlue,
+                          foregroundColor: AppColors.textWhite,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(24),

@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' sho
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 enum _TextLayout { continuousVertical, pageVertical, pageHorizontal }
 
@@ -104,12 +105,12 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
           content: Text(
             next ? 'Added to Bookmark' : 'Removed from bookmark',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
           width: 200,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(milliseconds: 1800),
-          backgroundColor: AppColors.cardBackground,
+          backgroundColor: AppTheme.cardOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -308,7 +309,7 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
   Widget build(BuildContext context) {
     final pages = _pages;
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -319,10 +320,10 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.arrow_back_ios_new,
                         size: 18,
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                       ),
                     ),
                     Expanded(
@@ -333,10 +334,14 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
                               autofocus: true,
                               onChanged: (_) =>
                                   setState(() => _currentMatch = 0),
-                              style: const TextStyle(color: Colors.white),
+                              style: TextStyle(
+                                color: AppTheme.textPrimaryOf(context),
+                              ),
                               decoration: const InputDecoration(
                                 hintText: 'Search in document',
                                 border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
                                 hintStyle: TextStyle(color: AppColors.mainGrey),
                               ),
                             )
@@ -344,8 +349,8 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
                               widget.document.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: AppTheme.textPrimaryOf(context),
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -356,37 +361,46 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
                         _matches.isEmpty
                             ? '0/0'
                             : '${_currentMatch + 1}/${_matches.length}',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
                           fontSize: 12,
                         ),
                       ),
                       IconButton(
                         onPressed: () => _moveToMatch(-1),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.chevron_left,
-                          color: Colors.white,
+                          color: AppTheme.textPrimaryOf(context),
                         ),
                       ),
                       IconButton(
                         onPressed: () => _moveToMatch(1),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.chevron_right,
-                          color: Colors.white,
+                          color: AppTheme.textPrimaryOf(context),
                         ),
                       ),
                       IconButton(
                         onPressed: _closeSearch,
-                        icon: const Icon(Icons.close, color: Colors.white),
+                        icon: Icon(
+                          Icons.close,
+                          color: AppTheme.textPrimaryOf(context),
+                        ),
                       ),
                     ] else ...[
                       IconButton(
                         onPressed: _openSearch,
-                        icon: const Icon(Icons.search, color: Colors.white),
+                        icon: Icon(
+                          Icons.search,
+                          color: AppTheme.textPrimaryOf(context),
+                        ),
                       ),
                       IconButton(
                         onPressed: _showMoreMenu,
-                        icon: const Icon(Icons.more_vert, color: Colors.white),
+                        icon: Icon(
+                          Icons.more_vert,
+                          color: AppTheme.textPrimaryOf(context),
+                        ),
                       ),
                     ],
                   ],
@@ -397,7 +411,7 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
                   ? Center(
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                       ),
                     )
                   : pages.isEmpty
@@ -486,7 +500,7 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
           child: IgnorePointer(
             ignoring: !_chromeVisible,
             child: Container(
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               child: Row(
                 children: [
                   Expanded(
@@ -711,9 +725,9 @@ class _TextScrollThumb extends StatelessWidget {
     width: horizontal ? 30 : 18,
     height: horizontal ? 18 : 30,
     decoration: BoxDecoration(
-      color: const Color(0xFF10141B),
+      color: AppTheme.cardOf(context),
       borderRadius: BorderRadius.circular(3),
-      border: Border.all(color: Colors.black, width: 1),
+      border: Border.all(color: AppTheme.dividerOf(context), width: 1),
     ),
     child: horizontal
         ? const Row(
@@ -768,12 +782,12 @@ class _TextActionButton extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: Colors.white, size: 21),
+          Icon(icon, color: AppTheme.textPrimaryOf(context), size: 21),
           const SizedBox(height: 3),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -802,9 +816,9 @@ class _TextMoreSheet extends StatelessWidget {
     top: false,
     child: Container(
       padding: const EdgeInsets.fromLTRB(20, 10, 14, 18),
-      decoration: const BoxDecoration(
-        color: AppColors.mainBackground,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundOf(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -830,7 +844,10 @@ class _TextMoreSheet extends StatelessWidget {
               document.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(
+                color: AppTheme.textPrimaryOf(context),
+                fontSize: 14,
+              ),
             ),
             subtitle: Text(
               document.path,
@@ -846,7 +863,7 @@ class _TextMoreSheet extends StatelessWidget {
           const SizedBox(height: 10),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Column(
@@ -902,14 +919,14 @@ class _TextMenuAction extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            Icon(icon, color: Colors.white, size: 21),
+            Icon(icon, color: AppTheme.textPrimaryOf(context), size: 21),
           ],
         ),
       ),
@@ -925,9 +942,9 @@ class _TextViewOptionsSheet extends StatelessWidget {
     top: false,
     child: Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-      decoration: const BoxDecoration(
-        color: AppColors.mainBackground,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundOf(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -941,12 +958,12 @@ class _TextViewOptionsSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               'View Options',
               style: TextStyle(
-                color: Colors.white,
+                color: AppTheme.textPrimaryOf(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
@@ -971,7 +988,7 @@ class _TextViewOptionsSheet extends StatelessWidget {
                   height: 54,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
+                    color: AppTheme.cardOf(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -986,8 +1003,8 @@ class _TextViewOptionsSheet extends StatelessWidget {
                             _TextLayout.pageHorizontal =>
                               'Page By Page - Horizontal',
                           },
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
@@ -1044,10 +1061,13 @@ class _TextGoToPageDialogState extends State<_TextGoToPageDialog> {
   Widget build(BuildContext context) {
     final valid = _page != null && _page! >= 1 && _page! <= widget.pageCount;
     return AlertDialog(
-      backgroundColor: AppColors.mainBackground,
-      title: const Text(
+      backgroundColor: AppTheme.cardOf(context),
+      title: Text(
         'Enter Page Number to Jump',
-        style: TextStyle(color: Colors.white, fontSize: 15),
+        style: TextStyle(
+          color: AppTheme.textPrimaryOf(context),
+          fontSize: 15,
+        ),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1055,13 +1075,16 @@ class _TextGoToPageDialogState extends State<_TextGoToPageDialog> {
         children: [
           Text(
             'Enter the page number (1 to ${widget.pageCount}):',
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
+              fontSize: 14,
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _controller,
             keyboardType: TextInputType.number,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             onChanged: (value) => setState(() => _page = int.tryParse(value)),
             decoration: const InputDecoration(
               enabledBorder: OutlineInputBorder(

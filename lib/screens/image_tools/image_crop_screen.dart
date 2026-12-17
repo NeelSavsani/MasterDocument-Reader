@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/perspective_crop_transform.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class ImageCropScreen extends StatefulWidget {
   const ImageCropScreen({
@@ -239,7 +240,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
@@ -255,14 +256,17 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
 
   Widget _buildHeader() => Container(
     height: 56,
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Row(
       children: [
         IconButton(
           tooltip: 'Back',
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+          icon: Icon(
+            Icons.arrow_back_ios_new,
+            color: AppTheme.textPrimaryOf(context),
+          ),
         ),
         const Spacer(),
         Padding(
@@ -465,7 +469,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
   Widget _buildRotationControls() => Container(
     height: 70,
     width: double.infinity,
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
@@ -559,9 +563,12 @@ class _RotationButton extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: Colors.white, size: 25),
+        Icon(icon, color: AppTheme.textPrimaryOf(context), size: 25),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: 14)),
+        Text(
+          label,
+          style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 14),
+        ),
       ],
     ),
   );

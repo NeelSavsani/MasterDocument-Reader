@@ -16,6 +16,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart
 import 'package:masterdocumentreader/services/pdf_compression_service.dart';
 import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 Future<void> showDocumentDetailsSheet(
   BuildContext context, {
@@ -265,12 +266,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             content: Text(
               nextValue ? 'Added to Bookmark' : 'Removed from bookmark',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             ),
             width: 200,
             behavior: SnackBarBehavior.floating,
             duration: const Duration(milliseconds: 1800),
-            backgroundColor: AppColors.cardBackground,
+            backgroundColor: AppTheme.cardOf(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
             ),
@@ -437,13 +438,16 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   focusNode: _searchFocusNode,
                   onChanged: _searchPdf,
                   textAlignVertical: TextAlignVertical.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  style: TextStyle(
+                    color: AppTheme.textPrimaryOf(context),
+                    fontSize: 15,
+                  ),
                   cursorColor: AppColors.selectedBlue,
                   decoration: InputDecoration(
                     hintText: 'Search in document',
                     hintStyle: const TextStyle(color: AppColors.mainGrey),
                     filled: true,
-                    fillColor: AppColors.cardBackground,
+                    fillColor: AppTheme.cardOf(context),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 13),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(24),
@@ -467,7 +471,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 child: Text(
                   counter,
                   maxLines: 1,
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  style: TextStyle(
+                    color: AppTheme.textPrimaryOf(context),
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
@@ -831,7 +838,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Stack(
           children: [
@@ -854,15 +861,15 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                               Icons.arrow_back_ios_new,
                               size: 18,
                             ),
-                            color: Colors.white,
+                            color: AppTheme.textPrimaryOf(context),
                           ),
                           Expanded(
                             child: Text(
                               widget.fileName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: AppTheme.textPrimaryOf(context),
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -871,14 +878,17 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                           IconButton(
                             onPressed: _openPdfSearch,
                             tooltip: 'Search in PDF',
-                            icon: const Icon(Icons.search, color: Colors.white),
+                            icon: Icon(
+                              Icons.search,
+                              color: AppTheme.textPrimaryOf(context),
+                            ),
                           ),
                           IconButton(
                             onPressed: _showMoreOptions,
                             tooltip: 'More options',
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.more_vert,
-                              color: Colors.white,
+                              color: AppTheme.textPrimaryOf(context),
                             ),
                           ),
                         ],
@@ -890,7 +900,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     widget.filePath,
                     controller: _controller,
                     params: PdfViewerParams(
-                      backgroundColor: AppColors.mainBackground,
+                      backgroundColor: AppTheme.backgroundOf(context),
                       scrollPhysics: const BouncingScrollPhysics(),
                       panAxis: _isZoomed
                           ? PanAxis.free
@@ -932,10 +942,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                                   width: thumbSize.width,
                                   height: thumbSize.height,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF10141B),
+                                    color: AppTheme.cardOf(context),
                                     borderRadius: BorderRadius.circular(3),
                                     border: Border.all(
-                                      color: Colors.black,
+                                      color: AppTheme.dividerOf(context),
                                       width: 1,
                                     ),
                                   ),
@@ -991,13 +1001,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.mainGrey,
+                      color: AppTheme.cardOf(context),
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.borderOf(context)),
                     ),
                     child: Text(
                       '$_currentPage/$_totalPages',
-                      style: const TextStyle(
-                        color: AppColors.mainBackground,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1063,7 +1074,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.selectedBlue,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: AppColors.cardBackground,
+                      disabledBackgroundColor: AppTheme.cardOf(context),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -1131,7 +1142,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 child: IgnorePointer(
                   ignoring: !_viewerChromeVisible,
                   child: Container(
-                    color: AppColors.cardBackground,
+                    color: AppTheme.cardOf(context),
                     child: Row(
                       children: [
                         Expanded(
@@ -1232,17 +1243,17 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
         ),
         child: Center(
           child: AlertDialog(
-            backgroundColor: AppColors.mainBackground,
+            backgroundColor: AppTheme.cardOf(context),
             surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
             titlePadding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
             contentPadding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-            title: const Text(
+            title: Text(
               'Enter Page Number to Jump',
               style: TextStyle(
-                color: Colors.white,
+                color: AppTheme.textPrimaryOf(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
@@ -1253,7 +1264,10 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
               children: [
                 Text(
                   'Enter the page number (1 to ${widget.pageCount}):',
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  style: TextStyle(
+                    color: AppTheme.textPrimaryOf(context),
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -1263,7 +1277,10 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
                     autofocus: true,
                     keyboardType: TextInputType.number,
                     textAlignVertical: TextAlignVertical.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(context),
+                      fontSize: 14,
+                    ),
                     cursorColor: AppColors.selectedBlue,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
@@ -1293,8 +1310,8 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
                         height: 40,
                         child: TextButton(
                           style: TextButton.styleFrom(
-                            backgroundColor: AppColors.cardBackground,
-                            foregroundColor: Colors.white,
+                            backgroundColor: AppTheme.subtleFillOf(context),
+                            foregroundColor: AppTheme.textPrimaryOf(context),
                             shape: const StadiumBorder(),
                           ),
                           onPressed: widget.onCancel,
@@ -1310,7 +1327,7 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
                           style: TextButton.styleFrom(
                             backgroundColor: isValid
                                 ? AppColors.selectedBlue
-                                : AppColors.cardBackground,
+                                : AppTheme.subtleFillOf(context),
                             foregroundColor: Colors.white,
                             disabledForegroundColor: AppColors.mainGrey,
                             shape: const StadiumBorder(),
@@ -1361,9 +1378,9 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(20, 10, 14, 18),
-        decoration: const BoxDecoration(
-          color: AppColors.mainBackground,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundOf(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1396,8 +1413,8 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                           fileName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1429,7 +1446,7 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.cardBackground,
+                color: AppTheme.cardOf(context),
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Column(
@@ -1483,9 +1500,9 @@ class _PdfViewOptionsSheet extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-        decoration: const BoxDecoration(
-          color: AppColors.mainBackground,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundOf(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1501,20 +1518,20 @@ class _PdfViewOptionsSheet extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'View Options',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.textPrimaryOf(context),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      SizedBox(height: 4),
-                      Text(
+                      const SizedBox(height: 4),
+                      const Text(
                         'Reading layout and Appearance',
                         style: TextStyle(
                           color: AppColors.mainGrey,
@@ -1527,7 +1544,11 @@ class _PdfViewOptionsSheet extends StatelessWidget {
                 IconButton(
                   onPressed: onConfirm,
                   tooltip: 'Confirm',
-                  icon: const Icon(Icons.check, color: Colors.white, size: 24),
+                  icon: Icon(
+                    Icons.check,
+                    color: AppTheme.textPrimaryOf(context),
+                    size: 24,
+                  ),
                 ),
               ],
             ),
@@ -1571,7 +1592,7 @@ class _PdfViewOptionRow extends StatelessWidget {
         height: 60,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
-          color: AppColors.cardBackground,
+          color: AppTheme.cardOf(context),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -1579,8 +1600,8 @@ class _PdfViewOptionRow extends StatelessWidget {
             Expanded(
               child: Text(
                 layout.label,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1668,9 +1689,9 @@ class _PdfFileInfoSheetState extends State<_PdfFileInfoSheet> {
       top: false,
       child: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
-          color: AppColors.mainBackground,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundOf(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
         ),
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -1707,8 +1728,8 @@ class _PdfFileInfoSheetState extends State<_PdfFileInfoSheet> {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(context),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1778,8 +1799,8 @@ class _FileInfoField extends StatelessWidget {
       const SizedBox(height: 3),
       Text(
         value,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: AppTheme.textPrimaryOf(context),
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
@@ -1825,14 +1846,14 @@ class _PdfMoreOption extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppTheme.textPrimaryOf(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              Icon(icon, color: Colors.white, size: 22),
+              Icon(icon, color: AppTheme.textPrimaryOf(context), size: 22),
             ],
           ),
         ),
@@ -1855,12 +1876,12 @@ class _PdfActionButton extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: Colors.white, size: 22),
+          Icon(icon, color: AppTheme.textPrimaryOf(context), size: 22),
           const SizedBox(height: 8),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 12,
               fontWeight: FontWeight.w600,
               height: 1.05,
@@ -1888,11 +1909,11 @@ class _PdfSearchButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         visualDensity: VisualDensity.compact,
         iconSize: 24,
-        color: Colors.white,
+        color: AppTheme.textPrimaryOf(context),
         disabledColor: AppColors.mainGrey,
         style: IconButton.styleFrom(
           shape: const CircleBorder(),
-          side: const BorderSide(color: Color(0xFF30343D)),
+          side: BorderSide(color: AppTheme.dividerOf(context)),
         ),
         icon: Icon(icon),
       ),
@@ -1944,9 +1965,9 @@ class _PdfCompressionOptionsSheetState
         maxHeight: MediaQuery.sizeOf(context).height * .88,
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-      decoration: const BoxDecoration(
-        color: AppColors.mainBackground,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundOf(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1960,12 +1981,12 @@ class _PdfCompressionOptionsSheetState
             ),
           ),
           const SizedBox(height: 16),
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
               'Compress PDF',
               style: TextStyle(
-                color: Colors.white,
+                color: AppTheme.textPrimaryOf(context),
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
               ),
@@ -1975,7 +1996,7 @@ class _PdfCompressionOptionsSheetState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Row(
@@ -2008,8 +2029,8 @@ class _PdfCompressionOptionsSheetState
                         widget.fileName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -2082,7 +2103,7 @@ class _CompressionProfileRow extends StatelessWidget {
       height: 62,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: AppTheme.cardOf(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: selected ? AppColors.selectedBlue : Colors.transparent,
@@ -2098,8 +2119,8 @@ class _CompressionProfileRow extends StatelessWidget {
               children: [
                 Text(
                   profile.label,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppTheme.textPrimaryOf(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),

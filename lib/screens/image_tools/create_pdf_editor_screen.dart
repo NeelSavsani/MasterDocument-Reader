@@ -18,6 +18,7 @@ import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
@@ -682,15 +683,15 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       }
       final selectedAlbum = await showModalBottomSheet<GalleryAlbum>(
         context: context,
-        backgroundColor: AppColors.cardBackground,
+        backgroundColor: AppTheme.cardOf(context),
         builder: (context) => SafeArea(
           child: ListView(
             shrinkWrap: true,
             children: [
-              const ListTile(
+              ListTile(
                 title: Text(
                   'Choose an album',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                 ),
               ),
               for (final album in albums)
@@ -701,7 +702,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                   ),
                   title: Text(
                     album.name,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                   ),
                   subtitle: Text(
                     '${album.count} images',
@@ -777,28 +778,31 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     }
     final action = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: AppColors.cardBackground,
+      backgroundColor: AppTheme.cardOf(context),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ListTile(
-              title: Text('Fill & Sign', style: TextStyle(color: Colors.white)),
+            ListTile(
+              title: Text(
+                'Fill & Sign',
+                style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+              ),
             ),
             for (var index = 0; index < _savedSignatures.length; index++)
               ListTile(
                 leading: const Icon(Icons.draw, color: AppColors.selectedBlue),
                 title: Text(
                   'Signature ${index + 1}',
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                 ),
                 onTap: () => Navigator.pop(context, index),
               ),
             ListTile(
               leading: const Icon(Icons.add, color: AppColors.selectedBlue),
-              title: const Text(
+              title: Text(
                 'Create new signature',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: AppTheme.textPrimaryOf(context)),
               ),
               onTap: () => Navigator.pop(context, -1),
             ),
@@ -879,10 +883,10 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.cardBackground,
-        title: const Text(
+        backgroundColor: AppTheme.cardOf(context),
+        title: Text(
           'Discard changes?',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: AppTheme.textPrimaryOf(context)),
         ),
         content: const Text(
           'Your document edits have not been saved.',
@@ -906,8 +910,11 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   Future<void> _showHelp() => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: AppColors.cardBackground,
-      title: const Text('Editor tips', style: TextStyle(color: Colors.white)),
+      backgroundColor: AppTheme.cardOf(context),
+      title: Text(
+        'Editor tips',
+        style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+      ),
       content: const Text(
         'Use the toolbar to add text, images, freehand annotations or a signature. Tap an object to select it, drag it to move, and use its corner handle to resize. Undo and redo are in the top bar. Confirm to create your PDF.',
         style: TextStyle(color: AppColors.mainGrey),
@@ -1123,9 +1130,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.cardBackground,
+        backgroundColor: AppTheme.cardOf(context),
         leading: IconButton(
           tooltip: 'Close editor',
           onPressed: _saving ? null : _closeEditor,
@@ -1139,7 +1146,10 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
               _config.fileName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, color: Colors.white),
+              style: TextStyle(
+                fontSize: 15,
+                color: AppTheme.textPrimaryOf(context),
+              ),
             ),
             Text(
               'Page ${_activePage + 1} of ${_pages.length}',
@@ -1168,12 +1178,12 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
             onPressed: _saving ? null : _confirmDocument,
             color: AppColors.selectedBlue,
             icon: _saving
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                     ),
                   )
                 : const Icon(Icons.check_circle),
@@ -1484,7 +1494,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   );
 
   Widget _buildBottomToolbar() => Container(
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
     child: Row(
       children: [
@@ -1549,7 +1559,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
             children: [
               Icon(
                 icon,
-                color: active ? AppColors.selectedBlue : Colors.white70,
+                color: active
+                    ? AppColors.selectedBlue
+                    : AppTheme.textMutedOf(context),
                 size: 22,
               ),
               const SizedBox(height: 3),
@@ -1559,7 +1571,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                   label,
                   maxLines: 1,
                   style: TextStyle(
-                    color: active ? AppColors.selectedBlue : Colors.white70,
+                    color: active
+                        ? AppColors.selectedBlue
+                        : AppTheme.textMutedOf(context),
                     fontSize: 10,
                   ),
                 ),
@@ -1615,16 +1629,16 @@ class _GalleryImagePickerDialogState extends State<_GalleryImagePickerDialog> {
 
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     insetPadding: const EdgeInsets.all(16),
     child: SizedBox(
       height: MediaQuery.sizeOf(context).height * .72,
       child: Column(
         children: [
           ListTile(
-            title: const Text(
+            title: Text(
               'Add images',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             ),
             subtitle: Text(
               '${_selected.length} selected',
@@ -1632,7 +1646,7 @@ class _GalleryImagePickerDialogState extends State<_GalleryImagePickerDialog> {
             ),
             trailing: IconButton(
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close, color: Colors.white70),
+              icon: Icon(Icons.close, color: AppTheme.textMutedOf(context)),
             ),
           ),
           Expanded(
@@ -1660,7 +1674,7 @@ class _GalleryImagePickerDialogState extends State<_GalleryImagePickerDialog> {
                         File(image.path),
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
-                            const ColoredBox(color: AppColors.cardBackground),
+                            ColoredBox(color: AppTheme.cardOf(context)),
                       ),
                       if (selected)
                         Container(
@@ -1711,10 +1725,10 @@ class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppColors.cardBackground,
-    title: const Text(
+    backgroundColor: AppTheme.cardOf(context),
+    title: Text(
       'Create signature',
-      style: TextStyle(color: Colors.white),
+      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
     ),
     content: SizedBox(
       width: 320,

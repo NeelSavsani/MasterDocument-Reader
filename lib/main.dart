@@ -10,7 +10,8 @@ import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/onboarding_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
-import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/services/theme_controller.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 const _incomingPdfMethodChannel = MethodChannel(
   'master_document_reader/sharing',
@@ -44,6 +45,7 @@ Future<void> main() async {
 
 Future<void> _startApplication() async {
   DocumentScannerService.startWatchingForStorageChanges();
+  await ThemeController.instance.load();
   Map<String, String>? initialPdf;
   try {
     initialPdf = await _incomingPdfMethodChannel
@@ -163,19 +165,20 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
   @override
   Widget build(BuildContext context) {
     final initialPdf = widget.initialPdf;
-    return MaterialApp(
-      navigatorKey: _appNavigatorKey,
-      navigatorObservers: [
-        DebugRouteObserver(),
-      ],
-      title: 'Master Document Reader',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: AppColors.mainBackground,
-      ),
-      home: SplashScreen(
-        hasCompletedOnboarding: widget.hasCompletedOnboarding,
-        initialPdf: initialPdf,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.instance,
+      builder: (context, themeMode, _) => MaterialApp(
+        navigatorKey: _appNavigatorKey,
+        navigatorObservers: [DebugRouteObserver()],
+        title: 'Master Document Reader',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: themeMode,
+        home: SplashScreen(
+          hasCompletedOnboarding: widget.hasCompletedOnboarding,
+          initialPdf: initialPdf,
+        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:masterdocumentreader/services/file_access_permission_service.dar
 import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/file_actions_menu.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -175,8 +176,9 @@ class _SearchScreenState extends State<SearchScreen>
   @override
   Widget build(BuildContext context) {
     final results = _results;
+    final textPrimary = AppTheme.textPrimaryOf(context);
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -192,14 +194,14 @@ class _SearchScreenState extends State<SearchScreen>
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.cardBackground,
+                        color: AppTheme.cardOf(context),
                         borderRadius: BorderRadius.circular(27),
                       ),
                       child: TextField(
                         controller: _searchController,
                         autofocus: true,
                         onChanged: (_) => setState(() {}),
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: textPrimary),
                         textAlignVertical: TextAlignVertical.center,
                         cursorColor: AppColors.selectedBlue,
                         decoration: InputDecoration(
@@ -208,6 +210,8 @@ class _SearchScreenState extends State<SearchScreen>
                           hintText: 'Search for files...',
                           hintStyle: const TextStyle(color: AppColors.mainGrey),
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
                                   tooltip: 'Clear search',
@@ -220,9 +224,9 @@ class _SearchScreenState extends State<SearchScreen>
                                     _searchController.clear();
                                     setState(() {});
                                   },
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.close,
-                                    color: AppColors.textWhite,
+                                    color: textPrimary,
                                     size: 19,
                                   ),
                                 )
@@ -233,10 +237,10 @@ class _SearchScreenState extends State<SearchScreen>
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    child: const Text(
+                    child: Text(
                       'Cancel',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -351,8 +355,8 @@ class _SearchResultRow extends StatelessWidget {
                     document.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),

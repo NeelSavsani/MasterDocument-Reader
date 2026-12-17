@@ -13,6 +13,7 @@ import 'package:masterdocumentreader/services/file_access_permission_service.dar
 import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/pdf_to_image_conversion_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 class PdfToImageScreen extends StatefulWidget {
@@ -182,14 +183,9 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.mainBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -200,7 +196,7 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
                   Expanded(
                     child: _isSearchOpen
@@ -209,19 +205,23 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
                             autofocus: true,
                             onChanged: (_) => setState(() {}),
                             textAlignVertical: TextAlignVertical.center,
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: AppTheme.textPrimaryOf(context),
+                            ),
                             cursorColor: AppColors.selectedBlue,
                             decoration: const InputDecoration(
                               hintText: 'Search PDFs',
                               hintStyle: TextStyle(color: AppColors.mainGrey),
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                               isDense: true,
                             ),
                           )
-                        : const Text(
+                        : Text(
                             'PDF to Image',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.textPrimaryOf(context),
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
@@ -232,7 +232,7 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
                     tooltip: _isSearchOpen ? 'Close search' : 'Search',
                     icon: Icon(
                       _isSearchOpen ? Icons.close : Icons.search,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                       size: 24,
                     ),
                   ),
@@ -505,14 +505,9 @@ class _PdfToImagePageSelectionScreenState
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.mainBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Stack(
           children: [
@@ -527,13 +522,13 @@ class _PdfToImagePageSelectionScreenState
                             ? null
                             : () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'PDF to Image',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.textPrimaryOf(context),
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                           ),
@@ -549,7 +544,7 @@ class _PdfToImagePageSelectionScreenState
                               : null,
                           onChanged: _converting ? null : _toggleAll,
                           activeColor: AppColors.selectedBlue,
-                          side: const BorderSide(color: Colors.white70),
+                          side: BorderSide(color: AppTheme.textMutedOf(context)),
                         ),
                       const SizedBox(width: 8),
                     ],
@@ -567,7 +562,7 @@ class _PdfToImagePageSelectionScreenState
                       width: 260,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: AppColors.cardBackground,
+                        color: AppTheme.cardOf(context),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
@@ -579,7 +574,9 @@ class _PdfToImagePageSelectionScreenState
                           const SizedBox(height: 14),
                           Text(
                             'Converting page $_completedPages of $_conversionPageCount',
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: AppTheme.textPrimaryOf(context),
+                            ),
                           ),
                         ],
                       ),
@@ -711,7 +708,7 @@ class _PdfPageThumbnailState extends State<_PdfPageThumbnail> {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: Material(
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -721,7 +718,7 @@ class _PdfPageThumbnailState extends State<_PdfPageThumbnail> {
             border: Border.all(
               color: widget.selected
                   ? AppColors.selectedBlue
-                  : Colors.white.withValues(alpha: .10),
+                  : AppTheme.borderOf(context),
               width: widget.selected ? 2 : 1,
             ),
             borderRadius: BorderRadius.circular(12),
@@ -785,7 +782,7 @@ class _PdfPageThumbnailState extends State<_PdfPageThumbnail> {
                   value: widget.selected,
                   onChanged: widget.onSelected,
                   activeColor: AppColors.selectedBlue,
-                  side: const BorderSide(color: Colors.white),
+                  side: BorderSide(color: AppTheme.textMutedOf(context)),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),

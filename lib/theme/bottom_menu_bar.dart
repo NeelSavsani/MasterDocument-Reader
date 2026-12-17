@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_theme.dart';
 
 class BottomMenuBar extends StatelessWidget {
   const BottomMenuBar({
@@ -15,9 +16,9 @@ class BottomMenuBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.cardBackground,
-        border: Border(top: BorderSide(color: Color(0xFF252A33))),
+      decoration: BoxDecoration(
+        color: AppTheme.cardOf(context),
+        border: Border(top: BorderSide(color: AppTheme.dividerOf(context))),
       ),
       child: SafeArea(
         top: false,

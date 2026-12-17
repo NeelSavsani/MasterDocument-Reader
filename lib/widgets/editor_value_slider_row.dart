@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Shared labeled slider layout used by image text and document editor tools.
 /// Keep this geometry in sync across editor controls.
@@ -29,7 +30,10 @@ class EditorValueSliderRow extends StatelessWidget {
       children: [
         SizedBox(
           width: 58,
-          child: Text(label, style: const TextStyle(color: Colors.white)),
+          child: Text(
+            label,
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+          ),
         ),
         Expanded(
           child: Slider(
@@ -46,7 +50,7 @@ class EditorValueSliderRow extends StatelessWidget {
           child: Text(
             '${value.round()}',
             textAlign: TextAlign.end,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+            style: TextStyle(color: AppTheme.textMutedOf(context), fontSize: 12),
           ),
         ),
       ],

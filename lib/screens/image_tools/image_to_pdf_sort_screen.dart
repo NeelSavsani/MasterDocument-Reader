@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
 import 'package:masterdocumentreader/services/pdf_page_management_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
 
 class ImagePdfSortResult {
@@ -441,28 +442,28 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       if (!didPop && !_converting) _returnToEditor();
     },
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
             Container(
               height: 56,
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Row(
                 children: [
                   IconButton(
                     tooltip: 'Back',
                     onPressed: _converting ? null : _returnToEditor,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back_ios_new,
-                      color: Colors.white,
+                      color: AppTheme.textPrimaryOf(context),
                     ),
                   ),
                   Text(
                     _isManagingPdf ? 'Manage Pages' : 'Image to PDF',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(context),
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                     ),
@@ -523,7 +524,7 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.selectedBlue,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: AppColors.cardBackground,
+                      disabledBackgroundColor: AppTheme.cardOf(context),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -589,7 +590,7 @@ class _PdfPageTile extends StatelessWidget {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(12),
       border: Border.all(
-        color: highlighted ? AppColors.selectedBlue : AppColors.cardBackground,
+        color: highlighted ? AppColors.selectedBlue : AppTheme.cardOf(context),
         width: highlighted ? 2 : 1,
       ),
     ),
@@ -598,7 +599,7 @@ class _PdfPageTile extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _buildPagePreview(),
+          _buildPagePreview(context),
           Positioned(
             left: 8,
             bottom: 8,
@@ -640,14 +641,14 @@ class _PdfPageTile extends StatelessWidget {
     ),
   );
 
-  Widget _buildPagePreview() {
+  Widget _buildPagePreview(BuildContext context) {
     final image = page.image;
     if (image != null) {
       return Image.file(
         File(image.outputPath),
         cacheWidth: 600,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _brokenPreview(),
+        errorBuilder: (context, error, stackTrace) => _brokenPreview(context),
       );
     }
     return FutureBuilder<Uint8List?>(
@@ -659,13 +660,14 @@ class _PdfPageTile extends StatelessWidget {
             bytes,
             cacheWidth: 260,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => _brokenPreview(),
+            errorBuilder: (context, error, stackTrace) =>
+                _brokenPreview(context),
           );
         }
-        if (snapshot.hasError) return _brokenPreview();
-        return const ColoredBox(
-          color: AppColors.cardBackground,
-          child: Center(
+        if (snapshot.hasError) return _brokenPreview(context);
+        return ColoredBox(
+          color: AppTheme.cardOf(context),
+          child: const Center(
             child: SizedBox(
               width: 22,
               height: 22,
@@ -680,9 +682,9 @@ class _PdfPageTile extends StatelessWidget {
     );
   }
 
-  Widget _brokenPreview() => const ColoredBox(
-    color: AppColors.cardBackground,
-    child: Icon(Icons.broken_image_outlined, color: AppColors.mainGrey),
+  Widget _brokenPreview(BuildContext context) => ColoredBox(
+    color: AppTheme.cardOf(context),
+    child: const Icon(Icons.broken_image_outlined, color: AppColors.mainGrey),
   );
 }
 
@@ -696,22 +698,25 @@ class _AddPagesTile extends StatelessWidget {
     borderRadius: BorderRadius.circular(12),
     child: Container(
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: AppTheme.cardOf(context),
         border: Border.all(color: AppColors.mainGrey.withValues(alpha: 0.55)),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
+          const Icon(
             Icons.add_photo_alternate_outlined,
             color: AppColors.selectedBlue,
             size: 34,
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Text(
             'Add Pages',
-            style: TextStyle(color: Colors.white, fontSize: 14),
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
+              fontSize: 14,
+            ),
           ),
         ],
       ),
@@ -785,7 +790,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
     if (_albums.isEmpty) return;
     final selected = await showModalBottomSheet<GalleryAlbum>(
       context: context,
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.cardOf(context),
       builder: (context) => SafeArea(
         child: ListView.builder(
           shrinkWrap: true,
@@ -795,7 +800,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
             return ListTile(
               title: Text(
                 album.name,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: AppTheme.textPrimaryOf(context)),
               ),
               subtitle: Text(
                 '${album.count} images',
@@ -824,20 +829,20 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
           Container(
             height: 56,
-            color: AppColors.cardBackground,
+            color: AppTheme.cardOf(context),
             child: Row(
               children: [
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_ios_new,
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
                 ),
                 Expanded(
@@ -851,14 +856,17 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
                             _album?.name ?? 'All Images',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppTheme.textPrimaryOf(context),
                               fontSize: 17,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                        const Icon(Icons.arrow_drop_down, color: Colors.white),
+                        Icon(
+                          Icons.arrow_drop_down,
+                          color: AppTheme.textPrimaryOf(context),
+                        ),
                       ],
                     ),
                   ),
@@ -926,8 +934,8 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
                                 File(image.path),
                                 cacheWidth: 360,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const ColoredBox(
-                                  color: AppColors.cardBackground,
+                                errorBuilder: (_, _, _) => ColoredBox(
+                                  color: AppTheme.cardOf(context),
                                 ),
                               ),
                               if (alreadyAdded || selected)

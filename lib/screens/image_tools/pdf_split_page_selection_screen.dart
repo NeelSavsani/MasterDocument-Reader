@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_split_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 class PdfSplitPageSelectionScreen extends StatefulWidget {
@@ -206,14 +207,9 @@ class _PdfSplitPageSelectionScreenState
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppColors.mainBackground,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.mainBackground,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -226,13 +222,13 @@ class _PdfSplitPageSelectionScreenState
                         ? null
                         : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Select pages',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -268,7 +264,7 @@ class _PdfSplitPageSelectionScreenState
                   : _extract,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.selectedBlue,
-                disabledBackgroundColor: AppColors.cardBackground,
+                disabledBackgroundColor: AppTheme.cardOf(context),
                 foregroundColor: Colors.white,
                 disabledForegroundColor: AppColors.mainGrey,
                 shape: RoundedRectangleBorder(
@@ -379,7 +375,7 @@ class _SplitPageThumbnailState extends State<_SplitPageThumbnail> {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: Material(
-      color: AppColors.cardBackground,
+      color: AppTheme.cardOf(context),
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -389,7 +385,7 @@ class _SplitPageThumbnailState extends State<_SplitPageThumbnail> {
             border: Border.all(
               color: widget.selected
                   ? AppColors.selectedBlue
-                  : Colors.white.withValues(alpha: .10),
+                  : AppTheme.borderOf(context),
               width: widget.selected ? 2 : 1,
             ),
             borderRadius: BorderRadius.circular(12),

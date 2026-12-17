@@ -13,6 +13,7 @@ import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 typedef _ImagePreviewKey = ({
   String imageId,
@@ -522,7 +523,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -539,16 +540,16 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
 
   Widget _buildHeader() => Container(
     height: 56,
-    color: AppColors.cardBackground,
+    color: AppTheme.cardOf(context),
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Row(
       children: [
         IconButton(
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new,
-            color: Colors.white,
+            color: AppTheme.textPrimaryOf(context),
             size: 22,
           ),
         ),
@@ -688,9 +689,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                                       size: 56,
                                     ),
                               )
-                            : const ColoredBox(
-                                color: AppColors.mainBackground,
-                                child: SizedBox.expand(),
+                            : ColoredBox(
+                                color: AppTheme.backgroundOf(context),
+                                child: const SizedBox.expand(),
                               ),
                       ),
                       if (isCurrent && _previewLoading && !_compareOriginal)
@@ -712,8 +713,8 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                           bottom: 10,
                           child: Text(
                             _previewError!,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppTheme.textPrimaryOf(context),
                               fontSize: 12,
                             ),
                           ),
@@ -861,9 +862,9 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
 
   Widget _buildEditingPanel(double bottomInset) => Container(
     padding: EdgeInsets.fromLTRB(14, 8, 14, 10 + bottomInset),
-    decoration: const BoxDecoration(
-      color: AppColors.cardBackground,
-      border: Border(top: BorderSide(color: Color(0xFF292E38))),
+    decoration: BoxDecoration(
+      color: AppTheme.cardOf(context),
+      border: Border(top: BorderSide(color: AppTheme.dividerOf(context))),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -876,7 +877,10 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
               child: Checkbox(
                 value: _applyToAll,
                 onChanged: (value) => _setApplyToAll(value ?? false),
-                side: const BorderSide(color: Colors.white, width: 2),
+                side: BorderSide(
+                  color: AppTheme.textPrimaryOf(context),
+                  width: 2,
+                ),
                 activeColor: AppColors.selectedBlue,
                 checkColor: Colors.white,
                 shape: RoundedRectangleBorder(
@@ -888,9 +892,12 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
             const SizedBox(width: 7),
             GestureDetector(
               onTap: () => _setApplyToAll(!_applyToAll),
-              child: const Text(
+              child: Text(
                 'Apply to all',
-                style: TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(
+                  color: AppTheme.textPrimaryOf(context),
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
@@ -933,8 +940,8 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                               cacheWidth: 180,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>
-                                  const ColoredBox(
-                                    color: AppColors.mainBackground,
+                                  ColoredBox(
+                                    color: AppTheme.backgroundOf(context),
                                   ),
                             ),
                           ),
@@ -945,12 +952,14 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                         alignment: Alignment.center,
                         color: selected
                             ? AppColors.selectedBlue
-                            : AppColors.mainBackground,
+                            : AppTheme.backgroundOf(context),
                         child: Text(
                           filter.label,
                           maxLines: 1,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: selected
+                                ? AppColors.textWhite
+                                : AppTheme.textPrimaryOf(context),
                             fontSize: 10,
                           ),
                         ),
@@ -1194,9 +1203,12 @@ class _BottomAction extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: Colors.white, size: 25),
+        Icon(icon, color: AppTheme.textPrimaryOf(context), size: 25),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: 14)),
+        Text(
+          label,
+          style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 14),
+        ),
       ],
     ),
   );

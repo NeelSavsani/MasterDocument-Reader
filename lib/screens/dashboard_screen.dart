@@ -25,6 +25,7 @@ import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/screens/settings_screen.dart';
 import 'package:masterdocumentreader/screens/search_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/bottom_menu_bar.dart';
 import 'package:masterdocumentreader/theme/pdf_tool_icons.dart';
 
@@ -300,14 +301,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         final openSettings = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            backgroundColor: AppColors.cardBackground,
-            title: const Text(
+            backgroundColor: AppTheme.cardOf(context),
+            title: Text(
               'Camera permission required',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             ),
-            content: const Text(
+            content: Text(
               'Allow camera access in Settings to scan documents.',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(color: AppTheme.textMutedOf(context)),
             ),
             actions: [
               TextButton(
@@ -355,7 +356,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.mainBackground,
+        backgroundColor: AppTheme.backgroundOf(context),
         bottomNavigationBar: BottomMenuBar(
           selectedIndex: _selectedBottomTab,
           onItemTap: _onBottomTabSelected,
@@ -373,11 +374,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                         height: 48,
                         child: Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'Master Document Reader',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppTheme.textPrimaryOf(context),
                                   fontSize: 19,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -390,9 +391,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 ),
                               ),
                               tooltip: 'Search',
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.search,
-                                color: Colors.white,
+                                color: AppTheme.textPrimaryOf(context),
                                 size: 26,
                               ),
                             ),
@@ -454,10 +455,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ),
                         ),
                       ),
-                    const Divider(
+                    Divider(
                       height: 1,
                       thickness: 1,
-                      color: Color(0xFF252A33),
+                      color: AppTheme.dividerOf(context),
                     ),
                     Expanded(
                       child: SingleChildScrollView(
@@ -599,8 +600,8 @@ class _CategoryTile extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             category.label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 14,
               fontWeight: FontWeight.w600,
               height: 1.1,
@@ -658,9 +659,9 @@ class _ToolTile extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.cardBackground,
+              color: AppTheme.cardOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              border: Border.all(color: AppTheme.borderOf(context)),
             ),
             child: Stack(alignment: Alignment.center, children: [_leading()]),
           ),
@@ -670,8 +671,8 @@ class _ToolTile extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 12,
               height: 1.1,
             ),

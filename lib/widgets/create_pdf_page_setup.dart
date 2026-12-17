@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 /// Shared single-selection Page Color row used by Create PDF setup and Add Page.
 class CreatePdfPageColorRow extends StatelessWidget {
@@ -26,10 +27,10 @@ class CreatePdfPageColorRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Text(
+          Text(
             'Page Color',
             style: TextStyle(
-              color: Colors.white,
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
@@ -66,7 +67,7 @@ class CreatePdfPageColorRow extends StatelessWidget {
                                   border: Border.all(
                                     color: selected
                                         ? AppColors.selectedBlue
-                                        : Colors.white24,
+                                        : AppTheme.outlineOf(context),
                                     width: selected ? 2 : 1,
                                   ),
                                 ),
@@ -115,11 +116,11 @@ class CreatePdfOrientationRow extends StatelessWidget {
     padding: padding,
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
             'Orientation',
             style: TextStyle(
-              color: Colors.white,
+              color: AppTheme.textPrimaryOf(context),
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
@@ -211,12 +212,12 @@ class CreatePdfPageSizeGrid extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: active
                       ? AppColors.selectedBlue.withValues(alpha: .10)
-                      : AppColors.cardBackground,
+                      : AppTheme.cardOf(context),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: active
                         ? AppColors.selectedBlue
-                        : Colors.white.withValues(alpha: .07),
+                        : AppTheme.borderOf(context),
                     width: active ? 2 : 1,
                   ),
                 ),
@@ -381,9 +382,9 @@ class _PageSetupBottomSheetShell extends StatelessWidget {
       18,
       20 + MediaQuery.paddingOf(context).bottom,
     ),
-    decoration: const BoxDecoration(
-      color: AppColors.mainBackground,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    decoration: BoxDecoration(
+      color: AppTheme.backgroundOf(context),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
     ),
     child: SafeArea(
       top: false,
@@ -400,8 +401,8 @@ class _PageSetupBottomSheetShell extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -409,7 +410,7 @@ class _PageSetupBottomSheetShell extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Colors.white70),
+                    icon: Icon(Icons.close, color: AppTheme.textMutedOf(context)),
                   ),
                 ],
               ),

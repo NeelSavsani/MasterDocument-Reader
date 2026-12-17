@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/services/file_access_permission_service.dar
 import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 class WordToPdfScreen extends StatefulWidget {
   const WordToPdfScreen({super.key});
@@ -196,7 +197,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.mainBackground,
+    backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
       child: Column(
         children: [
@@ -207,7 +208,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                  color: Colors.white,
+                  color: AppTheme.textPrimaryOf(context),
                 ),
                 Expanded(
                   child: _searchOpen
@@ -215,19 +216,23 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
                           controller: _searchController,
                           autofocus: true,
                           onChanged: (_) => setState(() {}),
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
+                          ),
                           cursorColor: AppColors.selectedBlue,
                           decoration: const InputDecoration(
                             hintText: 'Search Word documents',
                             hintStyle: TextStyle(color: AppColors.mainGrey),
                             border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
                             isDense: true,
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'Select a Word Document',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.textPrimaryOf(context),
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                           ),
@@ -243,7 +248,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
                   tooltip: _searchOpen ? 'Close search' : 'Search',
                   icon: Icon(
                     _searchOpen ? Icons.close : Icons.search,
-                    color: Colors.white,
+                    color: AppTheme.textPrimaryOf(context),
                   ),
                 ),
               ],

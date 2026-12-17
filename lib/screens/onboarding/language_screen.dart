@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/screens/onboarding/onboard_screen1.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 
 /// Lets the user choose one language. The language code is intentionally not
 /// shown in the list.
@@ -211,9 +212,11 @@ class _LanguageScreenState extends State<LanguageScreen> {
   @override
   Widget build(BuildContext context) {
     final options = ['Default', ..._languages];
+    final textPrimary = AppTheme.textPrimaryOf(context);
+    final cardBg = AppTheme.cardOf(context);
 
     return Scaffold(
-      backgroundColor: AppColors.mainBackground,
+      backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -232,13 +235,13 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                        color: Colors.white,
+                        color: textPrimary,
                       ),
                     Expanded(
                       child: Text(
                         'Language',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: textPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
                         ),
@@ -248,7 +251,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       IconButton(
                         onPressed: () {},
                         tooltip: 'Search languages',
-                        icon: const Icon(Icons.search, color: Colors.white),
+                        icon: Icon(Icons.search, color: textPrimary),
                       ),
                     IconButton(
                       tooltip: 'Confirm language',
@@ -264,7 +267,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                           ),
                         );
                       },
-                      icon: const Icon(Icons.check, color: Colors.white),
+                      icon: Icon(Icons.check, color: textPrimary),
                     ),
                   ],
                 ),
@@ -289,7 +292,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       checked: selected,
                       label: language,
                       child: Material(
-                        color: AppColors.cardBackground,
+                        color: cardBg,
                         borderRadius: BorderRadius.circular(8),
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
@@ -303,8 +306,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
                                   Expanded(
                                     child: Text(
                                       language,
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: textPrimary,
                                         fontSize: 16,
                                         fontWeight: FontWeight.w500,
                                       ),

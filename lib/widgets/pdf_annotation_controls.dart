@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
+import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
 /// Shared controls for the Create PDF and existing-PDF annotation tools.
@@ -64,10 +65,10 @@ class PdfAnnotationControls extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.cardBackground,
-          title: const Text(
+          backgroundColor: AppTheme.cardOf(context),
+          title: Text(
             'Custom brush color',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -128,114 +129,117 @@ class PdfAnnotationControls extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    color: AppColors.cardBackground,
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: 44,
-          child: Row(
-            children: [
-              if (onUndo != null)
-                IconButton(
-                  tooltip: 'Undo',
-                  onPressed: canUndo ? onUndo : null,
-                  icon: const Icon(Icons.undo, color: Colors.white70),
-                ),
-              if (onRedo != null)
-                IconButton(
-                  tooltip: 'Redo',
-                  onPressed: canRedo ? onRedo : null,
-                  icon: const Icon(Icons.redo, color: Colors.white70),
-                ),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final swatch in palette)
-                        GestureDetector(
-                          onTap: () {
-                            onColorChanged(swatch);
-                            onEraseModeChanged(false);
-                            _activateDrawingMode();
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: 23,
-                            height: 23,
-                            decoration: BoxDecoration(
-                              color: swatch,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white54,
-                                width: !eraseMode && swatch == color ? 1.5 : 1,
+  Widget build(BuildContext context) {
+    final muted = AppTheme.textMutedOf(context);
+    return Container(
+      color: AppTheme.cardOf(context),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                if (onUndo != null)
+                  IconButton(
+                    tooltip: 'Undo',
+                    onPressed: canUndo ? onUndo : null,
+                    icon: Icon(Icons.undo, color: muted),
+                  ),
+                if (onRedo != null)
+                  IconButton(
+                    tooltip: 'Redo',
+                    onPressed: canRedo ? onRedo : null,
+                    icon: Icon(Icons.redo, color: muted),
+                  ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final swatch in palette)
+                          GestureDetector(
+                            onTap: () {
+                              onColorChanged(swatch);
+                              onEraseModeChanged(false);
+                              _activateDrawingMode();
+                            },
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: 23,
+                              height: 23,
+                              decoration: BoxDecoration(
+                                color: swatch,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppTheme.outlineOf(context),
+                                  width: !eraseMode && swatch == color ? 1.5 : 1,
+                                ),
                               ),
+                              child: !eraseMode && swatch == color
+                                  ? Icon(
+                                      Icons.check,
+                                      size: 14,
+                                      color: swatch.computeLuminance() > .5
+                                          ? Colors.black
+                                          : Colors.white,
+                                    )
+                                  : null,
                             ),
-                            child: !eraseMode && swatch == color
-                                ? Icon(
-                                    Icons.check,
-                                    size: 14,
-                                    color: swatch.computeLuminance() > .5
-                                        ? Colors.black
-                                        : Colors.white,
-                                  )
-                                : null,
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Custom color',
-                onPressed: () => _chooseCustomColor(context),
-                icon: Icon(Icons.colorize, color: color),
-              ),
-              TextButton.icon(
-                onPressed: () {
-                  onEraseModeChanged(true);
-                  _activateDrawingMode();
-                },
-                style: TextButton.styleFrom(
-                  foregroundColor: eraseMode
-                      ? AppColors.selectedBlue
-                      : Colors.white70,
-                  backgroundColor: eraseMode
-                      ? AppColors.selectedBlue.withValues(alpha: .14)
-                      : Colors.transparent,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  visualDensity: VisualDensity.compact,
-                ),
-                icon: const Icon(Symbols.ink_eraser, size: 18),
-                label: const Text('Eraser', style: TextStyle(fontSize: 12)),
-              ),
-              PdfAnnotationModeButton(
-                interactionController: interactionController,
-                drawingEnabled: drawingEnabled,
-                onChanged: onDrawingEnabledChanged,
-              ),
-              if (onClear != null)
                 IconButton(
-                  tooltip: 'Clear annotations on this page',
-                  onPressed: onClear,
-                  icon: const Icon(Icons.delete_outline, color: Colors.white70),
+                  tooltip: 'Custom color',
+                  onPressed: () => _chooseCustomColor(context),
+                  icon: Icon(Icons.colorize, color: color),
                 ),
-            ],
+                TextButton.icon(
+                  onPressed: () {
+                    onEraseModeChanged(true);
+                    _activateDrawingMode();
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: eraseMode
+                        ? AppColors.selectedBlue
+                        : muted,
+                    backgroundColor: eraseMode
+                        ? AppColors.selectedBlue.withValues(alpha: .14)
+                        : Colors.transparent,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Symbols.ink_eraser, size: 18),
+                  label: const Text('Eraser', style: TextStyle(fontSize: 12)),
+                ),
+                PdfAnnotationModeButton(
+                  interactionController: interactionController,
+                  drawingEnabled: drawingEnabled,
+                  onChanged: onDrawingEnabledChanged,
+                ),
+                if (onClear != null)
+                  IconButton(
+                    tooltip: 'Clear annotations on this page',
+                    onPressed: onClear,
+                    icon: Icon(Icons.delete_outline, color: muted),
+                  ),
+              ],
+            ),
           ),
-        ),
-        EditorValueSliderRow(
-          label: eraseMode ? 'Eraser size' : 'Brush size',
-          value: eraseMode ? eraserSize : brushSize,
-          min: 2,
-          max: 20,
-          onChanged: eraseMode ? onEraserSizeChanged : onBrushSizeChanged,
-        ),
-      ],
-    ),
-  );
+          EditorValueSliderRow(
+            label: eraseMode ? 'Eraser size' : 'Brush size',
+            value: eraseMode ? eraserSize : brushSize,
+            min: 2,
+            max: 20,
+            onChanged: eraseMode ? onEraserSizeChanged : onBrushSizeChanged,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Shared Navigation/Drawing mode switch used by PDF annotation toolbars.
@@ -254,36 +258,39 @@ class PdfAnnotationModeButton extends StatelessWidget {
   final bool drawingEnabled;
   final ValueChanged<bool>? onChanged;
 
-  Widget _buildButton(bool activeDrawing) => IconButton.filledTonal(
-    tooltip: activeDrawing
-        ? 'Switch to navigation mode'
-        : 'Switch to drawing mode',
-    onPressed: () {
-      final controller = interactionController;
-      if (controller != null) {
-        final next = !controller.isDrawingMode;
-        controller.setDrawingEnabled(next);
-        onChanged?.call(next);
-      } else {
-        onChanged?.call(!activeDrawing);
-      }
-    },
-    style: IconButton.styleFrom(
-      backgroundColor: activeDrawing
-          ? AppColors.selectedBlue
-          : AppColors.mainBackground,
-      foregroundColor: Colors.white,
-    ),
-    icon: Icon(activeDrawing ? Icons.draw_outlined : Icons.pan_tool_alt),
-  );
+  Widget _buildButton(BuildContext context, bool activeDrawing) =>
+      IconButton.filledTonal(
+        tooltip: activeDrawing
+            ? 'Switch to navigation mode'
+            : 'Switch to drawing mode',
+        onPressed: () {
+          final controller = interactionController;
+          if (controller != null) {
+            final next = !controller.isDrawingMode;
+            controller.setDrawingEnabled(next);
+            onChanged?.call(next);
+          } else {
+            onChanged?.call(!activeDrawing);
+          }
+        },
+        style: IconButton.styleFrom(
+          backgroundColor: activeDrawing
+              ? AppColors.selectedBlue
+              : AppTheme.backgroundOf(context),
+          foregroundColor: activeDrawing
+              ? AppColors.textWhite
+              : AppTheme.textPrimaryOf(context),
+        ),
+        icon: Icon(activeDrawing ? Icons.draw_outlined : Icons.pan_tool_alt),
+      );
 
   @override
   Widget build(BuildContext context) {
     final controller = interactionController;
-    if (controller == null) return _buildButton(drawingEnabled);
+    if (controller == null) return _buildButton(context, drawingEnabled);
     return ListenableBuilder(
       listenable: controller,
-      builder: (context, _) => _buildButton(controller.isDrawingMode),
+      builder: (context, _) => _buildButton(context, controller.isDrawingMode),
     );
   }
 }
