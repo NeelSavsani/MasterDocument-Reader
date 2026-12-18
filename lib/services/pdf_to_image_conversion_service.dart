@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -22,7 +24,7 @@ class PdfToImageConversionService {
   PdfToImageConversionService._();
 
   static const _channel = MethodChannel('master_document_reader/sharing');
-  static const _mimeType = 'image/png';
+  static const _mimeType = 'image/jpeg';
 
   static Future<PdfToImageConversionResult> convert({
     required String pdfPath,
@@ -82,16 +84,23 @@ class PdfToImageConversionService {
           throw FormatException('Could not render PDF page $pageNumber.');
         }
         try {
-          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          final data = await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          );
           if (data == null) {
             throw FormatException('Could not encode PDF page $pageNumber.');
           }
-          final bytes = data.buffer.asUint8List(
+          final rgbaBytes = data.buffer.asUint8List(
             data.offsetInBytes,
             data.lengthInBytes,
           );
+          final width = image.width;
+          final height = image.height;
+          final bytes = await Isolate.run(
+            () => _encodePdfPageJpeg((rgbaBytes, width, height)),
+          );
           final name =
-              '${baseName}_${pageNumber.toString().padLeft(padding, '0')}.png';
+              '${baseName}_${pageNumber.toString().padLeft(padding, '0')}.jpg';
           final output = File(
             '${jobDirectory.path}${Platform.pathSeparator}$name',
           );
@@ -131,4 +140,15 @@ class PdfToImageConversionService {
       }
     }
   }
+}
+
+Uint8List _encodePdfPageJpeg((Uint8List rgba, int width, int height) input) {
+  final image = img.Image.fromBytes(
+    width: input.$2,
+    height: input.$3,
+    bytes: input.$1.buffer,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
+  return Uint8List.fromList(img.encodeJpg(image, quality: 95));
 }

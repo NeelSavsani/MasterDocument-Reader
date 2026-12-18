@@ -630,8 +630,17 @@ class MainActivity : FlutterActivity() {
         fileNames: List<String>,
         mimeType: String,
     ): List<String> {
-        if (mimeType != "image/png" || fileNames.any { !it.endsWith(".png", true) }) {
-            throw java.io.IOException("Only PNG images can be saved here.")
+        val extensionMatchesMimeType = when (mimeType) {
+            "image/png" -> fileNames.all { it.endsWith(".png", true) }
+            "image/jpeg" -> fileNames.all {
+                it.endsWith(".jpg", true) || it.endsWith(".jpeg", true)
+            }
+            else -> false
+        }
+        if (!extensionMatchesMimeType) {
+            throw java.io.IOException(
+                "The image format does not match its filename extension.",
+            )
         }
         if (fileNames.distinct().size != fileNames.size ||
             fileNames.any { it.isBlank() || it.contains('/') || it.contains('\\') }

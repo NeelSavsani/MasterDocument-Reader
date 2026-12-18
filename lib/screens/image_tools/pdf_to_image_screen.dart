@@ -475,7 +475,7 @@ class _PdfToImagePageSelectionScreenState
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: result.paths.first,
-            fileName: widget.document.name,
+            fileName: result.fileNames.first,
             documentType: PdfSuccessDocumentType.images,
             generatedImagePaths: result.paths,
             generatedImageCount: result.paths.length,

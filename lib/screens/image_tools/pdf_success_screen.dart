@@ -59,7 +59,11 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   bool get _isWord => widget.documentType == PdfSuccessDocumentType.word;
   bool get _isImages => widget.documentType == PdfSuccessDocumentType.images;
   bool get _isCompressedPdf => widget.compressionResult != null;
-  String get _extension => _isWord ? '.docx' : (_isImages ? '.png' : '.pdf');
+  String get _extension => switch (widget.documentType) {
+    PdfSuccessDocumentType.pdf => '.pdf',
+    PdfSuccessDocumentType.word => '.docx',
+    PdfSuccessDocumentType.images => '.jpg',
+  };
   String get _fileTypeLabel =>
       _isWord ? 'Word document' : (_isImages ? 'images' : 'PDF');
 
@@ -67,7 +71,11 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   void initState() {
     super.initState();
     _filePath = widget.filePath;
-    _fileName = widget.fileName;
+    // Display a filename whose extension matches the generated output type.
+    // For image conversion, use the actual first output image name rather than
+    // the source PDF's filename.
+    final outputName = _isImages ? _basename(widget.filePath) : widget.fileName;
+    _fileName = '${_filenameBase(outputName)}$_extension';
     _generatedPdfPaths = List<String>.of(widget.generatedPdfPaths);
     _loadCover();
   }
@@ -142,7 +150,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   }
 
   String _filenameBase(String value) => value.trim().replaceFirst(
-    RegExp(_isWord ? r'(?:\.docx)+$' : r'(?:\.pdf)+$', caseSensitive: false),
+    RegExp(r'(?:\.(?:pdf|docx|png|jpe?g))+$', caseSensitive: false),
     '',
   );
 
@@ -266,7 +274,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
         fileNames: widget.generatedImagePaths
             .map(_basename)
             .toList(growable: false),
-        mimeType: 'image/png',
+        mimeType: 'image/jpeg',
       );
       return;
     }
@@ -290,7 +298,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       if (_isWord) {
         await PdfToWordConversionService.openLocation(_filePath);
       } else if (_isImages) {
-        await PdfSuccessService.openLocation(_filePath, mimeType: 'image/png');
+        await PdfSuccessService.openLocation(_filePath, mimeType: 'image/jpeg');
       } else {
         await PdfSuccessService.openLocation(_filePath);
       }
