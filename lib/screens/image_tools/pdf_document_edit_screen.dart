@@ -23,6 +23,7 @@ import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dar
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
@@ -1476,15 +1477,13 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                       ),
                     ),
                   ],
-                  TextButton(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(context.l10n.done),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: EditorConfirmButton(
+                      tooltip: context.l10n.done,
+                      onPressed: _saving ? null : _save,
+                      isLoading: _saving,
+                    ),
                   ),
                 ],
               ),

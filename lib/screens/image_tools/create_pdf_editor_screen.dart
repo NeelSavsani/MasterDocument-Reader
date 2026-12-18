@@ -21,6 +21,7 @@ import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dar
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
@@ -1159,20 +1160,13 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
               onPressed: _redoHistory.isEmpty || _saving ? null : _redo,
               icon: const Icon(Icons.redo),
             ),
-            IconButton(
-              tooltip: context.l10n.createPdf,
-              onPressed: _saving ? null : _confirmDocument,
-              color: AppColors.selectedBlue,
-              icon: _saving
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppTheme.textPrimaryOf(context),
-                      ),
-                    )
-                  : const Icon(Icons.check_circle),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: EditorConfirmButton(
+                tooltip: context.l10n.createPdf,
+                onPressed: _saving ? null : _confirmDocument,
+                isLoading: _saving,
+              ),
             ),
           ],
         ),

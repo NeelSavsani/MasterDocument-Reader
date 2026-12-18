@@ -13,6 +13,7 @@ import 'package:masterdocumentreader/services/pdf_text_edit_export_service.dart'
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -485,15 +486,13 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
           ),
         ],
         if (_hasUnsavedChanges)
-          TextButton(
-            onPressed: _saving ? null : _saveEditedPdf,
-            child: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(context.l10n.done),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: EditorConfirmButton(
+              tooltip: context.l10n.done,
+              onPressed: _saving ? null : _saveEditedPdf,
+              isLoading: _saving,
+            ),
           ),
       ],
     ),

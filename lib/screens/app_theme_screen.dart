@@ -6,6 +6,7 @@ import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/theme_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 
 class AppThemeScreen extends StatefulWidget {
   const AppThemeScreen({super.key});
@@ -76,11 +77,12 @@ class _AppThemeScreenState extends State<AppThemeScreen> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        onPressed: _applyTheme,
-                        tooltip: l10n.applyTheme,
-                        icon: const Icon(Icons.check, size: 23),
-                        color: textPrimary,
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: EditorConfirmButton(
+                          onPressed: _applyTheme,
+                          tooltip: l10n.applyTheme,
+                        ),
                       ),
                     ],
                   ),
