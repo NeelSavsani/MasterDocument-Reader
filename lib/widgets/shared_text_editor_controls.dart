@@ -102,6 +102,15 @@ class PdfTextFormatPanel extends StatelessWidget {
                         width: isSelected ? 2.5 : 1,
                       ),
                     ),
+                    child: isSelected
+                        ? Icon(
+                            Icons.check,
+                            size: 16,
+                            color: color.computeLuminance() > 0.5
+                                ? Colors.black
+                                : Colors.white,
+                          )
+                        : null,
                   ),
                 );
               },

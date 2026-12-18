@@ -282,7 +282,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
             height: .06,
             text: _dateNow(),
             fontSize: 18,
-            color: const Color(0xFF111111),
+            color: Colors.black,
             autoWidth: true,
             autoHeight: true,
             isDate: true,
