@@ -855,29 +855,43 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   void _eraseAt(int pageIndex, Offset point, Size pageSize) {
     final page = _pages[pageIndex];
-    final eraserCenter = Offset(
-      point.dx * pageSize.width,
-      point.dy * pageSize.height,
-    );
+    if (page.strokes.isEmpty) return;
     final radius = _eraserSize / 200 * pageSize.width;
-    final hitStrokes = page.strokes
-        .where(
-          (stroke) => PdfAnnotationDrawing.strokeIntersectsEraser(
-            stroke: stroke,
-            center: eraserCenter,
-            eraserRadius: radius,
-            pageSize: pageSize,
-          ),
-        )
-        .toList();
-    if (hitStrokes.isEmpty) return;
+    var changed = false;
+    final updated = <DocumentEditorStroke>[];
+    for (final stroke in page.strokes) {
+      final remaining = PdfAnnotationDrawing.eraseStroke(
+        stroke: stroke,
+        center: point,
+        eraserRadius: radius,
+        strokeWidth: stroke.width * pageSize.width,
+        pageSize: pageSize,
+      );
+      if (remaining == null) {
+        updated.add(stroke);
+      } else {
+        changed = true;
+        for (final fragment in remaining) {
+          updated.add(
+            DocumentEditorStroke(
+              points: fragment.points,
+              color: fragment.color,
+              width: fragment.width,
+            ),
+          );
+        }
+      }
+    }
+    if (!changed) return;
 
     if (!_eraseUndoRecorded) {
       _recordChange();
       _eraseUndoRecorded = true;
       setState(() {});
     }
-    page.strokes.removeWhere(hitStrokes.contains);
+    page.strokes
+      ..clear()
+      ..addAll(updated);
     _liveAnnotations.bumpRevision();
   }
 
@@ -1467,6 +1481,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     brushSize: _brushSize,
     eraserSize: _eraserSize,
     eraseMode: _eraseMode,
+    hidePaletteWhenErasing: true,
     interactionController: _interaction,
     onColorChanged: (color) => setState(() {
       _brushColor = color;
