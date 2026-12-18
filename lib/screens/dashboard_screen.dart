@@ -41,6 +41,10 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   int _selectedBottomTab = 0;
+  late final PageController _pageController = PageController(
+    initialPage: _selectedBottomTab,
+  );
+  int? _animatingTargetTab;
   bool _isLoadingCounts = true;
   bool _isLoadingSavedLists = true;
   bool _hasStorageAccess = false;
@@ -98,6 +102,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     DocumentScannerService.documentsNotifier.removeListener(
       _onIndexedDocumentsChanged,
     );
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -153,7 +158,22 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _onBottomTabSelected(int index) {
-    setState(() => _selectedBottomTab = index);
+    if (_selectedBottomTab != index) {
+      setState(() => _selectedBottomTab = index);
+    }
+    if (!_pageController.hasClients) return;
+    _animatingTargetTab = index;
+    _pageController
+        .animateToPage(
+          index,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        )
+        .whenComplete(() {
+          if (mounted && _animatingTargetTab == index) {
+            _animatingTargetTab = null;
+          }
+        });
   }
 
   Future<void> _loadSavedLists() async {
@@ -363,13 +383,29 @@ class _DashboardScreenState extends State<DashboardScreen>
           selectedIndex: _selectedBottomTab,
           onItemTap: _onBottomTabSelected,
         ),
-        body: _selectedBottomTab == 2
-            ? const SettingsScreen()
-            : _selectedBottomTab == 1
-            ? const DirectoriesScreen()
-            : SafeArea(
-                child: Column(
-                  children: [
+        body: PageView(
+          controller: _pageController,
+          onPageChanged: (index) {
+            if (_animatingTargetTab != null && _animatingTargetTab != index) {
+              return;
+            }
+            if (_selectedBottomTab != index) {
+              setState(() => _selectedBottomTab = index);
+            }
+          },
+          children: [
+            _buildDashboardHome(),
+            const DirectoriesScreen(),
+            const SettingsScreen(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDashboardHome() => SafeArea(
+    child: Column(
+      children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(19, 4, 14, 8),
                       child: SizedBox(
@@ -489,10 +525,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                   ],
                 ),
-              ),
-      ),
-    );
-  }
+              );
 
   Widget _buildToolsGrid(List<_ToolDefinition> tools) {
     return GridView.builder(
