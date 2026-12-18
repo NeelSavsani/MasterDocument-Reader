@@ -27,6 +27,7 @@ class DocumentEditorObject {
     this.alignment = TextAlign.left,
     this.autoWidth = true,
     this.autoHeight = true,
+    this.isDate = false,
   });
 
   final int id;
@@ -50,6 +51,7 @@ class DocumentEditorObject {
   final TextAlign alignment;
   final bool autoWidth;
   final bool autoHeight;
+  final bool isDate;
 
   DocumentEditorObject copyWith({
     double? x,
@@ -71,6 +73,7 @@ class DocumentEditorObject {
     TextAlign? alignment,
     bool? autoWidth,
     bool? autoHeight,
+    bool? isDate,
   }) => DocumentEditorObject(
     id: id,
     type: type,
@@ -93,6 +96,7 @@ class DocumentEditorObject {
     alignment: alignment ?? this.alignment,
     autoWidth: autoWidth ?? this.autoWidth,
     autoHeight: autoHeight ?? this.autoHeight,
+    isDate: isDate ?? this.isDate,
   );
 
   DocumentEditorObject deepCopy() => copyWith(

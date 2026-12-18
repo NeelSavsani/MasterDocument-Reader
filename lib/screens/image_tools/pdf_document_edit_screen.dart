@@ -366,10 +366,16 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   Future<void> _editSelectedText() async {
     final selected = _selectedTextObject;
     if (selected == null || _saving) return;
-    final edited = await showDialog<String>(
-      context: context,
-      builder: (_) => ImageEditorTextInputDialog(initial: selected.object.text),
-    );
+    final edited = selected.object.isDate
+        ? await pickFormattedDate(
+            context,
+            initialDateText: selected.object.text,
+          )
+        : await showDialog<String>(
+            context: context,
+            builder: (_) =>
+                ImageEditorTextInputDialog(initial: selected.object.text),
+          );
     if (!mounted || edited == null || edited.trim().isEmpty) return;
     final current = _selectedTextObject;
     if (current == null) return;
@@ -423,6 +429,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       alignment: obj.alignment,
       autoWidth: obj.autoWidth,
       autoHeight: obj.autoHeight,
+      isDate: obj.isDate,
     );
     setState(() {
       _objects.add(
@@ -723,9 +730,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   void _placeSign(_PageTap tap) {
     final tool = _pendingSign!;
     if (tool == PdfFillSignTool.date) {
-      final date = DateTime.now();
-      final text =
-          '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+      final text = formatPdfDate(DateTime.now());
       final pagePts = _pagePointsFor(tap.page);
       final resolved = CreatePdfTextLayout.resolveTextBox(
         DocumentEditorObject(
@@ -740,6 +745,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
           color: const Color(0xFF111111),
           autoWidth: true,
           autoHeight: true,
+          isDate: true,
         ),
         pageWidthPoints: pagePts.width,
         pageHeightPoints: pagePts.height,

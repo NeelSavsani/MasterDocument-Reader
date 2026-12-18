@@ -8,8 +8,6 @@ import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/models/pdf_fill_sign_item.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
-import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
-    show ImageEditorTextInputDialog;
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
@@ -222,11 +220,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     super.dispose();
   }
 
-  String _dateNow() {
-    final now = DateTime.now();
-    String two(int value) => value.toString().padLeft(2, '0');
-    return '${now.year}-${two(now.month)}-${two(now.day)}';
-  }
+  String _dateNow() => formatPdfDate(DateTime.now());
 
   Future<void> _chooseTool(PdfFillSignTool tool) async {
     PdfSignatureResult? signature;
@@ -291,6 +285,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
             color: const Color(0xFF111111),
             autoWidth: true,
             autoHeight: true,
+            isDate: true,
           ),
           pageWidthPoints: pagePts.width,
           pageHeightPoints: pagePts.height,
@@ -353,18 +348,18 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
   Future<void> _editSelectedDate() async {
     final selected = _selectedDate;
     if (selected == null || _saving) return;
-    final edited = await showDialog<String>(
-      context: context,
-      builder: (_) => ImageEditorTextInputDialog(initial: selected.object.text),
+    final edited = await pickFormattedDate(
+      context,
+      initialDateText: selected.object.text,
     );
-    if (!mounted || edited == null || edited.trim().isEmpty) return;
+    if (!mounted || edited == null) return;
     final current = _selectedDate;
     if (current == null) return;
     final pagePts = _pagePointsFor(current.pageIndex);
     _recordChange();
     _replaceDateObject(
       CreatePdfTextLayout.resolveTextBox(
-        current.object.copyWith(text: edited.trim()),
+        current.object.copyWith(text: edited),
         pageWidthPoints: pagePts.width,
         pageHeightPoints: pagePts.height,
       ),
@@ -394,6 +389,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
       alignment: obj.alignment,
       autoWidth: obj.autoWidth,
       autoHeight: obj.autoHeight,
+      isDate: obj.isDate,
     );
     setState(() {
       _dates.add(_PlacedDateText(pageIndex: selected.pageIndex, object: clone));

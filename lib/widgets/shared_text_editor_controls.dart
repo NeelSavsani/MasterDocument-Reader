@@ -605,3 +605,36 @@ class _PdfEditableTextOverlayBoxState extends State<PdfEditableTextOverlayBox> {
     ),
   );
 }
+
+/// Formats a calendar date in `YYYY-MM-DD` form for Fill & Sign date stamps.
+String formatPdfDate(DateTime date) {
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${date.year}-${two(date.month)}-${two(date.day)}';
+}
+
+/// Opens a calendar-only date picker so date objects cannot receive arbitrary text.
+Future<String?> pickFormattedDate(
+  BuildContext context, {
+  String? initialDateText,
+}) async {
+  final firstDate = DateTime(1900);
+  final lastDate = DateTime(2100);
+  final parsed = initialDateText != null
+      ? DateTime.tryParse(initialDateText.trim())
+      : null;
+  var initialDate = parsed ?? DateTime.now();
+  if (initialDate.isBefore(firstDate)) {
+    initialDate = firstDate;
+  } else if (initialDate.isAfter(lastDate)) {
+    initialDate = lastDate;
+  }
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: initialDate,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    initialEntryMode: DatePickerEntryMode.calendarOnly,
+  );
+  if (picked == null) return null;
+  return formatPdfDate(picked);
+}
