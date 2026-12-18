@@ -1,87 +1,114 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:masterdocumentreader/services/theme_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 
-class AppThemeScreen extends StatelessWidget {
+class AppThemeScreen extends StatefulWidget {
   const AppThemeScreen({super.key});
 
+  @override
+  State<AppThemeScreen> createState() => _AppThemeScreenState();
+}
+
+class _AppThemeScreenState extends State<AppThemeScreen> {
   static const _options = <(String, ThemeMode)>[
     ('System Default', ThemeMode.system),
     ('Light', ThemeMode.light),
     ('Dark', ThemeMode.dark),
   ];
 
+  late ThemeMode _pendingThemeMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _pendingThemeMode = ThemeController.instance.value;
+  }
+
+  Future<void> _applyTheme() async {
+    await ThemeController.instance.setThemeMode(_pendingThemeMode);
+
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  void _discardChanges() {
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final bg = AppTheme.backgroundOf(context);
     final textPrimary = AppTheme.textPrimaryOf(context);
 
-    return AnnotatedRegion(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
         backgroundColor: bg,
         body: SafeArea(
-          child: ValueListenableBuilder<ThemeMode>(
-            valueListenable: ThemeController.instance,
-            builder: (context, activeMode, _) => Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 2, 6, 0),
-                  child: SizedBox(
-                    height: 52,
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.arrow_back_ios_new, size: 19),
-                          color: textPrimary,
-                        ),
-                        Expanded(
-                          child: Text(
-                            'App Theme',
-                            style: TextStyle(
-                              color: textPrimary,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          tooltip: 'Confirm theme',
-                          icon: const Icon(Icons.check, size: 23),
-                          color: textPrimary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 15),
-                  child: Column(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 2, 6, 0),
+                child: SizedBox(
+                  height: 52,
+                  child: Row(
                     children: [
-                      for (var index = 0; index < _options.length; index++) ...[
-                        if (index > 0) const SizedBox(height: 10),
-                        _ThemeOption(
-                          title: _options[index].$1,
-                          selected: activeMode == _options[index].$2,
-                          onTap: () => unawaited(
-                            ThemeController.instance.setThemeMode(
-                              _options[index].$2,
-                            ),
+                      IconButton(
+                        onPressed: _discardChanges,
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new,
+                          size: 19,
+                        ),
+                        color: textPrimary,
+                      ),
+                      Expanded(
+                        child: Text(
+                          'App Theme',
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
+                      ),
+                      IconButton(
+                        onPressed: _applyTheme,
+                        tooltip: 'Apply theme',
+                        icon: const Icon(Icons.check, size: 23),
+                        color: textPrimary,
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 22),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Column(
+                  children: [
+                    for (var index = 0;
+                    index < _options.length;
+                    index++) ...[
+                      if (index > 0) const SizedBox(height: 10),
+                      _ThemeOption(
+                        title: _options[index].$1,
+                        selected:
+                        _pendingThemeMode == _options[index].$2,
+                        onTap: () {
+                          setState(() {
+                            _pendingThemeMode = _options[index].$2;
+                          });
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -103,6 +130,7 @@ class _ThemeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textPrimary = AppTheme.textPrimaryOf(context);
+
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
@@ -153,21 +181,23 @@ class _ThemeRadio extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: selected ? AppColors.selectedBlue : AppColors.mainGrey,
+          color: selected
+              ? AppColors.selectedBlue
+              : AppColors.mainGrey,
           width: 3,
         ),
       ),
       child: selected
           ? Center(
-              child: Container(
-                width: 11,
-                height: 11,
-                decoration: const BoxDecoration(
-                  color: AppColors.selectedBlue,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            )
+        child: Container(
+          width: 11,
+          height: 11,
+          decoration: const BoxDecoration(
+            color: AppColors.selectedBlue,
+            shape: BoxShape.circle,
+          ),
+        ),
+      )
           : null,
     );
   }
