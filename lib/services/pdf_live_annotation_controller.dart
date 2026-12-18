@@ -328,6 +328,11 @@ class PdfPageInkPainter extends CustomPainter {
     List<PdfInkStroke> strokes, {
     required double Function(PdfInkStroke stroke, Size size) strokeWidthForSize,
   }) {
+    // Ink is normalized to the page, but round caps and dots can extend past
+    // the page edge when their center is placed at x/y = 0 or 1. Clip the
+    // rendered marks to the page in every editor that uses this painter.
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
     for (final stroke in strokes) {
       if (stroke.points.isEmpty) continue;
       final strokeWidth = math.max(1.0, strokeWidthForSize(stroke, size));
@@ -356,6 +361,7 @@ class PdfPageInkPainter extends CustomPainter {
       }
       canvas.drawPath(path, paint);
     }
+    canvas.restore();
   }
 
   @override
