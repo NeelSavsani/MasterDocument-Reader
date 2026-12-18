@@ -64,6 +64,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   bool _dirty = false;
   _EditorTool _tool = _EditorTool.text;
   Color _brushColor = const Color(0xFFE53935);
+  bool _hasSelectedBrushColor = false;
   double _brushSize = 4;
   double _eraserSize = 4;
   bool _eraseMode = false;
@@ -1463,12 +1464,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   Widget _buildAnnotationControls() => PdfAnnotationControls(
     color: _brushColor,
+    hasSelectedColor: _hasSelectedBrushColor,
     brushSize: _brushSize,
     eraserSize: _eraserSize,
     eraseMode: _eraseMode,
     interactionController: _interaction,
     onColorChanged: (color) => setState(() {
       _brushColor = color;
+      _hasSelectedBrushColor = true;
       _eraseMode = false;
     }),
     onBrushSizeChanged: (size) => setState(() => _brushSize = size),

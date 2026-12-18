@@ -116,6 +116,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   bool _eraseMode = false;
   bool _saving = false;
   Color _color = const Color(0xFFE53935);
+  bool _hasSelectedBrushColor = false;
   double _brushSize = 4;
   double _eraserSize = 4;
   double _pendingSignatureAspect = 2.5;
@@ -1302,6 +1303,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     if (_tool == _PdfEditTool.annotate) {
       return PdfAnnotationControls(
         color: _color,
+        hasSelectedColor: _hasSelectedBrushColor,
         brushSize: _brushSize,
         eraserSize: _eraserSize,
         eraseMode: _eraseMode,
@@ -1313,6 +1315,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         onClear: _clearCurrentPageAnnotations,
         onColorChanged: (color) => setState(() {
           _color = color;
+          _hasSelectedBrushColor = true;
           _eraseMode = false;
         }),
         onBrushSizeChanged: (size) => setState(() => _brushSize = size),

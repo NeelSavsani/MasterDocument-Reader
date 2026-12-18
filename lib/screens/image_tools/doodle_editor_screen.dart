@@ -74,6 +74,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
   final List<_DoodleAction> _redo = <_DoodleAction>[];
   _DoodleTool _tool = _DoodleTool.brush;
   Color _color = Colors.white;
+  bool _hasSelectedColor = false;
   double _brushSize = 5;
   bool _comparing = false;
   bool _saving = false;
@@ -134,7 +135,12 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
 
   Future<void> _chooseCustomColor() async {
     final picked = await showAppColorPicker(context, initialColor: _color);
-    if (picked != null && mounted) setState(() => _color = picked);
+    if (picked != null && mounted) {
+      setState(() {
+        _color = picked;
+        _hasSelectedColor = true;
+      });
+    }
   }
 
   Future<void> _finish() async {
@@ -359,7 +365,10 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
       children: [
         for (final color in _palette)
           GestureDetector(
-            onTap: () => setState(() => _color = color),
+            onTap: () => setState(() {
+              _color = color;
+              _hasSelectedColor = true;
+            }),
             child: Container(
               width: 34,
               height: 34,
@@ -368,13 +377,13 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
                 color: color,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: _color == color
+                  color: _hasSelectedColor && _color == color
                       ? AppColors.selectedBlue
                       : AppTheme.borderOf(context),
-                  width: _color == color ? 3 : 1,
+                  width: _hasSelectedColor && _color == color ? 3 : 1,
                 ),
               ),
-              child: _color == color
+              child: _hasSelectedColor && _color == color
                   ? Icon(
                       Icons.check,
                       size: 20,
@@ -387,9 +396,9 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           ),
         AppColorPickerButton(
           onTap: _chooseCustomColor,
-          isCustomSelected: !_palette.any(
-            (c) => c.toARGB32() == _color.toARGB32(),
-          ),
+          isCustomSelected:
+              _hasSelectedColor &&
+              !_palette.any((c) => c.toARGB32() == _color.toARGB32()),
         ),
       ],
     ),

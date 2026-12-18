@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 class PdfAnnotationControls extends StatelessWidget {
   const PdfAnnotationControls({
     required this.color,
+    required this.hasSelectedColor,
     required this.brushSize,
     required this.eraserSize,
     required this.eraseMode,
@@ -46,6 +47,7 @@ class PdfAnnotationControls extends StatelessWidget {
   ];
 
   final Color color;
+  final bool hasSelectedColor;
   final double brushSize;
   final double eraserSize;
   final bool eraseMode;
@@ -133,12 +135,18 @@ class PdfAnnotationControls extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: AppTheme.outlineOf(context),
-                                    width: !eraseMode && swatch == color
+                                    width:
+                                        !eraseMode &&
+                                            hasSelectedColor &&
+                                            swatch == color
                                         ? 1.5
                                         : 1,
                                   ),
                                 ),
-                                child: !eraseMode && swatch == color
+                                child:
+                                    !eraseMode &&
+                                        hasSelectedColor &&
+                                        swatch == color
                                     ? Icon(
                                         Icons.check,
                                         size: 14,
@@ -156,6 +164,7 @@ class PdfAnnotationControls extends StatelessWidget {
                             onTap: () => _chooseCustomColor(context),
                             isCustomSelected:
                                 !eraseMode &&
+                                hasSelectedColor &&
                                 !palette.any(
                                   (c) => c.toARGB32() == color.toARGB32(),
                                 ),
