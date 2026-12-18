@@ -26,6 +26,7 @@ class PdfAnnotationControls extends StatelessWidget {
     this.onRedo,
     this.canRedo = false,
     this.onClear,
+    this.hidePaletteWhenErasing = false,
     super.key,
   }) : assert(
          interactionController != null || onDrawingEnabledChanged != null,
@@ -60,6 +61,7 @@ class PdfAnnotationControls extends StatelessWidget {
   final VoidCallback? onRedo;
   final bool canRedo;
   final VoidCallback? onClear;
+  final bool hidePaletteWhenErasing;
 
   Future<void> _chooseCustomColor(BuildContext context) async {
     final selected = await showAppColorPicker(context, initialColor: color);
@@ -104,57 +106,64 @@ class PdfAnnotationControls extends StatelessWidget {
                     onPressed: canRedo ? onRedo : null,
                     icon: Icon(Icons.redo, color: muted),
                   ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      children: [
-                        for (final swatch in palette)
-                          GestureDetector(
-                            onTap: () {
-                              onColorChanged(swatch);
-                              onEraseModeChanged(false);
-                              _activateDrawingMode();
-                            },
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 4),
-                              width: 23,
-                              height: 23,
-                              decoration: BoxDecoration(
-                                color: swatch,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppTheme.outlineOf(context),
-                                  width: !eraseMode && swatch == color ? 1.5 : 1,
+                if (eraseMode && hidePaletteWhenErasing)
+                  const Expanded(child: SizedBox.shrink())
+                else
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: [
+                          for (final swatch in palette)
+                            GestureDetector(
+                              onTap: () {
+                                onColorChanged(swatch);
+                                onEraseModeChanged(false);
+                                _activateDrawingMode();
+                              },
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 4,
                                 ),
+                                width: 23,
+                                height: 23,
+                                decoration: BoxDecoration(
+                                  color: swatch,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppTheme.outlineOf(context),
+                                    width: !eraseMode && swatch == color
+                                        ? 1.5
+                                        : 1,
+                                  ),
+                                ),
+                                child: !eraseMode && swatch == color
+                                    ? Icon(
+                                        Icons.check,
+                                        size: 14,
+                                        color: swatch.computeLuminance() > .5
+                                            ? Colors.black
+                                            : Colors.white,
+                                      )
+                                    : null,
                               ),
-                              child: !eraseMode && swatch == color
-                                  ? Icon(
-                                      Icons.check,
-                                      size: 14,
-                                      color: swatch.computeLuminance() > .5
-                                          ? Colors.black
-                                          : Colors.white,
-                                    )
-                                  : null,
                             ),
+                          AppColorPickerButton(
+                            size: 26,
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            tooltip: context.l10n.customColor,
+                            onTap: () => _chooseCustomColor(context),
+                            isCustomSelected:
+                                !eraseMode &&
+                                !palette.any(
+                                  (c) => c.toARGB32() == color.toARGB32(),
+                                ),
                           ),
-                        AppColorPickerButton(
-                          size: 26,
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          tooltip: context.l10n.customColor,
-                          onTap: () => _chooseCustomColor(context),
-                          isCustomSelected:
-                              !eraseMode &&
-                              !palette.any(
-                                (c) => c.toARGB32() == color.toARGB32(),
-                              ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 IconButton(
                   tooltip: context.l10n.eraser,
                   onPressed: () {
@@ -162,9 +171,7 @@ class PdfAnnotationControls extends StatelessWidget {
                     _activateDrawingMode();
                   },
                   style: IconButton.styleFrom(
-                    foregroundColor: eraseMode
-                        ? AppColors.selectedBlue
-                        : muted,
+                    foregroundColor: eraseMode ? AppColors.selectedBlue : muted,
                     backgroundColor: eraseMode
                         ? AppColors.selectedBlue.withValues(alpha: .14)
                         : Colors.transparent,

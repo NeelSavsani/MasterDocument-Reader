@@ -650,15 +650,12 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   void _eraseAt(int pageIndex, Offset point) {
     final pageRect = _pageRects[pageIndex];
     if (pageRect == null) return;
-    final hit = Offset(point.dx * pageRect.width, point.dy * pageRect.height);
-    _liveAnnotations.eraseWhere(
+    _liveAnnotations.eraseAt(
       pageIndex,
-      (stroke) => PdfAnnotationDrawing.strokeIntersectsEraser(
-        stroke: stroke,
-        center: hit,
-        eraserRadius: _eraserSize / 200 * pageRect.width,
-        pageSize: pageRect.size,
-      ),
+      point,
+      pageSize: pageRect.size,
+      eraserRadius: _eraserSize / 200 * pageRect.width,
+      strokeWidthForSize: (stroke, size) => stroke.width * size.width,
     );
   }
 
@@ -1304,6 +1301,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         brushSize: _brushSize,
         eraserSize: _eraserSize,
         eraseMode: _eraseMode,
+        hidePaletteWhenErasing: true,
         canUndo: _liveAnnotations.canUndoPage(_activeAnnotationPage),
         onUndo: _undoStroke,
         canRedo: _liveAnnotations.canRedoPage(_activeAnnotationPage),

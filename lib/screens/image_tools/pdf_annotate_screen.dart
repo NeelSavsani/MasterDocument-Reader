@@ -197,39 +197,13 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
 
   void _eraseAt(int pageIndex, Offset point) {
     final page = _viewerController.document.pages[pageIndex];
-    _liveAnnotations.eraseWhere(pageIndex, (stroke) {
-      final tolerance = _eraserSize + stroke.width / 2;
-      Offset toPagePoints(Offset normalized) =>
-          Offset(normalized.dx * page.width, normalized.dy * page.height);
-      final eraserPoint = toPagePoints(point);
-      for (var i = 0; i < stroke.points.length; i++) {
-        if ((toPagePoints(stroke.points[i]) - eraserPoint).distance <=
-            tolerance) {
-          return true;
-        }
-        if (i > 0 &&
-            _distanceToSegment(
-                  eraserPoint,
-                  toPagePoints(stroke.points[i - 1]),
-                  toPagePoints(stroke.points[i]),
-                ) <=
-                tolerance) {
-          return true;
-        }
-      }
-      return false;
-    });
-  }
-
-  double _distanceToSegment(Offset point, Offset a, Offset b) {
-    final delta = b - a;
-    final lengthSquared = delta.dx * delta.dx + delta.dy * delta.dy;
-    if (lengthSquared == 0) return (point - a).distance;
-    final projection =
-        (((point.dx - a.dx) * delta.dx + (point.dy - a.dy) * delta.dy) /
-                lengthSquared)
-            .clamp(0.0, 1.0);
-    return (point - (a + delta * projection)).distance;
+    _liveAnnotations.eraseAt(
+      pageIndex,
+      point,
+      pageSize: Size(page.width, page.height),
+      eraserRadius: _eraserSize,
+      strokeWidthForSize: (stroke, _) => stroke.width,
+    );
   }
 
   void _undo() {
@@ -294,10 +268,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
   }
 
   Future<void> _pickCustomColor() async {
-    final result = await showAppColorPicker(
-      context,
-      initialColor: _brushColor,
-    );
+    final result = await showAppColorPicker(context, initialColor: _brushColor);
     if (result == null || !mounted) return;
     setState(() {
       _brushColor = result;
@@ -371,32 +342,37 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   onPressed: canRedo ? _redo : null,
                   icon: const Icon(Icons.redo),
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final color in _palette)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: _buildColorButton(color),
-                          ),
-                        AppColorPickerButton(
-                          size: 28,
-                          margin: const EdgeInsets.symmetric(horizontal: 5),
-                          tooltip: 'Custom color',
-                          onTap: _pickCustomColor,
-                          isCustomSelected:
-                              !_eraseMode &&
-                              !_palette.any(
-                                (c) => c.toARGB32() == _brushColor.toARGB32(),
+                if (_eraseMode)
+                  const Expanded(child: SizedBox.shrink())
+                else
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final color in _palette)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
                               ),
-                        ),
-                      ],
+                              child: _buildColorButton(color),
+                            ),
+                          AppColorPickerButton(
+                            size: 28,
+                            margin: const EdgeInsets.symmetric(horizontal: 5),
+                            tooltip: 'Custom color',
+                            onTap: _pickCustomColor,
+                            isCustomSelected:
+                                !_eraseMode &&
+                                !_palette.any(
+                                  (c) => c.toARGB32() == _brushColor.toARGB32(),
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 IconButton.filledTonal(
                   tooltip: _eraseMode ? 'Eraser active' : 'Eraser',
                   onPressed: () {

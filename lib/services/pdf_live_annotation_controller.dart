@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
+import 'package:masterdocumentreader/services/pdf_annotation_drawing.dart';
 
 /// Shared live freehand stroke, eraser, and per-page undo/redo controller.
 ///
@@ -99,15 +100,49 @@ class PdfLiveAnnotationController extends ChangeNotifier {
     _lastErasePoint = normalizedPoint;
   }
 
-  bool eraseWhere(
-    int pageIndex,
-    bool Function(PdfInkStroke stroke) predicate,
-  ) {
+  bool eraseWhere(int pageIndex, bool Function(PdfInkStroke stroke) predicate) {
     final pageStrokes = _strokes[pageIndex];
     if (pageStrokes == null || pageStrokes.isEmpty) return false;
     final beforeCount = pageStrokes.length;
     pageStrokes.removeWhere(predicate);
     if (pageStrokes.length == beforeCount) return false;
+    notifyListeners();
+    return true;
+  }
+
+  /// Erases only the parts of strokes covered by a circular eraser, splitting
+  /// strokes where the eraser passes through them so the remaining ink stays.
+  bool eraseAt(
+    int pageIndex,
+    Offset normalizedPoint, {
+    required Size pageSize,
+    required double eraserRadius,
+    required double Function(PdfInkStroke stroke, Size pageSize)
+    strokeWidthForSize,
+  }) {
+    final pageStrokes = _strokes[pageIndex];
+    if (pageStrokes == null || pageStrokes.isEmpty) return false;
+
+    var changed = false;
+    final updated = <PdfInkStroke>[];
+    for (final stroke in pageStrokes) {
+      final remaining = PdfAnnotationDrawing.eraseStroke(
+        stroke: stroke,
+        center: normalizedPoint,
+        eraserRadius: eraserRadius,
+        strokeWidth: strokeWidthForSize(stroke, pageSize),
+        pageSize: pageSize,
+      );
+      if (remaining == null) {
+        updated.add(stroke);
+      } else {
+        updated.addAll(remaining);
+        changed = true;
+      }
+    }
+    if (!changed) return false;
+
+    _strokes[pageIndex] = updated;
     notifyListeners();
     return true;
   }
@@ -283,12 +318,7 @@ class PdfPageInkPainter extends CustomPainter {
       pageIndex,
       externalCommittedStrokes: externalStrokesForPage?.call(pageIndex),
     );
-    drawStrokes(
-      canvas,
-      size,
-      strokes,
-      strokeWidthForSize: strokeWidthForSize,
-    );
+    drawStrokes(canvas, size, strokes, strokeWidthForSize: strokeWidthForSize);
   }
 
   static void drawStrokes(

@@ -86,7 +86,8 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
     );
   }
 
-  void _startAction(DragStartDetails details) {
+  void _startAction(DragDownDetails details) {
+    if (_imageRect.isEmpty) return;
     final point = _normalizedPoint(details.localPosition);
     final action = _DoodleAction(
       tool: _tool,
@@ -195,7 +196,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           _buildHeader(),
           Expanded(child: _buildCanvas()),
           _buildHistoryAndSize(),
-          _buildPalette(),
+          if (_tool != _DoodleTool.eraser) _buildPalette(),
           _buildTools(),
         ],
       ),
@@ -283,10 +284,12 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
               child: ClipRect(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onPanStart: _startAction,
+                  onPanDown: _startAction,
                   onPanUpdate: _updateAction,
                   child: SizedBox.expand(
-                    child: CustomPaint(painter: _DoodlePainter(_actions)),
+                    child: CustomPaint(
+                      painter: _DoodlePainter(List.of(_actions)),
+                    ),
                   ),
                 ),
               ),
@@ -486,7 +489,7 @@ class _DoodlePainter extends CustomPainter {
     switch (tool) {
       case _DoodleTool.brush:
       case _DoodleTool.eraser:
-        if (points.length == 1) {
+        if (points.every((point) => point == start)) {
           final dotPaint = Paint()
             ..color = paint.color
             ..style = PaintingStyle.fill
