@@ -1759,7 +1759,7 @@ class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
               ),
             ),
             child: ColoredBox(
-              color: Colors.white,
+              color: AppTheme.backgroundOf(context),
               child: CustomPaint(
                 painter: _SignatureDialogPainter(_paths),
                 child: const SizedBox.expand(),
