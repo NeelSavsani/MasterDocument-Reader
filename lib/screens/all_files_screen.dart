@@ -320,7 +320,8 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     key: PageStorageKey<String>('category_files_$categoryKey'),
     categoryKey: categoryKey,
     emptyTitle: _titleForCategory(categoryKey),
-    isSavedCollection: categoryKey == 'bookmarks' || categoryKey == 'recent',
+    isSavedCollection:
+        categoryKey == 'bookmarks' || categoryKey == 'recent',
     isLoading: _isLoading,
     hasAccess: _hasAccess,
     isRequestingAccess: _isRequestingAccess,
@@ -360,10 +361,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                         children: [
                           IconButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(
-                              Icons.arrow_back_ios_new,
-                              size: 18,
-                            ),
+                            icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                             color: headerFg,
                           ),
                           Expanded(
@@ -385,12 +383,20 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                               ),
                             ),
                             tooltip: 'Search',
-                            icon: Icon(Icons.search, color: headerFg, size: 24),
+                            icon: Icon(
+                              Icons.search,
+                              color: headerFg,
+                              size: 24,
+                            ),
                           ),
                           IconButton(
                             onPressed: _showSortOptions,
                             tooltip: 'Sort files',
-                            icon: Icon(Icons.sort, color: headerFg, size: 23),
+                            icon: Icon(
+                              Icons.sort,
+                              color: headerFg,
+                              size: 23,
+                            ),
                           ),
                         ],
                       ),
