@@ -73,6 +73,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
   final List<_DoodleAction> _actions = <_DoodleAction>[];
   final List<_DoodleAction> _redo = <_DoodleAction>[];
   _DoodleTool _tool = _DoodleTool.brush;
+  bool _hasSelectedBottomTool = false;
   Color _color = Colors.white;
   bool _hasSelectedColor = false;
   double _brushSize = 5;
@@ -414,9 +415,12 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
       separatorBuilder: (_, _) => const SizedBox(width: 4),
       itemBuilder: (context, index) {
         final tool = _DoodleTool.values[index];
-        final selected = tool == _tool;
+        final selected = _hasSelectedBottomTool && tool == _tool;
         return InkWell(
-          onTap: () => setState(() => _tool = tool),
+          onTap: () => setState(() {
+            _tool = tool;
+            _hasSelectedBottomTool = true;
+          }),
           borderRadius: BorderRadius.circular(8),
           child: Container(
             width: 76,

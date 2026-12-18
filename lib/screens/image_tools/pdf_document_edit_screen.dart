@@ -108,6 +108,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   final Map<int, Offset> _tapDownPositions = {};
   bool _multiTouchTapCancelled = false;
   _PdfEditTool _tool = _PdfEditTool.text;
+  bool _hasSelectedBottomTool = false;
   PdfFillSignTool? _pendingSign;
   String? _pendingImagePath;
   List<List<Offset>>? _pendingSignature;
@@ -351,6 +352,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     );
     setState(() {
       _tool = _PdfEditTool.text;
+      _hasSelectedBottomTool = true;
       _pendingImagePath = null;
       _pendingSign = null;
       _objects.add(_PlacedDocObject(pageIndex: pageIndex, object: object));
@@ -548,6 +550,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       if (selected == null || !mounted) return;
       setState(() {
         _tool = _PdfEditTool.image;
+        _hasSelectedBottomTool = true;
         _pendingImagePath = selected.path;
         _selectedObjectId = null;
         _selectedSignId = null;
@@ -598,6 +601,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     }
     setState(() {
       _tool = _PdfEditTool.fillSign;
+      _hasSelectedBottomTool = true;
       _pendingSign = tool;
       _pendingSignature = signature;
       _selectedObjectId = null;
@@ -1247,11 +1251,12 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
           ? null
           : () {
               setState(() {
-                _tool = tool;
                 _selectedObjectId = null;
                 _selectedSignId = null;
                 _interaction.resetToNavigation();
                 if (tool == _PdfEditTool.annotate) {
+                  _tool = tool;
+                  _hasSelectedBottomTool = true;
                   _pendingImagePath = null;
                   _pendingSign = null;
                 }
@@ -1277,8 +1282,8 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
           children: [
             Icon(
               _toolIcons[tool],
-              color: _tool == tool
-                  ? AppColors.selectedBlue
+              color: _hasSelectedBottomTool && _tool == tool
+                  ? AppTheme.primaryBlue
                   : AppTheme.textMutedOf(context),
               size: 23,
             ),
@@ -1287,8 +1292,8 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
               _toolNames[tool]!,
               maxLines: 1,
               style: TextStyle(
-                color: _tool == tool
-                    ? AppColors.selectedBlue
+                color: _hasSelectedBottomTool && _tool == tool
+                    ? AppTheme.primaryBlue
                     : AppTheme.textMutedOf(context),
                 fontSize: 10,
               ),

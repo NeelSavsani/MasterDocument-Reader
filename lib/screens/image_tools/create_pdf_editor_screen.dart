@@ -63,6 +63,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   bool _saving = false;
   bool _dirty = false;
   _EditorTool _tool = _EditorTool.text;
+  _EditorTool? _selectedBottomTool;
   Color _brushColor = const Color(0xFFE53935);
   bool _hasSelectedBrushColor = false;
   double _brushSize = 4;
@@ -328,6 +329,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       newPageIndex = _pages.length - 1;
       _activePage = newPageIndex;
       _selectedObjectId = null;
+      _selectedBottomTool = _EditorTool.addPage;
       _tool = _EditorTool.text;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -364,6 +366,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       );
       _currentPage.objects.add(object);
       _selectedObjectId = object.id;
+      _selectedBottomTool = _EditorTool.addText;
       _tool = _EditorTool.text;
     });
   }
@@ -749,6 +752,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           );
           _currentPage.objects.add(object);
           _selectedObjectId = object.id;
+          _selectedBottomTool = _EditorTool.image;
           _tool = _EditorTool.text;
         });
       }
@@ -843,6 +847,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       );
       _currentPage.objects.add(signature);
       _selectedObjectId = signature.id;
+      _selectedBottomTool = _EditorTool.sign;
       _tool = _EditorTool.text;
     });
   }
@@ -1510,6 +1515,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           () async {
             setState(() {
               _tool = _EditorTool.annotate;
+              _selectedBottomTool = _EditorTool.annotate;
               _selectedObjectId = null;
             });
           },
@@ -1530,7 +1536,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     String label,
     Future<void> Function() onTap,
   ) {
-    final active = _tool == tool;
+    final active = tool == _EditorTool.annotate
+        ? _tool == _EditorTool.annotate
+        : _tool != _EditorTool.annotate && _selectedBottomTool == tool;
     return Expanded(
       child: InkWell(
         onTap: _saving
@@ -1547,7 +1555,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
               Icon(
                 icon,
                 color: active
-                    ? AppColors.selectedBlue
+                    ? AppTheme.primaryBlue
                     : AppTheme.textMutedOf(context),
                 size: 22,
               ),
@@ -1559,7 +1567,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                   maxLines: 1,
                   style: TextStyle(
                     color: active
-                        ? AppColors.selectedBlue
+                        ? AppTheme.primaryBlue
                         : AppTheme.textMutedOf(context),
                     fontSize: 10,
                   ),
