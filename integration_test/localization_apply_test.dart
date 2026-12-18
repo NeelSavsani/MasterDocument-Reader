@@ -36,13 +36,22 @@ void main() {
       expect(LocaleCatalog.findById('hi')?.translationStatus,
           TranslationStatus.complete);
       expect(LocaleCatalog.findById('gu')?.translationStatus,
-          TranslationStatus.partial);
+          TranslationStatus.complete);
+      expect(
+        LocaleCatalog.findById('ay')?.translationStatus,
+        TranslationStatus.partial,
+      );
+      expect(LocaleCatalog.translatedLocales, contains(const Locale('ay')));
+      expect(LocaleCatalog.findById('zh-Hans')?.translationStatus,
+          TranslationStatus.complete);
+      expect(LocaleCatalog.findById('zh-Hans')?.locale,
+          const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'));
       expect(LocaleCatalog.findById('zu')?.translationStatus,
           TranslationStatus.awaitingTranslation);
 
-      expect(LocaleCatalog.completeTranslationCount, 2);
-      expect(LocaleCatalog.partialTranslationCount, 6);
-      expect(LocaleCatalog.awaitingTranslationCount, 175);
+      expect(LocaleCatalog.completeTranslationCount, 29);
+      expect(LocaleCatalog.partialTranslationCount, 1);
+      expect(LocaleCatalog.awaitingTranslationCount, 153);
     });
 
     testWidgets(
@@ -168,7 +177,7 @@ void main() {
         await ThemeController.instance.setThemeMode(ThemeMode.dark);
         await tester.pumpAndSettle();
 
-        // Scenario 12: Switch to partial language Gujarati -> Apply -> verify Gujarati + English fallback!
+        // Scenario 12: Switch to complete Gujarati -> Apply -> verify full Gujarati tools!
         await tester.enterText(
           find.byKey(const ValueKey('language_search_field')),
           'Gujarati',
@@ -183,12 +192,12 @@ void main() {
         expect(find.text('સેટિંગ્સ'), findsWidgets);
         expect(find.text('એપની ભાષા'), findsOneWidget);
 
-        // Go to Dashboard: translated section label renders Gujarati, untranslated tool labels fall back to English!
+        // Go to Dashboard: all Gujarati tool labels render properly.
         await tester.tap(find.text('બધી ફાઇલો').last);
         await tester.pumpAndSettle();
         expect(find.text('ટૂલ્સ'), findsOneWidget);
-        expect(find.text('Create PDF'), findsOneWidget);
-        expect(find.text('Edit Text'), findsOneWidget);
+        expect(find.text('PDF બનાવો'), findsOneWidget);
+        expect(find.text('ટેક્સ્ટ સંપાદિત કરો'), findsOneWidget);
 
         // Clean up back to English default at end of test.
         await resetLocaleAndThemeToEnglishDark();

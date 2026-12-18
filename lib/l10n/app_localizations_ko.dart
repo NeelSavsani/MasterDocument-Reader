@@ -1,0 +1,722 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Korean (`ko`).
+class AppLocalizationsKo extends AppLocalizations {
+  AppLocalizationsKo([String locale = 'ko']) : super(locale);
+
+  @override
+  String get appName => 'Master Document Reader';
+
+  @override
+  String get ok => '확인';
+
+  @override
+  String get yes => '예';
+
+  @override
+  String get no => '아니요';
+
+  @override
+  String get cancel => '취소';
+
+  @override
+  String get apply => '적용';
+
+  @override
+  String get save => '저장';
+
+  @override
+  String get done => '완료';
+
+  @override
+  String get create => '만들기';
+
+  @override
+  String get next => '다음';
+
+  @override
+  String get start => '시작';
+
+  @override
+  String get back => '뒤로';
+
+  @override
+  String get close => '닫기';
+
+  @override
+  String get clear => '지우기';
+
+  @override
+  String get retry => '다시 시도';
+
+  @override
+  String get tryAgain => '다시 시도';
+
+  @override
+  String get open => '열기';
+
+  @override
+  String get share => '공유';
+
+  @override
+  String get details => '세부 정보';
+
+  @override
+  String get search => '검색';
+
+  @override
+  String get undo => '실행 취소';
+
+  @override
+  String get redo => '다시 실행';
+
+  @override
+  String get delete => '삭제';
+
+  @override
+  String get duplicate => '복제';
+
+  @override
+  String get edit => '편집';
+
+  @override
+  String get copy => '복사';
+
+  @override
+  String get rotate => '회전';
+
+  @override
+  String get confirm => '확인';
+
+  @override
+  String get discard => '버리기';
+
+  @override
+  String get keepEditing => '계속 편집';
+
+  @override
+  String get gotIt => '알겠습니다';
+
+  @override
+  String get allow => '허용';
+
+  @override
+  String get openSettings => '설정 열기';
+
+  @override
+  String get moreOptions => '더보기';
+
+  @override
+  String get exitPrompt => '정말 종료하시겠습니까?';
+
+  @override
+  String get permissionRequiredTitle => '권한 필요';
+
+  @override
+  String get permissionRequiredBodyBefore => '기기에서 문서를 읽고 편집하려면 ';
+
+  @override
+  String get permissionRequiredBodyAfter => '의 모든 파일 액세스를 허용하세요';
+
+  @override
+  String get couldNotOpenPermissionSettings => 'Android 권한 설정을 열 수 없습니다';
+
+  @override
+  String get languageTitle => '언어';
+
+  @override
+  String get searchLanguages => '언어 검색';
+
+  @override
+  String get confirmLanguage => '언어 확인';
+
+  @override
+  String get applyLanguage => '적용';
+
+  @override
+  String get systemDefault => '기본값';
+
+  @override
+  String get systemDefaultSubtitle => '시스템 언어 사용';
+
+  @override
+  String get currentlyApplied => '현재';
+
+  @override
+  String get noMatchingLanguages => '일치하는 언어가 없습니다';
+
+  @override
+  String get translationComplete => '전체 번역';
+
+  @override
+  String get translationPartial => '부분 번역(영어 대체)';
+
+  @override
+  String get translationAwaiting => '영어 대체(번역 대기 중)';
+
+  @override
+  String translationAwaitingNotice(String language) {
+    return '$language에 대한 전체 번역이 아직 제공되지 않습니다. 번역이 추가될 때까지 영어로 표시됩니다.';
+  }
+
+  @override
+  String get allFiles => '모든 파일';
+
+  @override
+  String get directories => '폴더';
+
+  @override
+  String get settings => '설정';
+
+  @override
+  String get toolsSection => '도구';
+
+  @override
+  String filesCount(String count) {
+    return '파일 $count개';
+  }
+
+  @override
+  String get accessNeeded => '권한 필요';
+
+  @override
+  String get waitingForStorageAccess => '저장소 액세스 대기 중…';
+
+  @override
+  String get allowStorageAccessToCount => '파일 수를 계산하려면 저장소 액세스를 허용하세요';
+
+  @override
+  String get cameraPermissionRequired => '카메라 권한 필요';
+
+  @override
+  String get cameraPermissionMessage => '문서를 스캔하려면 설정에서 카메라 액세스를 허용하세요.';
+
+  @override
+  String get cameraAccessNeeded => '문서를 스캔하려면 카메라 액세스가 필요합니다.';
+
+  @override
+  String get couldNotOpenCamera => '카메라를 열 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get categoryAll => '전체';
+
+  @override
+  String get categoryPdf => 'PDF';
+
+  @override
+  String get categoryWord => 'Word';
+
+  @override
+  String get categoryExcel => 'Excel';
+
+  @override
+  String get categoryPpt => 'PPT';
+
+  @override
+  String get categoryTxt => 'TXT';
+
+  @override
+  String get categoryBookmark => '북마크';
+
+  @override
+  String get categoryRecent => '최근';
+
+  @override
+  String get toolImageToPdf => '이미지를 PDF로';
+
+  @override
+  String get toolScanToPdf => '스캔하여 PDF로';
+
+  @override
+  String get toolCreatePdf => 'PDF 만들기';
+
+  @override
+  String get toolPdfToWord => 'PDF를 Word로';
+
+  @override
+  String get toolWordToPdf => 'Word를 PDF로';
+
+  @override
+  String get toolPdfToImage => 'PDF를 이미지로';
+
+  @override
+  String get toolPptToPdf => 'PPT를 PDF로';
+
+  @override
+  String get toolEditText => '텍스트 편집';
+
+  @override
+  String get toolAnnotatePdf => 'PDF 주석';
+
+  @override
+  String get toolAddText => '텍스트 추가';
+
+  @override
+  String get toolFillSignPdf => 'PDF 채우기 및 서명';
+
+  @override
+  String get toolMergePdf => 'PDF 병합';
+
+  @override
+  String get toolSplitPdf => 'PDF 분할';
+
+  @override
+  String get toolManagePages => '페이지 관리';
+
+  @override
+  String get toolCompressPdf => 'PDF 압축';
+
+  @override
+  String get sortFiles => '파일 정렬';
+
+  @override
+  String get sortBy => '정렬 기준';
+
+  @override
+  String get sortOrder => '정렬 순서';
+
+  @override
+  String get sortName => '이름';
+
+  @override
+  String get sortDate => '날짜';
+
+  @override
+  String get sortFileSize => '파일 크기';
+
+  @override
+  String get sortFileType => '파일 유형';
+
+  @override
+  String get sortAscending => '오름차순';
+
+  @override
+  String get sortDescending => '내림차순';
+
+  @override
+  String get storageAccessNeededToShowFiles => '파일을 표시하려면 저장소 액세스가 필요합니다';
+
+  @override
+  String get waitingForAccess => '권한 대기 중…';
+
+  @override
+  String get allowStorageAccess => '저장소 액세스 허용';
+
+  @override
+  String get noRecentFiles => '최근 파일이 없습니다';
+
+  @override
+  String get noBookmarkedFiles => '북마크된 파일이 없습니다';
+
+  @override
+  String noCategoryFilesFound(String category) {
+    return '$category 파일이 없습니다';
+  }
+
+  @override
+  String get searchForFiles => '파일 검색...';
+
+  @override
+  String get clearSearch => '검색 지우기';
+
+  @override
+  String get storageAccessNeededToSearch => '파일을 검색하려면 저장소 액세스가 필요합니다';
+
+  @override
+  String get noFilesFound => '파일을 찾을 수 없습니다';
+
+  @override
+  String get noMatchingFiles => '일치하는 파일이 없습니다';
+
+  @override
+  String get searchFolders => '폴더 검색';
+
+  @override
+  String get internalStorage => '내부 저장소';
+
+  @override
+  String get storageAccessNeededDirectories => '폴더를 표시하려면 저장소 액세스가 필요합니다';
+
+  @override
+  String get noMatchingFoldersOrFiles => '일치하는 폴더 또는 파일이 없습니다';
+
+  @override
+  String get emptyDirectory => '폴더나 문서가 없습니다';
+
+  @override
+  String get generalSection => '일반';
+
+  @override
+  String get othersSection => '기타';
+
+  @override
+  String get appTheme => '앱 테마';
+
+  @override
+  String get appLanguage => '앱 언어';
+
+  @override
+  String get rateUs => '평가하기';
+
+  @override
+  String get feedbackOrSuggestions => '피드백 또는 제안';
+
+  @override
+  String get moreApps => '더 많은 앱';
+
+  @override
+  String get privacyAndPolicy => '개인정보 처리방침';
+
+  @override
+  String get shareApp => '앱 공유';
+
+  @override
+  String get searchSettings => '설정 검색...';
+
+  @override
+  String get closeSearch => '검색 닫기';
+
+  @override
+  String get noMatchingSettings => '일치하는 설정이 없습니다';
+
+  @override
+  String get themeSystemDefault => '시스템 기본값';
+
+  @override
+  String get themeLight => '라이트';
+
+  @override
+  String get themeDark => '다크';
+
+  @override
+  String get applyTheme => '테마 적용';
+
+  @override
+  String get unableOpenFileAccessSettings => 'Android 파일 액세스 설정을 열 수 없습니다.';
+
+  @override
+  String get noEmailAppAvailable => '이 기기에서 사용할 수 있는 이메일 앱이 없습니다.';
+
+  @override
+  String get unableOpenEmailApp => '이메일 앱을 열 수 없습니다.';
+
+  @override
+  String get selectAFile => '파일 선택';
+
+  @override
+  String get searchPdfs => 'PDF 검색';
+
+  @override
+  String get searchWordDocuments => 'Word 문서 검색';
+
+  @override
+  String get searchPowerPointFiles => 'PowerPoint 파일 검색';
+
+  @override
+  String get couldNotAccessDeviceFiles => '기기 파일에 액세스할 수 없습니다.';
+
+  @override
+  String get couldNotScanEditableText => '이 PDF에서 편집 가능한 텍스트를 스캔할 수 없습니다.';
+
+  @override
+  String get noEditingTextFound => '편집할 텍스트를 찾을 수 없습니다. 다른 파일을 선택하세요';
+
+  @override
+  String get couldNotOpenManagePages => '페이지 관리를 위해 이 PDF를 열 수 없습니다.';
+
+  @override
+  String get couldNotOpenAnnotate => '주석 달기를 위해 이 PDF를 열 수 없습니다.';
+
+  @override
+  String get couldNotOpenFillSign => '채우기 및 서명을 위해 이 PDF를 열 수 없습니다.';
+
+  @override
+  String get couldNotOpenAddText => '편집을 위해 이 PDF를 열 수 없습니다.';
+
+  @override
+  String get pdfPagesUpdatedNotice => 'PDF 페이지가 업데이트되어 다운로드 폴더에 저장되었습니다.';
+
+  @override
+  String get fileName => '파일 이름';
+
+  @override
+  String get enterFileName => '파일 이름 입력';
+
+  @override
+  String get validPdfFilename => '유효한 PDF 파일 이름을 입력하세요.';
+
+  @override
+  String get clearFilename => '파일 이름 지우기';
+
+  @override
+  String get pageSize => '페이지 크기';
+
+  @override
+  String get pageColor => '페이지 색상';
+
+  @override
+  String get orientation => '방향';
+
+  @override
+  String get pageCount => '페이지 수';
+
+  @override
+  String get portrait => '세로';
+
+  @override
+  String get landscape => '가로';
+
+  @override
+  String get addPage => '페이지 추가';
+
+  @override
+  String get addText => '텍스트 추가';
+
+  @override
+  String get addImage => '이미지 추가';
+
+  @override
+  String get annotate => '주석';
+
+  @override
+  String get fillAndSign => '채우기 및 서명';
+
+  @override
+  String get closeEditor => '편집기 닫기';
+
+  @override
+  String get help => '도움말';
+
+  @override
+  String get createPdf => 'PDF 만들기';
+
+  @override
+  String get addSelectedImages => '선택한 이미지 추가';
+
+  @override
+  String get useSignature => '서명 사용';
+
+  @override
+  String get tapToAddSymbol => '기호를 추가하려면 아무 곳이나 탭하세요';
+
+  @override
+  String get textCopied => '텍스트가 클립보드에 복사되었습니다';
+
+  @override
+  String get pdfEditedSuccessfully => 'PDF가 성공적으로 편집되었습니다';
+
+  @override
+  String get pdfFilledSignedSuccessfully => 'PDF 채우기 및 서명이 완료되었습니다';
+
+  @override
+  String get enterText => '텍스트 입력';
+
+  @override
+  String get autoFit => '자동 맞춤';
+
+  @override
+  String get bold => '굵게';
+
+  @override
+  String get italic => '기울임꼴';
+
+  @override
+  String get underline => '밑줄';
+
+  @override
+  String get strikethrough => '취소선';
+
+  @override
+  String get chooseColor => '색상 선택';
+
+  @override
+  String get useColor => '색상 사용';
+
+  @override
+  String get customColor => '사용자 지정 색상';
+
+  @override
+  String get eraser => '지우개';
+
+  @override
+  String get clearAnnotationsOnPage => '이 페이지의 주석 모두 지우기';
+
+  @override
+  String get smallSize => '작은 크기';
+
+  @override
+  String get mediumSize => '중간 크기';
+
+  @override
+  String get largeSize => '큰 크기';
+
+  @override
+  String get lowQuality => '낮은 품질';
+
+  @override
+  String get goodQuality => '좋은 품질';
+
+  @override
+  String get bestQuality => '최고 품질';
+
+  @override
+  String get customRange => '사용자 지정 범위';
+
+  @override
+  String get customRangeSubtitle => '사용자 지정 범위로 분할';
+
+  @override
+  String get fixedRange => '고정 범위';
+
+  @override
+  String get fixedRangeSubtitle => '고정 페이지 간격으로 분할';
+
+  @override
+  String get addPdfs => 'PDF 추가';
+
+  @override
+  String removeItem(String name) {
+    return '$name 제거';
+  }
+
+  @override
+  String get removeOutput => '출력 제거';
+
+  @override
+  String get editFilename => '파일 이름 편집';
+
+  @override
+  String renameType(String fileType) {
+    return '$fileType 이름 바꾸기';
+  }
+
+  @override
+  String get backToDashboard => '대시보드로 돌아가기';
+
+  @override
+  String get viewLocally => '로컬에서 보기';
+
+  @override
+  String get compress => '압축';
+
+  @override
+  String get compressingPdf => 'PDF 압축 중...';
+
+  @override
+  String get convertToWord => 'Word로 변환';
+
+  @override
+  String get convertToPdf => 'PDF로 변환';
+
+  @override
+  String get viewOptions => '보기 옵션';
+
+  @override
+  String get goToPage => '페이지로 이동';
+
+  @override
+  String get printAction => '인쇄';
+
+  @override
+  String get presentInFullscreen => '전체 화면 발표';
+
+  @override
+  String get exitPresentation => '발표 종료';
+
+  @override
+  String get searchInDocument => '문서에서 검색';
+
+  @override
+  String get searchInPdf => 'PDF에서 검색';
+
+  @override
+  String get searchInPresentation => '프레젠테이션에서 검색';
+
+  @override
+  String get storagePath => '저장 경로';
+
+  @override
+  String get lastModified => '마지막 수정';
+
+  @override
+  String get lastViewed => '마지막 열람';
+
+  @override
+  String get unableToOpenFile => '이 파일을 열 수 없습니다.';
+
+  @override
+  String get unableToShareFile => '이 파일을 공유할 수 없습니다.';
+
+  @override
+  String get unableToUpdateBookmark => '북마크를 업데이트할 수 없습니다.';
+
+  @override
+  String get sharingNotAvailable => '이 기기에서는 공유 기능을 사용할 수 없습니다.';
+
+  @override
+  String get printingNotAvailablePdf => 'PDF 인쇄는 Android에서 지원됩니다.';
+
+  @override
+  String get sharingNotAvailablePdf => 'PDF 공유는 Android에서 지원됩니다.';
+
+  @override
+  String get printingNotAvailableExcel => 'Excel 파일 인쇄는 아직 지원되지 않습니다.';
+
+  @override
+  String get printingNotAvailablePpt => 'PowerPoint 파일 인쇄는 아직 지원되지 않습니다.';
+
+  @override
+  String get printingNotAvailableTxt => '텍스트 파일 인쇄는 아직 지원되지 않습니다.';
+
+  @override
+  String get printingNotAvailableWord => 'Word 문서 인쇄는 아직 지원되지 않습니다.';
+
+  @override
+  String get couldNotSaveConvertedPdf => '변환된 PDF를 저장할 수 없습니다.';
+
+  @override
+  String get crop => '자르기';
+
+  @override
+  String get doodle => '그리기';
+
+  @override
+  String get textTool => '텍스트';
+
+  @override
+  String get leftLabel => '왼쪽';
+
+  @override
+  String get rightLabel => '오른쪽';
+
+  @override
+  String get removePage => '페이지 제거';
+
+  @override
+  String addPagesCount(int count) {
+    return '$count페이지 추가';
+  }
+
+  @override
+  String get couldNotLoadImage => '이 이미지를 불러올 수 없습니다.';
+
+  @override
+  String get couldNotCropImages => '선택한 이미지를 자를 수 없습니다.';
+
+  @override
+  String get couldNotExportDoodle => '그림을 내보낼 수 없습니다.';
+
+  @override
+  String get couldNotFinishProcessingImages => '이미지 처리를 완료할 수 없습니다.';
+
+  @override
+  String get couldNotOpenDoodleEditor => '그리기 편집기를 열 수 없습니다.';
+
+  @override
+  String get couldNotOpenTextEditor => '텍스트 편집기를 열 수 없습니다.';
+}

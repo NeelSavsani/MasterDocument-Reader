@@ -34,7 +34,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get done => 'Fertig';
 
   @override
-  String get create => 'Create';
+  String get create => 'Erstellen';
 
   @override
   String get next => 'Weiter';
@@ -49,19 +49,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get close => 'Schließen';
 
   @override
-  String get clear => 'Clear';
+  String get clear => 'Löschen';
 
   @override
-  String get retry => 'Retry';
+  String get retry => 'Erneut versuchen';
 
   @override
-  String get tryAgain => 'Try again';
+  String get tryAgain => 'Erneut versuchen';
 
   @override
-  String get open => 'Open';
+  String get open => 'Öffnen';
 
   @override
-  String get share => 'Share';
+  String get share => 'Teilen';
 
   @override
   String get details => 'Details';
@@ -70,16 +70,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get search => 'Suchen';
 
   @override
-  String get undo => 'Undo';
+  String get undo => 'Rückgängig';
 
   @override
-  String get redo => 'Redo';
+  String get redo => 'Wiederholen';
 
   @override
   String get delete => 'Löschen';
 
   @override
-  String get duplicate => 'Duplicate';
+  String get duplicate => 'Duplizieren';
 
   @override
   String get edit => 'Bearbeiten';
@@ -88,19 +88,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get copy => 'Kopieren';
 
   @override
-  String get rotate => 'Rotate';
+  String get rotate => 'Drehen';
 
   @override
-  String get confirm => 'Confirm';
+  String get confirm => 'Bestätigen';
 
   @override
-  String get discard => 'Discard';
+  String get discard => 'Verwerfen';
 
   @override
-  String get keepEditing => 'Keep editing';
+  String get keepEditing => 'Weiter bearbeiten';
 
   @override
-  String get gotIt => 'Got it';
+  String get gotIt => 'Verstanden';
 
   @override
   String get allow => 'Zulassen';
@@ -109,24 +109,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get openSettings => 'Einstellungen öffnen';
 
   @override
-  String get moreOptions => 'More options';
+  String get moreOptions => 'Weitere Optionen';
 
   @override
   String get exitPrompt => 'Möchten Sie wirklich beenden?';
 
   @override
-  String get permissionRequiredTitle => 'Permission Required';
+  String get permissionRequiredTitle => 'Berechtigung erforderlich';
 
   @override
   String get permissionRequiredBodyBefore =>
-      'To read and edit documents on your device, please allow ';
+      'Um Dokumente auf Ihrem Gerät zu lesen und zu bearbeiten, erlauben Sie bitte ';
 
   @override
-  String get permissionRequiredBodyAfter => ' to access all your files';
+  String get permissionRequiredBodyAfter =>
+      ' den Zugriff auf alle Ihre Dateien';
 
   @override
   String get couldNotOpenPermissionSettings =>
-      'Could not open Android permission settings';
+      'Android-Berechtigungseinstellungen konnten nicht geöffnet werden';
 
   @override
   String get languageTitle => 'Sprache';
@@ -135,7 +136,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchLanguages => 'Sprachen suchen';
 
   @override
-  String get confirmLanguage => 'Confirm language';
+  String get confirmLanguage => 'Sprache bestätigen';
 
   @override
   String get applyLanguage => 'Anwenden';
@@ -144,7 +145,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get systemDefault => 'Standard';
 
   @override
-  String get systemDefaultSubtitle => 'Use system language';
+  String get systemDefaultSubtitle => 'Systemsprache verwenden';
 
   @override
   String get currentlyApplied => 'Aktuell';
@@ -153,18 +154,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noMatchingLanguages => 'Keine passenden Sprachen';
 
   @override
-  String get translationComplete => 'Full translation';
+  String get translationComplete => 'Vollständige Übersetzung';
 
   @override
   String get translationPartial =>
       'Teilweise Übersetzung (Englisch als Fallback)';
 
   @override
-  String get translationAwaiting => 'English fallback (translation pending)';
+  String get translationAwaiting =>
+      'Englisch-Fallback (Übersetzung ausstehend)';
 
   @override
   String translationAwaitingNotice(String language) {
-    return 'Full translation is not available yet for $language. The app interface will use English until translated resources are added.';
+    return 'Eine vollständige Übersetzung ist für $language noch nicht verfügbar. Die App bleibt auf Englisch, bis Übersetzungen hinzugefügt werden.';
   }
 
   @override
@@ -185,26 +187,29 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get accessNeeded => 'Access needed';
+  String get accessNeeded => 'Zugriff erforderlich';
 
   @override
-  String get waitingForStorageAccess => 'Waiting for storage access…';
+  String get waitingForStorageAccess => 'Warten auf Speicherzugriff…';
 
   @override
-  String get allowStorageAccessToCount => 'Allow storage access to count files';
+  String get allowStorageAccessToCount =>
+      'Speicherzugriff zum Zählen der Dateien zulassen';
 
   @override
-  String get cameraPermissionRequired => 'Camera permission required';
+  String get cameraPermissionRequired => 'Kameraberechtigung erforderlich';
 
   @override
   String get cameraPermissionMessage =>
-      'Allow camera access in Settings to scan documents.';
+      'Erlauben Sie den Kamerazugriff in den Einstellungen, um Dokumente zu scannen.';
 
   @override
-  String get cameraAccessNeeded => 'Camera access is needed to scan documents.';
+  String get cameraAccessNeeded =>
+      'Für das Scannen von Dokumenten ist Kamerazugriff erforderlich.';
 
   @override
-  String get couldNotOpenCamera => 'Could not open the camera. Try again.';
+  String get couldNotOpenCamera =>
+      'Kamera konnte nicht geöffnet werden. Erneut versuchen.';
 
   @override
   String get categoryAll => 'Alle';
@@ -231,129 +236,129 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoryRecent => 'Zuletzt';
 
   @override
-  String get toolImageToPdf => 'Image to PDF';
+  String get toolImageToPdf => 'Bild in PDF';
 
   @override
-  String get toolScanToPdf => 'Scan to PDF';
+  String get toolScanToPdf => 'In PDF scannen';
 
   @override
-  String get toolCreatePdf => 'Create PDF';
+  String get toolCreatePdf => 'PDF erstellen';
 
   @override
-  String get toolPdfToWord => 'PDF to Word';
+  String get toolPdfToWord => 'PDF in Word';
 
   @override
-  String get toolWordToPdf => 'Word to PDF';
+  String get toolWordToPdf => 'Word in PDF';
 
   @override
-  String get toolPdfToImage => 'PDF to Image';
+  String get toolPdfToImage => 'PDF in Bild';
 
   @override
-  String get toolPptToPdf => 'PPT to PDF';
+  String get toolPptToPdf => 'PPT in PDF';
 
   @override
-  String get toolEditText => 'Edit Text';
+  String get toolEditText => 'Text bearbeiten';
 
   @override
-  String get toolAnnotatePdf => 'Annotate PDF';
+  String get toolAnnotatePdf => 'PDF kommentieren';
 
   @override
-  String get toolAddText => 'Add Text';
+  String get toolAddText => 'Text hinzufügen';
 
   @override
-  String get toolFillSignPdf => 'Fill & Sign PDF';
+  String get toolFillSignPdf => 'PDF ausfüllen & signieren';
 
   @override
-  String get toolMergePdf => 'Merge PDF';
+  String get toolMergePdf => 'PDF zusammenführen';
 
   @override
-  String get toolSplitPdf => 'Split PDF';
+  String get toolSplitPdf => 'PDF teilen';
 
   @override
-  String get toolManagePages => 'Manage Pages';
+  String get toolManagePages => 'Seiten verwalten';
 
   @override
-  String get toolCompressPdf => 'Compress PDF';
+  String get toolCompressPdf => 'PDF komprimieren';
 
   @override
-  String get sortFiles => 'Sort files';
+  String get sortFiles => 'Dateien sortieren';
 
   @override
-  String get sortBy => 'Sort by';
+  String get sortBy => 'Sortieren nach';
 
   @override
-  String get sortOrder => 'Order';
+  String get sortOrder => 'Reihenfolge';
 
   @override
   String get sortName => 'Name';
 
   @override
-  String get sortDate => 'Date';
+  String get sortDate => 'Datum';
 
   @override
-  String get sortFileSize => 'File Size';
+  String get sortFileSize => 'Dateigröße';
 
   @override
-  String get sortFileType => 'File Type';
+  String get sortFileType => 'Dateityp';
 
   @override
-  String get sortAscending => 'Ascending';
+  String get sortAscending => 'Aufsteigend';
 
   @override
-  String get sortDescending => 'Descending';
+  String get sortDescending => 'Absteigend';
 
   @override
   String get storageAccessNeededToShowFiles =>
-      'Storage access is needed to show files';
+      'Speicherzugriff erforderlich, um Dateien anzuzeigen';
 
   @override
-  String get waitingForAccess => 'Waiting for access…';
+  String get waitingForAccess => 'Warten auf Zugriff…';
 
   @override
-  String get allowStorageAccess => 'Allow storage access';
+  String get allowStorageAccess => 'Speicherzugriff zulassen';
 
   @override
-  String get noRecentFiles => 'No recent files';
+  String get noRecentFiles => 'Keine zuletzt verwendeten Dateien';
 
   @override
-  String get noBookmarkedFiles => 'No bookmarked files';
+  String get noBookmarkedFiles => 'Keine Lesezeichen-Dateien';
 
   @override
   String noCategoryFilesFound(String category) {
-    return 'No $category files found';
+    return 'Keine $category-Dateien gefunden';
   }
 
   @override
-  String get searchForFiles => 'Search for files...';
+  String get searchForFiles => 'Dateien suchen...';
 
   @override
-  String get clearSearch => 'Clear search';
+  String get clearSearch => 'Suche löschen';
 
   @override
   String get storageAccessNeededToSearch =>
-      'Storage access is needed to search files';
+      'Speicherzugriff erforderlich, um Dateien zu suchen';
 
   @override
-  String get noFilesFound => 'No files found';
+  String get noFilesFound => 'Keine Dateien gefunden';
 
   @override
-  String get noMatchingFiles => 'No matching files';
+  String get noMatchingFiles => 'Keine passenden Dateien';
 
   @override
-  String get searchFolders => 'Search folders';
+  String get searchFolders => 'Ordner suchen';
 
   @override
-  String get internalStorage => 'Internal Storage';
+  String get internalStorage => 'Interner Speicher';
 
   @override
   String get storageAccessNeededDirectories =>
-      'Storage access is needed to show directories';
+      'Speicherzugriff erforderlich, um Ordner anzuzeigen';
 
   @override
-  String get noMatchingFoldersOrFiles => 'No matching folders or files';
+  String get noMatchingFoldersOrFiles => 'Keine passenden Ordner oder Dateien';
 
   @override
-  String get emptyDirectory => 'No folders or documents here';
+  String get emptyDirectory => 'Keine Ordner oder Dokumente vorhanden';
 
   @override
   String get generalSection => 'Allgemein';
@@ -386,7 +391,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchSettings => 'Einstellungen durchsuchen...';
 
   @override
-  String get closeSearch => 'Close search';
+  String get closeSearch => 'Suche schließen';
 
   @override
   String get noMatchingSettings => 'Keine passenden Einstellungen';
@@ -401,339 +406,354 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeDark => 'Dunkel';
 
   @override
-  String get applyTheme => 'Apply theme';
+  String get applyTheme => 'Design anwenden';
 
   @override
   String get unableOpenFileAccessSettings =>
-      'Unable to open Android file access settings.';
+      'Android-Dateizugriffseinstellungen konnten nicht geöffnet werden.';
 
   @override
-  String get noEmailAppAvailable => 'No email app is available on this device.';
+  String get noEmailAppAvailable =>
+      'Auf diesem Gerät ist keine E-Mail-App verfügbar.';
 
   @override
-  String get unableOpenEmailApp => 'Unable to open email application.';
+  String get unableOpenEmailApp => 'E-Mail-App konnte nicht geöffnet werden.';
 
   @override
-  String get selectAFile => 'Select a file';
+  String get selectAFile => 'Datei auswählen';
 
   @override
-  String get searchPdfs => 'Search PDFs';
+  String get searchPdfs => 'PDFs suchen';
 
   @override
-  String get searchWordDocuments => 'Search Word documents';
+  String get searchWordDocuments => 'Word-Dokumente suchen';
 
   @override
-  String get searchPowerPointFiles => 'Search PowerPoint files';
+  String get searchPowerPointFiles => 'PowerPoint-Dateien suchen';
 
   @override
-  String get couldNotAccessDeviceFiles => 'Could not access device files.';
+  String get couldNotAccessDeviceFiles =>
+      'Auf Gerätedateien konnte nicht zugegriffen werden.';
 
   @override
   String get couldNotScanEditableText =>
-      'Could not scan this PDF for editable text.';
+      'Dieses PDF konnte nicht nach bearbeitbarem Text durchsucht werden.';
 
   @override
   String get noEditingTextFound =>
-      'No editing text found. Please select another file';
+      'Kein bearbeitbarer Text gefunden. Bitte wählen Sie eine andere Datei';
 
   @override
   String get couldNotOpenManagePages =>
-      'Could not open this PDF for page management.';
+      'Dieses PDF konnte nicht zur Seitenverwaltung geöffnet werden.';
 
   @override
-  String get couldNotOpenAnnotate => 'Could not open this PDF for annotation.';
+  String get couldNotOpenAnnotate =>
+      'Dieses PDF konnte nicht zum Kommentieren geöffnet werden.';
 
   @override
-  String get couldNotOpenFillSign => 'Could not open this PDF for Fill & Sign.';
+  String get couldNotOpenFillSign =>
+      'Dieses PDF konnte nicht zum Ausfüllen und Signieren geöffnet werden.';
 
   @override
-  String get couldNotOpenAddText => 'Could not open this PDF for editing.';
+  String get couldNotOpenAddText =>
+      'Dieses PDF konnte nicht zum Bearbeiten geöffnet werden.';
 
   @override
   String get pdfPagesUpdatedNotice =>
-      'PDF pages updated and saved in Downloads.';
+      'PDF-Seiten aktualisiert und in Downloads gespeichert.';
 
   @override
-  String get fileName => 'File Name';
+  String get fileName => 'Dateiname';
 
   @override
-  String get enterFileName => 'Enter file name';
+  String get enterFileName => 'Dateinamen eingeben';
 
   @override
-  String get validPdfFilename => 'Enter a valid PDF filename.';
+  String get validPdfFilename => 'Gültigen PDF-Dateinamen eingeben.';
 
   @override
-  String get clearFilename => 'Clear filename';
+  String get clearFilename => 'Dateinamen löschen';
 
   @override
-  String get pageSize => 'Page size';
+  String get pageSize => 'Seitengröße';
 
   @override
-  String get pageColor => 'Page Color';
+  String get pageColor => 'Seitenfarbe';
 
   @override
-  String get orientation => 'Orientation';
+  String get orientation => 'Ausrichtung';
 
   @override
-  String get pageCount => 'Page Count';
+  String get pageCount => 'Seitenzahl';
 
   @override
-  String get portrait => 'Portrait';
+  String get portrait => 'Hochformat';
 
   @override
-  String get landscape => 'Landscape';
+  String get landscape => 'Querformat';
 
   @override
-  String get addPage => 'Add Page';
+  String get addPage => 'Seite hinzufügen';
 
   @override
-  String get addText => 'Add Text';
+  String get addText => 'Text hinzufügen';
 
   @override
-  String get addImage => 'Add Image';
+  String get addImage => 'Bild hinzufügen';
 
   @override
-  String get annotate => 'Annotate';
+  String get annotate => 'Kommentieren';
 
   @override
-  String get fillAndSign => 'Fill & Sign';
+  String get fillAndSign => 'Ausfüllen & signieren';
 
   @override
-  String get closeEditor => 'Close editor';
+  String get closeEditor => 'Editor schließen';
 
   @override
-  String get help => 'Help';
+  String get help => 'Hilfe';
 
   @override
-  String get createPdf => 'Create PDF';
+  String get createPdf => 'PDF erstellen';
 
   @override
-  String get addSelectedImages => 'Add selected images';
+  String get addSelectedImages => 'Ausgewählte Bilder hinzufügen';
 
   @override
-  String get useSignature => 'Use signature';
+  String get useSignature => 'Signatur verwenden';
 
   @override
-  String get tapToAddSymbol => 'Tap anywhere to add a symbol';
+  String get tapToAddSymbol =>
+      'Tippen Sie irgendwo, um ein Symbol hinzuzufügen';
 
   @override
-  String get textCopied => 'Text copied to clipboard';
+  String get textCopied => 'Text in die Zwischenablage kopiert';
 
   @override
-  String get pdfEditedSuccessfully => 'PDF edited successfully';
+  String get pdfEditedSuccessfully => 'PDF erfolgreich bearbeitet';
 
   @override
-  String get pdfFilledSignedSuccessfully => 'PDF Filled & Signed Successfully';
+  String get pdfFilledSignedSuccessfully =>
+      'PDF erfolgreich ausgefüllt und signiert';
 
   @override
-  String get enterText => 'Enter text';
+  String get enterText => 'Text eingeben';
 
   @override
-  String get autoFit => 'Auto fit';
+  String get autoFit => 'Automatisch anpassen';
 
   @override
-  String get bold => 'Bold';
+  String get bold => 'Fett';
 
   @override
-  String get italic => 'Italic';
+  String get italic => 'Kursiv';
 
   @override
-  String get underline => 'Underline';
+  String get underline => 'Unterstrichen';
 
   @override
-  String get strikethrough => 'Strikethrough';
+  String get strikethrough => 'Durchgestrichen';
 
   @override
-  String get chooseColor => 'Choose color';
+  String get chooseColor => 'Farbe wählen';
 
   @override
-  String get useColor => 'Use color';
+  String get useColor => 'Farbe verwenden';
 
   @override
-  String get customColor => 'Custom color';
+  String get customColor => 'Benutzerdefinierte Farbe';
 
   @override
-  String get eraser => 'Eraser';
+  String get eraser => 'Radierer';
 
   @override
-  String get clearAnnotationsOnPage => 'Clear annotations on this page';
+  String get clearAnnotationsOnPage =>
+      'Alle Anmerkungen auf dieser Seite löschen';
 
   @override
-  String get smallSize => 'Small size';
+  String get smallSize => 'Kleine Größe';
 
   @override
-  String get mediumSize => 'Medium size';
+  String get mediumSize => 'Mittlere Größe';
 
   @override
-  String get largeSize => 'Large size';
+  String get largeSize => 'Große Größe';
 
   @override
-  String get lowQuality => 'Low quality';
+  String get lowQuality => 'Niedrige Qualität';
 
   @override
-  String get goodQuality => 'Good quality';
+  String get goodQuality => 'Gute Qualität';
 
   @override
-  String get bestQuality => 'Best quality';
+  String get bestQuality => 'Beste Qualität';
 
   @override
-  String get customRange => 'Custom range';
+  String get customRange => 'Benutzerdefinierter Bereich';
 
   @override
-  String get customRangeSubtitle => 'Split by custom range';
+  String get customRangeSubtitle => 'Nach benutzerdefiniertem Bereich teilen';
 
   @override
-  String get fixedRange => 'Fixed range';
+  String get fixedRange => 'Fester Bereich';
 
   @override
-  String get fixedRangeSubtitle => 'Split by fixed page interval';
+  String get fixedRangeSubtitle => 'Nach festem Seitenintervall teilen';
 
   @override
-  String get addPdfs => 'Add PDFs';
+  String get addPdfs => 'PDFs hinzufügen';
 
   @override
   String removeItem(String name) {
-    return 'Remove $name';
+    return '$name entfernen';
   }
 
   @override
-  String get removeOutput => 'Remove output';
+  String get removeOutput => 'Ausgabe entfernen';
 
   @override
-  String get editFilename => 'Edit filename';
+  String get editFilename => 'Dateinamen bearbeiten';
 
   @override
   String renameType(String fileType) {
-    return 'Rename $fileType';
+    return '$fileType umbenennen';
   }
 
   @override
-  String get backToDashboard => 'Back to dashboard';
+  String get backToDashboard => 'Zurück zum Dashboard';
 
   @override
-  String get viewLocally => 'View locally';
+  String get viewLocally => 'Lokal ansehen';
 
   @override
-  String get compress => 'Compress';
+  String get compress => 'Komprimieren';
 
   @override
-  String get compressingPdf => 'Compressing PDF...';
+  String get compressingPdf => 'PDF wird komprimiert...';
 
   @override
-  String get convertToWord => 'Convert to Word';
+  String get convertToWord => 'In Word konvertieren';
 
   @override
-  String get convertToPdf => 'Convert to PDF';
+  String get convertToPdf => 'In PDF konvertieren';
 
   @override
-  String get viewOptions => 'View Options';
+  String get viewOptions => 'Ansichtsoptionen';
 
   @override
-  String get goToPage => 'Go to Page';
+  String get goToPage => 'Gehe zu Seite';
 
   @override
-  String get printAction => 'Print';
+  String get printAction => 'Drucken';
 
   @override
-  String get presentInFullscreen => 'Present in fullscreen';
+  String get presentInFullscreen => 'Im Vollbild präsentieren';
 
   @override
-  String get exitPresentation => 'Exit presentation';
+  String get exitPresentation => 'Präsentation beenden';
 
   @override
-  String get searchInDocument => 'Search in document';
+  String get searchInDocument => 'Im Dokument suchen';
 
   @override
-  String get searchInPdf => 'Search in PDF';
+  String get searchInPdf => 'Im PDF suchen';
 
   @override
-  String get searchInPresentation => 'Search in presentation';
+  String get searchInPresentation => 'In Präsentation suchen';
 
   @override
-  String get storagePath => 'Storage path';
+  String get storagePath => 'Speicherpfad';
 
   @override
-  String get lastModified => 'Last Modified';
+  String get lastModified => 'Zuletzt geändert';
 
   @override
-  String get lastViewed => 'Last Viewed';
+  String get lastViewed => 'Zuletzt angesehen';
 
   @override
-  String get unableToOpenFile => 'Unable to open this file.';
+  String get unableToOpenFile => 'Diese Datei konnte nicht geöffnet werden.';
 
   @override
-  String get unableToShareFile => 'Unable to share this file.';
+  String get unableToShareFile => 'Diese Datei konnte nicht geteilt werden.';
 
   @override
-  String get unableToUpdateBookmark => 'Unable to update bookmark.';
+  String get unableToUpdateBookmark =>
+      'Lesezeichen konnte nicht aktualisiert werden.';
 
   @override
-  String get sharingNotAvailable => 'Sharing is not available on this device.';
+  String get sharingNotAvailable =>
+      'Teilen ist auf diesem Gerät nicht verfügbar.';
 
   @override
-  String get printingNotAvailablePdf => 'PDF printing is available on Android.';
+  String get printingNotAvailablePdf => 'PDF-Druck ist auf Android verfügbar.';
 
   @override
-  String get sharingNotAvailablePdf => 'PDF sharing is available on Android.';
+  String get sharingNotAvailablePdf => 'PDF-Teilen ist auf Android verfügbar.';
 
   @override
   String get printingNotAvailableExcel =>
-      'Printing Excel files is not available yet.';
+      'Das Drucken von Excel-Dateien ist noch nicht verfügbar.';
 
   @override
   String get printingNotAvailablePpt =>
-      'Printing PowerPoint files is not available yet.';
+      'Das Drucken von PowerPoint-Dateien ist noch nicht verfügbar.';
 
   @override
   String get printingNotAvailableTxt =>
-      'Printing text files is not available yet.';
+      'Das Drucken von Textdateien ist noch nicht verfügbar.';
 
   @override
   String get printingNotAvailableWord =>
-      'Printing Word documents is not available yet.';
+      'Das Drucken von Word-Dokumenten ist noch nicht verfügbar.';
 
   @override
-  String get couldNotSaveConvertedPdf => 'Could not save the converted PDF.';
+  String get couldNotSaveConvertedPdf =>
+      'Konvertiertes PDF konnte nicht gespeichert werden.';
 
   @override
-  String get crop => 'Crop';
+  String get crop => 'Zuschneiden';
 
   @override
-  String get doodle => 'Doodle';
+  String get doodle => 'Zeichnen';
 
   @override
   String get textTool => 'Text';
 
   @override
-  String get leftLabel => 'Left';
+  String get leftLabel => 'Links';
 
   @override
-  String get rightLabel => 'Right';
+  String get rightLabel => 'Rechts';
 
   @override
-  String get removePage => 'Remove page';
+  String get removePage => 'Seite entfernen';
 
   @override
   String addPagesCount(int count) {
-    return 'Add $count page(s)';
+    return '$count Seite(n) hinzufügen';
   }
 
   @override
-  String get couldNotLoadImage => 'Could not load this image.';
+  String get couldNotLoadImage => 'Dieses Bild konnte nicht geladen werden.';
 
   @override
-  String get couldNotCropImages => 'Could not crop the selected images.';
+  String get couldNotCropImages =>
+      'Ausgewählte Bilder konnten nicht zugeschnitten werden.';
 
   @override
-  String get couldNotExportDoodle => 'Could not export the doodle.';
+  String get couldNotExportDoodle =>
+      'Zeichnung konnte nicht exportiert werden.';
 
   @override
   String get couldNotFinishProcessingImages =>
-      'Could not finish processing images.';
+      'Bildverarbeitung konnte nicht abgeschlossen werden.';
 
   @override
-  String get couldNotOpenDoodleEditor => 'Could not open the doodle editor.';
+  String get couldNotOpenDoodleEditor =>
+      'Zeicheneditor konnte nicht geöffnet werden.';
 
   @override
-  String get couldNotOpenTextEditor => 'Could not open the text editor.';
+  String get couldNotOpenTextEditor =>
+      'Texteditor konnte nicht geöffnet werden.';
 }

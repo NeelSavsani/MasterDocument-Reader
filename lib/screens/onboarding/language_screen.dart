@@ -68,7 +68,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
     widget.onLanguageConfirmed?.call(chosen.displayName);
     if (!mounted) return;
 
-    if (chosen.translationStatus == TranslationStatus.awaitingTranslation) {
+    if (LocaleCatalog.translationStatusFor(chosen) ==
+        TranslationStatus.awaitingTranslation) {
       final messenger = ScaffoldMessenger.maybeOf(context);
       messenger?.showSnackBar(
         SnackBar(
@@ -396,7 +397,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
     if (language.isSystemDefault) {
       return l10n.systemDefaultSubtitle;
     }
-    return switch (language.translationStatus) {
+    return switch (LocaleCatalog.translationStatusFor(language)) {
       TranslationStatus.complete => null,
       TranslationStatus.partial => l10n.translationPartial,
       TranslationStatus.awaitingTranslation => l10n.translationAwaiting,

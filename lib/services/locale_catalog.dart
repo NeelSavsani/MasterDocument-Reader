@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../l10n/app_localizations.dart';
 import '../models/app_language.dart';
 
 /// Centralized catalog of all supported selector languages and their metadata.
@@ -38,14 +39,31 @@ class LocaleCatalog {
     for (final lang in languages) lang.displayName.toLowerCase(): lang,
   };
 
-  /// Locales that actually have ARB translations and can be passed safely to
-  /// [MaterialApp.supportedLocales] / [AppLocalizations.delegate].
-  static final List<Locale> translatedLocales = [
-    const Locale('en'),
-    ...languages
-        .where((lang) => lang.hasTranslations && lang.id != 'en')
-        .map((lang) => lang.locale),
-  ];
+  /// Locales generated from the ARB resources by Flutter's l10n generator.
+  /// This prevents the selector metadata from claiming a locale is available
+  /// when its generated localization resource is missing.
+  static List<Locale> get translatedLocales =>
+      AppLocalizations.supportedLocales;
+
+  /// Reports status only when a matching generated localization resource
+  /// exists. A missing resource always means English fallback, regardless of
+  /// stale status metadata in the language list.
+  static TranslationStatus translationStatusFor(AppLanguage language) {
+    if (!_hasGeneratedResource(language.locale)) {
+      return TranslationStatus.awaitingTranslation;
+    }
+    return language.translationStatus;
+  }
+
+  static bool _hasGeneratedResource(Locale locale) =>
+      AppLocalizations.supportedLocales.any(
+        (supported) =>
+            supported.languageCode == locale.languageCode &&
+            (locale.scriptCode == null ||
+                supported.scriptCode == locale.scriptCode) &&
+            (locale.countryCode == null ||
+                supported.countryCode == locale.countryCode),
+      );
 
   static AppLanguage? findById(String? id) {
     if (id == null || id.trim().isEmpty) return null;
@@ -61,30 +79,47 @@ class LocaleCatalog {
   }) {
     if (language.isSystemDefault) {
       if (deviceLocale != null) {
-        final match = findById(deviceLocale.toLanguageTag()) ??
-            findById(deviceLocale.languageCode);
-        if (match != null && match.hasTranslations) {
+        final tag = deviceLocale.toLanguageTag().toLowerCase();
+        if (tag.startsWith('zh-hant') ||
+            tag.startsWith('zh-tw') ||
+            tag.startsWith('zh-hk') ||
+            tag.startsWith('zh-mo')) {
+          return const Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hant',
+          );
+        }
+        if (tag == 'pt-br') {
+          return const Locale('pt', 'BR');
+        }
+        final match = findById(tag) ?? findById(deviceLocale.languageCode);
+        if (match != null &&
+            translationStatusFor(match) !=
+                TranslationStatus.awaitingTranslation) {
           return match.locale;
         }
       }
       return const Locale('en');
     }
-    return language.hasTranslations ? language.locale : const Locale('en');
+    return translationStatusFor(language) !=
+            TranslationStatus.awaitingTranslation
+        ? language.locale
+        : const Locale('en');
   }
 
   static int get totalSelectorLanguages => languages.length;
 
   static int get completeTranslationCount => languages
-      .where((l) => l.translationStatus == TranslationStatus.complete)
+      .where((l) => translationStatusFor(l) == TranslationStatus.complete)
       .length;
 
   static int get partialTranslationCount => languages
-      .where((l) => l.translationStatus == TranslationStatus.partial)
+      .where((l) => translationStatusFor(l) == TranslationStatus.partial)
       .length;
 
   static int get awaitingTranslationCount => languages
       .where(
-        (l) => l.translationStatus == TranslationStatus.awaitingTranslation,
+        (l) => translationStatusFor(l) == TranslationStatus.awaitingTranslation,
       )
       .length;
 
@@ -102,9 +137,28 @@ class LocaleCatalog {
       nativeName: nativeName,
       iso639Code: iso639,
       bcp47Tag: tag,
-      locale: Locale(iso639),
+      locale: _parseLocaleFromBcp47(tag),
       translationStatus: status,
     );
+  }
+
+  static Locale _parseLocaleFromBcp47(String tag) {
+    final parts = tag.split('-');
+    if (parts.length == 2) {
+      final sub = parts[1];
+      if (sub.length == 4) {
+        return Locale.fromSubtags(languageCode: parts[0], scriptCode: sub);
+      }
+      return Locale(parts[0], sub);
+    }
+    if (parts.length >= 3) {
+      return Locale.fromSubtags(
+        languageCode: parts[0],
+        scriptCode: parts[1].length == 4 ? parts[1] : null,
+        countryCode: parts[2].length == 2 ? parts[2] : null,
+      );
+    }
+    return Locale(parts[0]);
   }
 
   static List<AppLanguage> _buildSortedLanguages() {
@@ -115,19 +169,19 @@ class LocaleCatalog {
       _entry('Akan', 'Akan', 'ak'),
       _entry('Albanian', 'Shqip', 'sq'),
       _entry('Amharic', 'አማርኛ', 'am'),
-      _entry('Arabic', 'العربية', 'ar', TranslationStatus.partial),
+      _entry('Arabic', 'العربية', 'ar', TranslationStatus.complete),
       _entry('Aragonese', 'Aragonés', 'an'),
       _entry('Armenian', 'Հայերեն', 'hy'),
       _entry('Assamese', 'অসমীয়া', 'as'),
       _entry('Avaric', 'Авар', 'av'),
       _entry('Avestan', 'Avesta', 'ae'),
-      _entry('Aymara', 'Aymar aru', 'ay'),
+      _entry('Aymara', 'Aymar aru', 'ay', TranslationStatus.partial),
       _entry('Azerbaijani', 'Azərbaycan', 'az'),
       _entry('Bambara', 'Bamanankan', 'bm'),
       _entry('Bashkir', 'Башҡорт', 'ba'),
       _entry('Basque', 'Euskara', 'eu'),
       _entry('Belarusian', 'Беларуская', 'be'),
-      _entry('Bengali', 'বাংলা', 'bn'),
+      _entry('Bengali', 'বাংলা', 'bn', TranslationStatus.complete),
       _entry('Bislama', 'Bislama', 'bi'),
       _entry('Bosnian', 'Bosanski', 'bs'),
       _entry('Breton', 'Brezhoneg', 'br'),
@@ -138,7 +192,7 @@ class LocaleCatalog {
       _entry('Chamorro', 'Chamoru', 'ch'),
       _entry('Chechen', 'Нохчийн', 'ce'),
       _entry('Chichewa', 'ChiCheŵa', 'ny'),
-      _entry('Chinese', '中文', 'zh', TranslationStatus.awaitingTranslation, 'zh-Hans'),
+      _entry('Chinese', '中文', 'zh', TranslationStatus.complete, 'zh-Hans'),
       _entry('Church Slavic', 'Словѣньскъ', 'cu'),
       _entry('Chuvash', 'Чӑваш', 'cv'),
       _entry('Cornish', 'Kernewek', 'kw'),
@@ -148,7 +202,7 @@ class LocaleCatalog {
       _entry('Czech', 'Čeština', 'cs'),
       _entry('Danish', 'Dansk', 'da'),
       _entry('Divehi', 'ދިވެހި', 'dv'),
-      _entry('Dutch', 'Nederlands', 'nl'),
+      _entry('Dutch', 'Nederlands', 'nl', TranslationStatus.complete),
       _entry('Dzongkha', 'རྫོང་ཁ', 'dz'),
       _entry('English', 'English', 'en', TranslationStatus.complete),
       _entry('Esperanto', 'Esperanto', 'eo'),
@@ -157,16 +211,16 @@ class LocaleCatalog {
       _entry('Faroese', 'Føroyskt', 'fo'),
       _entry('Fijian', 'Vosa Vakaviti', 'fj'),
       _entry('Finnish', 'Suomi', 'fi'),
-      _entry('French', 'Français', 'fr', TranslationStatus.partial),
+      _entry('French', 'Français', 'fr', TranslationStatus.complete),
       _entry('Fulah', 'Fulfulde', 'ff'),
       _entry('Gaelic', 'Gàidhlig', 'gd'),
       _entry('Galician', 'Galego', 'gl'),
       _entry('Ganda', 'Luganda', 'lg'),
       _entry('Georgian', 'ქართული', 'ka'),
-      _entry('German', 'Deutsch', 'de', TranslationStatus.partial),
+      _entry('German', 'Deutsch', 'de', TranslationStatus.complete),
       _entry('Greek', 'Ελληνικά', 'el'),
       _entry('Guarani', "Avañe'ẽ", 'gn'),
-      _entry('Gujarati', 'ગુજરાતી', 'gu', TranslationStatus.partial),
+      _entry('Gujarati', 'ગુજરાતી', 'gu', TranslationStatus.complete),
       _entry('Haitian', 'Kreyòl ayisyen', 'ht'),
       _entry('Hausa', 'Hausa', 'ha'),
       _entry('Hebrew', 'עברית', 'he'),
@@ -177,17 +231,17 @@ class LocaleCatalog {
       _entry('Icelandic', 'Íslenska', 'is'),
       _entry('Ido', 'Ido', 'io'),
       _entry('Igbo', 'Asụsụ Igbo', 'ig'),
-      _entry('Indonesian', 'Bahasa Indonesia', 'id'),
+      _entry('Indonesian', 'Bahasa Indonesia', 'id', TranslationStatus.complete),
       _entry('Interlingua', 'Interlingua', 'ia'),
       _entry('Interlingue', 'Interlingue', 'ie'),
       _entry('Inuktitut', 'ᐃᓄᒃᑎᑐᑦ', 'iu'),
       _entry('Inupiaq', 'Iñupiaq', 'ik'),
       _entry('Irish', 'Gaeilge', 'ga'),
-      _entry('Italian', 'Italiano', 'it'),
-      _entry('Japanese', '日本語', 'ja'),
+      _entry('Italian', 'Italiano', 'it', TranslationStatus.complete),
+      _entry('Japanese', '日本語', 'ja', TranslationStatus.complete),
       _entry('Javanese', 'Basa Jawa', 'jv'),
       _entry('Kalaallisut', 'Kalaallisut', 'kl'),
-      _entry('Kannada', 'ಕನ್ನಡ', 'kn'),
+      _entry('Kannada', 'ಕನ್ನಡ', 'kn', TranslationStatus.complete),
       _entry('Kanuri', 'Kanuri', 'kr'),
       _entry('Kashmiri', 'कॉशुर / كٲشُر', 'ks'),
       _entry('Kazakh', 'Қазақ тілі', 'kk'),
@@ -196,7 +250,7 @@ class LocaleCatalog {
       _entry('Kirghiz', 'Кыргызча', 'ky'),
       _entry('Komi', 'Коми', 'kv'),
       _entry('Kongo', 'Kikongo', 'kg'),
-      _entry('Korean', '한국어', 'ko'),
+      _entry('Korean', '한국어', 'ko', TranslationStatus.complete),
       _entry('Kuanyama', 'Kuanyama', 'kj'),
       _entry('Kurdish', 'Kurdî', 'ku'),
       _entry('Lao', 'ລາວ', 'lo'),
@@ -210,11 +264,11 @@ class LocaleCatalog {
       _entry('Macedonian', 'Македонски', 'mk'),
       _entry('Malagasy', 'Malagasy', 'mg'),
       _entry('Malay', 'Bahasa Melayu', 'ms'),
-      _entry('Malayalam', 'മലയാളം', 'ml'),
+      _entry('Malayalam', 'മലയാളം', 'ml', TranslationStatus.complete),
       _entry('Maltese', 'Malti', 'mt'),
       _entry('Manx', 'Gaelg', 'gv'),
       _entry('Maori', 'Te Reo Māori', 'mi'),
-      _entry('Marathi', 'मराठी', 'mr'),
+      _entry('Marathi', 'मराठी', 'mr', TranslationStatus.complete),
       _entry('Marshallese', 'Kajin M̧ajeļ', 'mh'),
       _entry('Mongolian', 'Монгол', 'mn'),
       _entry('Nauru', 'Ekakairũ Naoero', 'na'),
@@ -234,19 +288,19 @@ class LocaleCatalog {
       _entry('Pali', 'पाऴि', 'pi'),
       _entry('Pashto', 'پښتو', 'ps'),
       _entry('Persian', 'فارسی', 'fa'),
-      _entry('Polish', 'Polski', 'pl'),
-      _entry('Portuguese', 'Português', 'pt', TranslationStatus.partial),
-      _entry('Punjabi', 'ਪੰਜਾਬੀ', 'pa'),
+      _entry('Polish', 'Polski', 'pl', TranslationStatus.complete),
+      _entry('Portuguese', 'Português', 'pt', TranslationStatus.complete),
+      _entry('Punjabi', 'ਪੰਜਾਬੀ', 'pa', TranslationStatus.complete),
       _entry('Quechua', 'Runa Simi', 'qu'),
       _entry('Romanian', 'Română', 'ro'),
       _entry('Romansh', 'Rumantsch', 'rm'),
       _entry('Rundi', 'Kirundi', 'rn'),
-      _entry('Russian', 'Русский', 'ru'),
+      _entry('Russian', 'Русский', 'ru', TranslationStatus.complete),
       _entry('Samoan', 'Gagana Sāmoa', 'sm'),
       _entry('Sango', 'Sängö', 'sg'),
       _entry('Sanskrit', 'संस्कृतम्', 'sa'),
       _entry('Sardinian', 'Sardu', 'sc'),
-      _entry('Serbian', 'Српски', 'sr'),
+      _entry('Serbian', 'Српски', 'sr', TranslationStatus.complete),
       _entry('Shona', 'chiShona', 'sn'),
       _entry('Sichuan Yi', 'ꆈꌠ꒿', 'ii'),
       _entry('Sindhi', 'سنڌي', 'sd'),
@@ -256,7 +310,7 @@ class LocaleCatalog {
       _entry('Somali', 'Soomaali', 'so'),
       _entry('South Ndebele', 'isiNdebele', 'nr'),
       _entry('Southern Sotho', 'Sesotho', 'st'),
-      _entry('Spanish', 'Español', 'es', TranslationStatus.partial),
+      _entry('Spanish', 'Español', 'es', TranslationStatus.complete),
       _entry('Sundanese', 'Basa Sunda', 'su'),
       _entry('Swahili', 'Kiswahili', 'sw'),
       _entry('Swati', 'SiSwati', 'ss'),
@@ -264,24 +318,24 @@ class LocaleCatalog {
       _entry('Tagalog', 'Tagalog', 'tl'),
       _entry('Tahitian', 'Reo Tahiti', 'ty'),
       _entry('Tajik', 'Тоҷикӣ', 'tg'),
-      _entry('Tamil', 'தமிழ்', 'ta'),
+      _entry('Tamil', 'தமிழ்', 'ta', TranslationStatus.complete),
       _entry('Tatar', 'Татарча', 'tt'),
-      _entry('Telugu', 'తెలుగు', 'te'),
-      _entry('Thai', 'ไทย', 'th'),
+      _entry('Telugu', 'తెలుగు', 'te', TranslationStatus.complete),
+      _entry('Thai', 'ไทย', 'th', TranslationStatus.complete),
       _entry('Tibetan', 'བོད་ཡིག', 'bo'),
       _entry('Tigrinya', 'ትግርኛ', 'ti'),
       _entry('Tonga', 'Lea faka-Tonga', 'to'),
       _entry('Tsonga', 'Xitsonga', 'ts'),
       _entry('Tswana', 'Setswana', 'tn'),
-      _entry('Turkish', 'Türkçe', 'tr'),
+      _entry('Turkish', 'Türkçe', 'tr', TranslationStatus.complete),
       _entry('Turkmen', 'Türkmençe', 'tk'),
       _entry('Twi', 'Twi', 'tw'),
       _entry('Uighur', 'ئۇيغۇرچە', 'ug'),
-      _entry('Ukrainian', 'Українська', 'uk'),
-      _entry('Urdu', 'اردو', 'ur'),
+      _entry('Ukrainian', 'Українська', 'uk', TranslationStatus.complete),
+      _entry('Urdu', 'اردو', 'ur', TranslationStatus.complete),
       _entry('Uzbek', 'Oʻzbek', 'uz'),
       _entry('Venda', 'Tshivenḓa', 've'),
-      _entry('Vietnamese', 'Tiếng Việt', 'vi'),
+      _entry('Vietnamese', 'Tiếng Việt', 'vi', TranslationStatus.complete),
       _entry('Volapük', 'Volapük', 'vo'),
       _entry('Walloon', 'Walon', 'wa'),
       _entry('Welsh', 'Cymraeg', 'cy'),
