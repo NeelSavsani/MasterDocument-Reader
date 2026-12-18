@@ -364,22 +364,21 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
                   width: _color == color ? 3 : 1,
                 ),
               ),
+              child: _color == color
+                  ? Icon(
+                      Icons.check,
+                      size: 20,
+                      color: color.computeLuminance() > 0.5
+                          ? Colors.black
+                          : Colors.white,
+                    )
+                  : null,
             ),
           ),
         AppColorPickerButton(
           onTap: _chooseCustomColor,
           isCustomSelected: !_palette.any(
             (c) => c.toARGB32() == _color.toARGB32(),
-          ),
-        ),
-        Container(
-          width: 30,
-          height: 30,
-          margin: const EdgeInsets.symmetric(horizontal: 7, vertical: 10),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: _color,
-            border: Border.all(color: AppTheme.borderOf(context)),
           ),
         ),
       ],

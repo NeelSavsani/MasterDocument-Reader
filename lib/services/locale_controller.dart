@@ -40,7 +40,7 @@ class LocaleController extends ValueNotifier<AppLanguage> {
   List<Locale> get supportedLocales => LocaleCatalog.translatedLocales;
 
   /// Validates whether an identifier maps to a known language in the catalog.
-  bool isSupported(String? id) => LocaleCatalog.findById(id) != null;
+  bool isSupported(String? id) => LocaleCatalog.findExactById(id) != null;
 
   /// Loads the persisted language preference on app startup before `runApp`.
   Future<void> load() async {
@@ -48,20 +48,20 @@ class LocaleController extends ValueNotifier<AppLanguage> {
     _loaded = true;
     try {
       final savedId = await _prefs.getString(_storageKey);
-      final resolved = LocaleCatalog.findById(savedId) ??
-          LocaleCatalog.findById(LocaleCatalog.defaultFallbackId)!;
+      final resolved = LocaleCatalog.findExactById(savedId) ??
+          LocaleCatalog.findExactById(LocaleCatalog.defaultFallbackId)!;
       if (resolved.id != value.id) {
         value = resolved;
       }
     } catch (_) {
-      value = LocaleCatalog.findById(LocaleCatalog.defaultFallbackId)!;
+      value = LocaleCatalog.findExactById(LocaleCatalog.defaultFallbackId)!;
     }
   }
 
   /// Applies [language] globally across MDR and persists the preference.
   Future<void> applyLanguage(AppLanguage language) async {
-    final validated = LocaleCatalog.findById(language.id) ??
-        LocaleCatalog.findById(LocaleCatalog.defaultFallbackId)!;
+    final validated = LocaleCatalog.findExactById(language.id) ??
+        LocaleCatalog.findExactById(LocaleCatalog.defaultFallbackId)!;
     final previous = value;
     if (previous.id == validated.id) {
       try {
@@ -79,7 +79,7 @@ class LocaleController extends ValueNotifier<AppLanguage> {
 
   /// Convenience wrapper accepting a catalog id or BCP-47 tag.
   Future<bool> applyLanguageById(String id) async {
-    final entry = LocaleCatalog.findById(id);
+    final entry = LocaleCatalog.findExactById(id);
     if (entry == null) return false;
     await applyLanguage(entry);
     return true;
@@ -89,7 +89,7 @@ class LocaleController extends ValueNotifier<AppLanguage> {
   @visibleForTesting
   Future<void> reloadForTesting() async {
     _loaded = false;
-    value = LocaleCatalog.findById(LocaleCatalog.defaultFallbackId)!;
+    value = LocaleCatalog.findExactById(LocaleCatalog.defaultFallbackId)!;
     await load();
   }
 }

@@ -19,8 +19,17 @@ void main() {
   }
 
   group('Multilingual system with explicit Apply workflow', () {
-    test('Catalog contains all 183 sorted languages (184 selector options with System Default) with BCP-47 tags and honest statuses', () {
+    test('Catalog contains every sorted ARB locale and only those locales', () {
       expect(LocaleCatalog.totalSelectorLanguages, 183);
+      expect(LocaleCatalog.languages.length, LocaleCatalog.translatedLocales.length);
+      expect(
+        LocaleCatalog.languages
+            .map((language) => language.locale.toLanguageTag())
+            .toSet(),
+        LocaleCatalog.translatedLocales
+            .map((locale) => locale.toLanguageTag())
+            .toSet(),
+      );
       final names = LocaleCatalog.languages.map((l) => l.displayName).toList();
       final sorted = [...names]
         ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
@@ -30,7 +39,7 @@ void main() {
       expect(LocaleCatalog.findById('sq')?.displayName, 'Albanian');
       expect(LocaleCatalog.findById('hi')?.bcp47Tag, 'hi');
       expect(LocaleCatalog.findById('gu')?.bcp47Tag, 'gu');
-      expect(LocaleCatalog.findById('zh-Hans')?.iso639Code, 'zh');
+      expect(LocaleCatalog.findById('zh')?.iso639Code, 'zh');
       expect(LocaleCatalog.findById('en')?.translationStatus,
           TranslationStatus.complete);
       expect(LocaleCatalog.findById('hi')?.translationStatus,
@@ -42,10 +51,11 @@ void main() {
         TranslationStatus.partial,
       );
       expect(LocaleCatalog.translatedLocales, contains(const Locale('ay')));
-      expect(LocaleCatalog.findById('zh-Hans')?.translationStatus,
+      expect(LocaleCatalog.findById('zh')?.translationStatus,
           TranslationStatus.complete);
-      expect(LocaleCatalog.findById('zh-Hans')?.locale,
-          const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'));
+      expect(LocaleCatalog.findById('zh')?.locale, const Locale('zh'));
+      expect(LocaleCatalog.languages.any((language) => language.id == 'system'),
+          isFalse);
       expect(LocaleCatalog.findById('zu')?.translationStatus,
           TranslationStatus.awaitingTranslation);
 

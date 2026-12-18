@@ -5,9 +5,9 @@ import '../models/app_language.dart';
 
 /// Centralized catalog of all supported selector languages and their metadata.
 ///
-/// Contains all 183 ISO 639-1 languages from MDR's language list (sorted
-/// alphabetically by display name), plus System Default (`Default`) = 184
-/// selector entries total.
+/// Language availability and locale identifiers come from the locales
+/// generated from `lib/arbs`. Curated metadata supplies readable language
+/// names; it does not decide which languages are available.
 class LocaleCatalog {
   LocaleCatalog._();
 
@@ -27,17 +27,25 @@ class LocaleCatalog {
     isSystemDefault: true,
   );
 
-  /// All 184 languages sorted alphabetically by [AppLanguage.displayName].
-  static final List<AppLanguage> languages = _buildSortedLanguages();
+  /// Languages with generated ARB resources, sorted by display name.
+  static final List<AppLanguage> _languageMetadata = _buildLanguageMetadata();
+  static final List<AppLanguage> languages = _buildAvailableLanguages();
 
   /// Lookup table indexed by canonical id / BCP-47 tag and ISO 639 code.
-  static final Map<String, AppLanguage> _byId = {
-    systemDefaultId: systemDefault,
-    for (final lang in languages) lang.id.toLowerCase(): lang,
-    for (final lang in languages) lang.iso639Code.toLowerCase(): lang,
-    for (final lang in languages) lang.bcp47Tag.toLowerCase(): lang,
-    for (final lang in languages) lang.displayName.toLowerCase(): lang,
-  };
+  static final Map<String, AppLanguage> _byId = _buildLanguageLookup();
+
+  static Map<String, AppLanguage> _buildLanguageLookup() {
+    final lookup = <String, AppLanguage>{};
+    for (final language in languages) {
+      lookup[language.id.toLowerCase()] = language;
+      lookup[language.bcp47Tag.toLowerCase()] = language;
+    }
+    for (final language in languages) {
+      lookup.putIfAbsent(language.iso639Code.toLowerCase(), () => language);
+      lookup.putIfAbsent(language.displayName.toLowerCase(), () => language);
+    }
+    return Map.unmodifiable(lookup);
+  }
 
   /// Locales generated from the ARB resources by Flutter's l10n generator.
   /// This prevents the selector metadata from claiming a locale is available
@@ -66,9 +74,19 @@ class LocaleCatalog {
       );
 
   static AppLanguage? findById(String? id) {
+    final exact = findExactById(id);
+    if (exact != null) return exact;
     if (id == null || id.trim().isEmpty) return null;
     final normalized = id.trim().toLowerCase().replaceAll('_', '-');
-    return _byId[normalized] ?? _byId[normalized.split('-').first];
+    return _byId[normalized.split('-').first];
+  }
+
+  /// Matches a catalog ID without silently substituting a base-language
+  /// resource for a missing script or region variant.
+  static AppLanguage? findExactById(String? id) {
+    if (id == null || id.trim().isEmpty) return null;
+    final normalized = id.trim().toLowerCase().replaceAll('_', '-');
+    return _byId[normalized];
   }
 
   /// Resolves an arbitrary device [Locale] to one of [translatedLocales], or
@@ -93,16 +111,13 @@ class LocaleCatalog {
           return const Locale('pt', 'BR');
         }
         final match = findById(tag) ?? findById(deviceLocale.languageCode);
-        if (match != null &&
-            translationStatusFor(match) !=
-                TranslationStatus.awaitingTranslation) {
+        if (match != null && _hasGeneratedResource(match.locale)) {
           return match.locale;
         }
       }
       return const Locale('en');
     }
-    return translationStatusFor(language) !=
-            TranslationStatus.awaitingTranslation
+    return _hasGeneratedResource(language.locale)
         ? language.locale
         : const Locale('en');
   }
@@ -161,7 +176,80 @@ class LocaleCatalog {
     return Locale(parts[0]);
   }
 
-  static List<AppLanguage> _buildSortedLanguages() {
+  static List<AppLanguage> _buildAvailableLanguages() {
+    final metadataByCode = {
+      for (final language in _languageMetadata)
+        language.iso639Code.toLowerCase(): language,
+    };
+    final result = <AppLanguage>[];
+    final seenLocaleIds = <String>{};
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      final localeId = locale.toLanguageTag();
+      if (!seenLocaleIds.add(localeId.toLowerCase())) continue;
+
+      final metadata = metadataByCode[locale.languageCode.toLowerCase()];
+      final baseName = metadata?.displayName ?? locale.languageCode;
+      final variant = _localeVariantName(locale);
+      final displayName = variant == null
+          ? baseName
+          : '$baseName ($variant)';
+
+      result.add(
+        AppLanguage(
+          id: localeId,
+          displayName: displayName,
+          nativeName: metadata?.nativeName ?? locale.languageCode,
+          iso639Code: metadata?.iso639Code ?? locale.languageCode,
+          bcp47Tag: localeId,
+          locale: locale,
+          translationStatus:
+              metadata?.translationStatus ??
+              TranslationStatus.awaitingTranslation,
+        ),
+      );
+    }
+
+    result.sort(
+      (a, b) => a.displayName.toLowerCase().compareTo(
+        b.displayName.toLowerCase(),
+      ),
+    );
+    return List.unmodifiable(result);
+  }
+
+  static String? _localeVariantName(Locale locale) {
+    final script = locale.scriptCode;
+    final scriptName = script == null
+        ? null
+        : switch (script.toLowerCase()) {
+            'hans' => 'Simplified',
+            'hant' => 'Traditional',
+            'latn' => 'Latin',
+            'cyrl' => 'Cyrillic',
+            'arab' => 'Arabic script',
+            'deva' => 'Devanagari',
+            _ => '${script[0].toUpperCase()}${script.substring(1)}',
+          };
+    final region = locale.countryCode?.toUpperCase();
+    final regionName = region == null
+        ? null
+        : switch (region) {
+            'BR' => 'Brazil',
+            'US' => 'United States',
+            'GB' => 'United Kingdom',
+            'IN' => 'India',
+            'CN' => 'China',
+            'TW' => 'Taiwan',
+            'HK' => 'Hong Kong',
+            'PT' => 'Portugal',
+            _ => region,
+          };
+    final variants = [?scriptName, ?regionName];
+    return variants.isEmpty ? null : variants.join(', ');
+  }
+
+  static List<AppLanguage> _buildLanguageMetadata() {
     final list = <AppLanguage>[
       _entry('Abkhazian', 'Аҧсуа', 'ab'),
       _entry('Afar', 'Afaraf', 'aa'),
@@ -200,7 +288,7 @@ class LocaleCatalog {
       _entry('Cree', 'ᓀᐦᐃᔭᐍᐏᐣ', 'cr'),
       _entry('Croatian', 'Hrvatski', 'hr'),
       _entry('Czech', 'Čeština', 'cs'),
-      _entry('Danish', 'Dansk', 'da'),
+      _entry('Danish', 'Dansk', 'da', TranslationStatus.complete),
       _entry('Divehi', 'ދިވެހި', 'dv'),
       _entry('Dutch', 'Nederlands', 'nl', TranslationStatus.complete),
       _entry('Dzongkha', 'རྫོང་ཁ', 'dz'),
@@ -210,7 +298,7 @@ class LocaleCatalog {
       _entry('Ewe', 'Eʋegbe', 'ee'),
       _entry('Faroese', 'Føroyskt', 'fo'),
       _entry('Fijian', 'Vosa Vakaviti', 'fj'),
-      _entry('Finnish', 'Suomi', 'fi'),
+      _entry('Finnish', 'Suomi', 'fi', TranslationStatus.complete),
       _entry('French', 'Français', 'fr', TranslationStatus.complete),
       _entry('Fulah', 'Fulfulde', 'ff'),
       _entry('Gaelic', 'Gàidhlig', 'gd'),
@@ -218,16 +306,16 @@ class LocaleCatalog {
       _entry('Ganda', 'Luganda', 'lg'),
       _entry('Georgian', 'ქართული', 'ka'),
       _entry('German', 'Deutsch', 'de', TranslationStatus.complete),
-      _entry('Greek', 'Ελληνικά', 'el'),
+      _entry('Greek', 'Ελληνικά', 'el', TranslationStatus.complete),
       _entry('Guarani', "Avañe'ẽ", 'gn'),
       _entry('Gujarati', 'ગુજરાતી', 'gu', TranslationStatus.complete),
       _entry('Haitian', 'Kreyòl ayisyen', 'ht'),
       _entry('Hausa', 'Hausa', 'ha'),
-      _entry('Hebrew', 'עברית', 'he'),
+      _entry('Hebrew', 'עברית', 'he', TranslationStatus.complete),
       _entry('Herero', 'Otjiherero', 'hz'),
       _entry('Hindi', 'हिन्दी', 'hi', TranslationStatus.complete),
       _entry('Hiri Motu', 'Hiri Motu', 'ho'),
-      _entry('Hungarian', 'Magyar', 'hu'),
+      _entry('Hungarian', 'Magyar', 'hu', TranslationStatus.complete),
       _entry('Icelandic', 'Íslenska', 'is'),
       _entry('Ido', 'Ido', 'io'),
       _entry('Igbo', 'Asụsụ Igbo', 'ig'),
@@ -292,7 +380,7 @@ class LocaleCatalog {
       _entry('Portuguese', 'Português', 'pt', TranslationStatus.complete),
       _entry('Punjabi', 'ਪੰਜਾਬੀ', 'pa', TranslationStatus.complete),
       _entry('Quechua', 'Runa Simi', 'qu'),
-      _entry('Romanian', 'Română', 'ro'),
+      _entry('Romanian', 'Română', 'ro', TranslationStatus.complete),
       _entry('Romansh', 'Rumantsch', 'rm'),
       _entry('Rundi', 'Kirundi', 'rn'),
       _entry('Russian', 'Русский', 'ru', TranslationStatus.complete),
@@ -314,7 +402,7 @@ class LocaleCatalog {
       _entry('Sundanese', 'Basa Sunda', 'su'),
       _entry('Swahili', 'Kiswahili', 'sw'),
       _entry('Swati', 'SiSwati', 'ss'),
-      _entry('Swedish', 'Svenska', 'sv'),
+      _entry('Swedish', 'Svenska', 'sv', TranslationStatus.complete),
       _entry('Tagalog', 'Tagalog', 'tl'),
       _entry('Tahitian', 'Reo Tahiti', 'ty'),
       _entry('Tajik', 'Тоҷикӣ', 'tg'),

@@ -42,10 +42,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
   }
 
   List<AppLanguage> get _filteredLanguages {
-    final allOptions = <AppLanguage>[
-      LocaleCatalog.systemDefault,
-      ...LocaleCatalog.languages,
-    ];
+    final allOptions = LocaleCatalog.languages;
     final query = _searchQuery.trim().toLowerCase();
     if (query.isEmpty) return allOptions;
     return allOptions.where((lang) {
