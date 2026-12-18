@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_text_edit_export_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -49,8 +50,10 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     initialMode: PdfInteractionMode.navigation,
   );
   late List<PdfEditableTextBlock> _blocks;
-  final List<_TextEditHistorySnapshot> _undoStack = <_TextEditHistorySnapshot>[];
-  final List<_TextEditHistorySnapshot> _redoStack = <_TextEditHistorySnapshot>[];
+  final List<_TextEditHistorySnapshot> _undoStack =
+      <_TextEditHistorySnapshot>[];
+  final List<_TextEditHistorySnapshot> _redoStack =
+      <_TextEditHistorySnapshot>[];
   final Set<int> _objectPointerIds = <int>{};
   final Map<int, Size> _pagePoints = <int, Size>{};
 
@@ -258,11 +261,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  List<Widget> _pageOverlay(
-    BuildContext context,
-    Rect pageRect,
-    PdfPage page,
-  ) {
+  List<Widget> _pageOverlay(BuildContext context, Rect pageRect, PdfPage page) {
     final pageIndex = page.pageNumber - 1;
     final pagePts = Size(page.width, page.height);
     _pagePoints[pageIndex] = pagePts;
@@ -382,10 +381,14 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
           _selectBlock(block.id);
         },
         onUpdateObject: (updatedObj) {
-          final index = _blocks.indexWhere((b) => b.id == block.id && !b.deleted);
+          final index = _blocks.indexWhere(
+            (b) => b.id == block.id && !b.deleted,
+          );
           if (index < 0) return;
           setState(() {
-            _blocks[index] = _blocks[index].applyDocumentEditorObject(updatedObj);
+            _blocks[index] = _blocks[index].applyDocumentEditorObject(
+              updatedObj,
+            );
           });
         },
       ),
@@ -395,36 +398,40 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final selected = _selectedBlock;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppTheme.overlayStyleOf(context),
-      child: Scaffold(
-        backgroundColor: AppTheme.backgroundOf(context),
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(),
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: _interaction,
-                  builder: (context, _) => PdfViewer.file(
-                    widget.filePath,
-                    controller: _viewer,
-                    params: PdfViewerInteractionAdapter.buildParams(
-                      context,
-                      interaction: _interaction,
+    return DiscardChangesGuard(
+      hasChanges: _hasUnsavedChanges,
+      isBusy: _saving,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.overlayStyleOf(context),
+        child: Scaffold(
+          backgroundColor: AppTheme.backgroundOf(context),
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(),
+                Expanded(
+                  child: ListenableBuilder(
+                    listenable: _interaction,
+                    builder: (context, _) => PdfViewer.file(
+                      widget.filePath,
                       controller: _viewer,
-                      backgroundColor: AppTheme.backgroundOf(context),
-                      pageOverlaysBuilder: _pageOverlay,
+                      params: PdfViewerInteractionAdapter.buildParams(
+                        context,
+                        interaction: _interaction,
+                        controller: _viewer,
+                        backgroundColor: AppTheme.backgroundOf(context),
+                        pageOverlaysBuilder: _pageOverlay,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          bottomNavigationBar: selected == null
+              ? null
+              : _buildBottomEditingToolbar(selected),
         ),
-        bottomNavigationBar: selected == null
-            ? null
-            : _buildBottomEditingToolbar(selected),
       ),
     );
   }
@@ -434,7 +441,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     child: Row(
       children: [
         IconButton(
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
           icon: Icon(
             Icons.arrow_back_ios_new,
             color: AppTheme.textPrimaryOf(context),

@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Full-screen camera preview used by the Scan to PDF tool.
@@ -55,6 +56,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   bool _showGrid = false;
   bool _isCapturing = false;
   bool _isConfirming = false;
+  bool _isClosing = false;
   bool _shutterPressed = false;
   String? _cameraError;
   final List<GalleryImage> _capturedImages = <GalleryImage>[];
@@ -601,6 +603,11 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
 
   Future<void> _closeCamera() async {
     if (_isCapturing || _isConfirming) return;
+    if (_capturedImages.isNotEmpty) {
+      final discard = await showDiscardChangesDialog(context);
+      if (!discard || !mounted) return;
+    }
+    setState(() => _isClosing = true);
     await _stopCameraSafely();
     await _deleteCapturedImages();
     if (mounted) Navigator.of(context).pop();
@@ -638,8 +645,9 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_isCapturing && !_isConfirming,
+    return DiscardChangesGuard(
+      hasChanges: _capturedImages.isNotEmpty,
+      isBusy: _isCapturing || _isConfirming || _isClosing,
       child: Scaffold(
         backgroundColor: AppTheme.backgroundOf(context),
         body: SafeArea(

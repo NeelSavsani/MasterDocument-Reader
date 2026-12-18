@@ -14,6 +14,7 @@ import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 typedef _ImagePreviewKey = ({
   String imageId,
@@ -63,6 +64,19 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   String? _previewError;
   int _previewRequest = 0;
   ImageFilterPreset _selectedFilter = ImageFilterPreset.original;
+
+  bool get _hasUncommittedEdits {
+    if (_images.length != widget.images.length) return true;
+    for (var index = 0; index < _images.length; index++) {
+      if (_images[index].id != widget.images[index].id) return true;
+    }
+    return _imageFilters.values.any(
+          (filter) => filter != ImageFilterPreset.original,
+        ) ||
+        _imageRotationTurns.values.any((turns) => turns % 4 != 0) ||
+        _imageCrops.isNotEmpty ||
+        _imageDoodles.isNotEmpty;
+  }
 
   Uint8List? _editedSourceBytes(String id) =>
       _imageDoodles[id] ?? _imageCrops[id];
@@ -522,18 +536,22 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            _buildHeader(),
-            Expanded(child: _buildImageCarousel()),
-            _buildPageCounter(),
-            const SizedBox(height: 22),
-            _buildEditingPanel(bottomInset),
-          ],
+    return DiscardChangesGuard(
+      hasChanges: _hasUncommittedEdits,
+      isBusy: _saving,
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(child: _buildImageCarousel()),
+              _buildPageCounter(),
+              const SizedBox(height: 22),
+              _buildEditingPanel(bottomInset),
+            ],
+          ),
         ),
       ),
     );
@@ -548,46 +566,46 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
-      children: [
-        IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: AppTheme.textPrimaryOf(context),
-            size: 22,
-          ),
-        ),
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: SizedBox(
-            width: 60,
-            height: 34,
-            child: FilledButton(
-              onPressed: _saving ? null : _finishEditing,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.selectedBlue,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  Icons.arrow_back_ios_new,
+                  color: AppTheme.textPrimaryOf(context),
+                  size: 22,
                 ),
               ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  width: 60,
+                  height: 34,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _finishEditing,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    )
-                  : const Icon(Icons.check, size: 24),
-            ),
-          ),
-        ),
-      ],
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check, size: 24),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1215,7 +1233,10 @@ class _BottomAction extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           label,
-          style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 14),
+          style: TextStyle(
+            color: AppTheme.textPrimaryOf(context),
+            fontSize: 14,
+          ),
         ),
       ],
     ),

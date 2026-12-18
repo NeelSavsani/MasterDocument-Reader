@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_merge_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 class PdfMergeScreen extends StatefulWidget {
   const PdfMergeScreen({super.key, required this.documents});
@@ -24,6 +25,12 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
   final Map<String, int?> _pageCounts = <String, int?>{};
   bool _loadingPageCounts = true;
   bool _merging = false;
+
+  bool get _hasDocumentOrderChanges =>
+      _documents.length != widget.documents.length ||
+      _documents.asMap().entries.any(
+        (entry) => entry.value.path != widget.documents[entry.key].path,
+      );
 
   @override
   void initState() {
@@ -145,82 +152,86 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
           .showSnackBar(SnackBar(content: Text(message)));
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: AppTheme.overlayStyleOf(context),
-    child: Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(
-              height: 54,
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _merging
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: AppTheme.textPrimaryOf(context),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Merge PDF',
-                      style: TextStyle(
-                        color: AppTheme.textPrimaryOf(context),
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _merging ? null : _addPdfs,
-                    tooltip: 'Add PDFs',
-                    icon: Icon(
-                      Icons.add,
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges: _hasDocumentOrderChanges,
+    isBusy: _merging,
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyleOf(context),
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        body: SafeArea(
+          child: Column(
+            children: [
+              SizedBox(
+                height: 54,
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: _merging
+                          ? null
+                          : () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                       color: AppTheme.textPrimaryOf(context),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(child: _buildPdfList()),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-          child: SizedBox(
-            height: 54,
-            child: FilledButton(
-              onPressed: _canMerge ? _merge : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.selectedBlue,
-                disabledBackgroundColor: AppTheme.cardOf(context),
-                foregroundColor: Colors.white,
-                disabledForegroundColor: AppColors.mainGrey,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
-                ),
-              ),
-              child: _merging
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      'Merge (${_documents.length})',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: Text(
+                        'Merge PDF',
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
+                    IconButton(
+                      onPressed: _merging ? null : _addPdfs,
+                      tooltip: 'Add PDFs',
+                      icon: Icon(
+                        Icons.add,
+                        color: AppTheme.textPrimaryOf(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _buildPdfList()),
+            ],
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+            child: SizedBox(
+              height: 54,
+              child: FilledButton(
+                onPressed: _canMerge ? _merge : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.selectedBlue,
+                  disabledBackgroundColor: AppTheme.cardOf(context),
+                  foregroundColor: Colors.white,
+                  disabledForegroundColor: AppColors.mainGrey,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                child: _merging
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        'Merge (${_documents.length})',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+              ),
             ),
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart
 import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
   const ImageToPdfScreen({super.key});
@@ -25,6 +26,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   final Set<String> _selectedImageIds = <String>{};
   bool _loading = true;
   bool _isAlbumDropdownOpen = false;
+  bool _completedConversion = false;
   NavigatorState? _albumDialogNavigator;
   ModalRoute<dynamic>? _albumDialogRoute;
   String? _error;
@@ -349,6 +351,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       ),
     );
     if (pdfPath == null || !mounted) return;
+    setState(() => _completedConversion = true);
     // The editor and PDF writer have finished reading the camera source files.
     await _deleteCameraImages();
     if (!mounted) return;
@@ -375,206 +378,217 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
     final allSelected =
         visibleImages.isNotEmpty &&
         visibleImages.every((image) => _selectedImageIds.contains(image.id));
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Container(
-              color: AppTheme.cardOf(context),
-              child: SafeArea(
-                bottom: false,
-                child: SizedBox(
-                  height: 56,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: Icon(
-                            Icons.close,
-                            color: AppTheme.textPrimaryOf(context),
-                            size: 25,
-                          ),
-                        ),
-                        const Spacer(),
-                        InkWell(
-                          onTap: _chooseAlbum,
-                          borderRadius: BorderRadius.circular(8),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 10,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _selectedAlbum?.name ?? 'All Images',
-                                  style: TextStyle(
-                                    color: AppTheme.textPrimaryOf(context),
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Icon(
-                                  Icons.arrow_drop_down,
-                                  color: AppTheme.textPrimaryOf(context),
-                                  size: 22,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          tooltip: allSelected ? 'Deselect all' : 'Select all',
-                          onPressed:
-                              visibleImages.isEmpty ? null : _toggleSelectAll,
-                          icon: Icon(
-                            allSelected
-                                ? Icons.check_box
-                                : Icons.check_box_outline_blank,
-                            color: AppTheme.textPrimaryOf(context),
-                            size: 30,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: _loading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.selectedBlue,
-                      ),
-                    )
-                  : _error != null
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+    return DiscardChangesGuard(
+      hasChanges:
+          !_completedConversion &&
+          (_selectedImageIds.isNotEmpty || _cameraImages.isNotEmpty),
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Container(
+                color: AppTheme.cardOf(context),
+                child: SafeArea(
+                  bottom: false,
+                  child: SizedBox(
+                    height: 56,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
                         children: [
-                          Text(
-                            _error!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.mainGrey),
+                          IconButton(
+                            tooltip: 'Close',
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: Icon(
+                              Icons.close,
+                              color: AppTheme.textPrimaryOf(context),
+                              size: 25,
+                            ),
                           ),
-                          TextButton(
-                            onPressed: _loadAlbums,
-                            child: const Text('Retry'),
+                          const Spacer(),
+                          InkWell(
+                            onTap: _chooseAlbum,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _selectedAlbum?.name ?? 'All Images',
+                                    style: TextStyle(
+                                      color: AppTheme.textPrimaryOf(context),
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Icon(
+                                    Icons.arrow_drop_down,
+                                    color: AppTheme.textPrimaryOf(context),
+                                    size: 22,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: allSelected
+                                ? 'Deselect all'
+                                : 'Select all',
+                            onPressed: visibleImages.isEmpty
+                                ? null
+                                : _toggleSelectAll,
+                            icon: Icon(
+                              allSelected
+                                  ? Icons.check_box
+                                  : Icons.check_box_outline_blank,
+                              color: AppTheme.textPrimaryOf(context),
+                              size: 30,
+                            ),
                           ),
                         ],
                       ),
-                    )
-                  : visibleImages.isEmpty
-                  ? GridView.count(
-                      padding: const EdgeInsets.all(14),
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      children: [
-                        _CameraTile(onTap: _openCamera),
-                        Center(
-                          child: Text(
-                            'No images in this album',
-                            style: const TextStyle(color: AppColors.mainGrey),
-                          ),
-                        ),
-                      ],
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(14),
-                      itemCount: visibleImages.length + 1,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                          ),
-                      itemBuilder: (context, index) {
-                        if (index == 0) return _CameraTile(onTap: _openCamera);
-                        final image = visibleImages[index - 1];
-                        final selected = _selectedImageIds.contains(image.id);
-                        final selectionOrder = selected
-                            ? _selectedImageIds.toList().indexOf(image.id) + 1
-                            : null;
-                        return _ImageTile(
-                          image: image,
-                          selected: selected,
-                          selectionOrder: selectionOrder,
-                          onImageTap: () => _openImagePreview(image, index - 1),
-                          onCheckboxTap: () => _toggleImage(image),
-                        );
-                      },
                     ),
-            ),
-            if (_selectedImageIds.isNotEmpty)
-              Container(
-                height: 86,
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                decoration: BoxDecoration(
-                  color: AppTheme.cardOf(context),
-                  border: Border(
-                    top: BorderSide(color: AppTheme.dividerOf(context)),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Text(
-                      'Selected Images: ',
-                      style: TextStyle(
-                        color: AppTheme.textPrimaryOf(context),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      '${_selectedImageIds.length}',
-                      style: const TextStyle(
-                        color: AppColors.selectedBlue,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      height: 42,
-                      child: FilledButton(
-                        onPressed: () {
-                          final selectedImages = visibleImages
-                              .where(
-                                (image) => _selectedImageIds.contains(image.id),
-                              )
-                              .toList(growable: false);
-                          if (selectedImages.isEmpty) return;
-                          _openEditor(selectedImages);
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.selectedBlue,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 22),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        child: const Text('Next'),
-                      ),
-                    ),
-                  ],
-                ),
               ),
-          ],
+              Expanded(
+                child: _loading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.selectedBlue,
+                        ),
+                      )
+                    : _error != null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: AppColors.mainGrey),
+                            ),
+                            TextButton(
+                              onPressed: _loadAlbums,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : visibleImages.isEmpty
+                    ? GridView.count(
+                        padding: const EdgeInsets.all(14),
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 8,
+                        mainAxisSpacing: 8,
+                        children: [
+                          _CameraTile(onTap: _openCamera),
+                          Center(
+                            child: Text(
+                              'No images in this album',
+                              style: const TextStyle(color: AppColors.mainGrey),
+                            ),
+                          ),
+                        ],
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(14),
+                        itemCount: visibleImages.length + 1,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 8,
+                              mainAxisSpacing: 8,
+                            ),
+                        itemBuilder: (context, index) {
+                          if (index == 0)
+                            return _CameraTile(onTap: _openCamera);
+                          final image = visibleImages[index - 1];
+                          final selected = _selectedImageIds.contains(image.id);
+                          final selectionOrder = selected
+                              ? _selectedImageIds.toList().indexOf(image.id) + 1
+                              : null;
+                          return _ImageTile(
+                            image: image,
+                            selected: selected,
+                            selectionOrder: selectionOrder,
+                            onImageTap: () =>
+                                _openImagePreview(image, index - 1),
+                            onCheckboxTap: () => _toggleImage(image),
+                          );
+                        },
+                      ),
+              ),
+              if (_selectedImageIds.isNotEmpty)
+                Container(
+                  height: 86,
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardOf(context),
+                    border: Border(
+                      top: BorderSide(color: AppTheme.dividerOf(context)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Selected Images: ',
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${_selectedImageIds.length}',
+                        style: const TextStyle(
+                          color: AppColors.selectedBlue,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(
+                        height: 42,
+                        child: FilledButton(
+                          onPressed: () {
+                            final selectedImages = visibleImages
+                                .where(
+                                  (image) =>
+                                      _selectedImageIds.contains(image.id),
+                                )
+                                .toList(growable: false);
+                            if (selectedImages.isEmpty) return;
+                            _openEditor(selectedImages);
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.selectedBlue,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          child: const Text('Next'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -836,7 +850,10 @@ class _GalleryImage extends StatelessWidget {
       cacheWidth: 360,
       errorBuilder: (context, error, stackTrace) => ColoredBox(
         color: AppTheme.cardOf(context),
-        child: const Icon(Icons.broken_image_outlined, color: AppColors.mainGrey),
+        child: const Icon(
+          Icons.broken_image_outlined,
+          color: AppColors.mainGrey,
+        ),
       ),
     );
   }

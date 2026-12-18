@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/services/perspective_crop_transform.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 class ImageCropScreen extends StatefulWidget {
   const ImageCropScreen({
@@ -239,18 +240,22 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       Offset(point.dy, 1 - point.dx);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.backgroundOf(context),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          _buildHeader(),
-          Expanded(child: _buildImageArea()),
-          _buildPageCounter(),
-          const SizedBox(height: 26),
-          _buildRotationControls(),
-        ],
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges: _changed.isNotEmpty,
+    isBusy: _saving,
+    child: Scaffold(
+      backgroundColor: AppTheme.backgroundOf(context),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(child: _buildImageArea()),
+            _buildPageCounter(),
+            const SizedBox(height: 26),
+            _buildRotationControls(),
+          ],
+        ),
       ),
     ),
   );
@@ -264,45 +269,47 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
-      children: [
-        IconButton(
-          tooltip: 'Back',
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: AppTheme.textPrimaryOf(context),
-          ),
-        ),
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: SizedBox(
-            width: 60,
-            height: 34,
-            child: FilledButton(
-              onPressed: _saving ? null : _confirmCrop,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.selectedBlue,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  Icons.arrow_back_ios_new,
+                  color: AppTheme.textPrimaryOf(context),
                 ),
               ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  width: 60,
+                  height: 34,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _confirmCrop,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    )
-                  : const Icon(Icons.check, size: 24),
-            ),
-          ),
-        ),
-      ],
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check, size: 24),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -575,7 +582,10 @@ class _RotationButton extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 14),
+          style: TextStyle(
+            color: AppTheme.textPrimaryOf(context),
+            fontSize: 14,
+          ),
         ),
       ],
     ),

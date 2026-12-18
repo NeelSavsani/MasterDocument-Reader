@@ -17,6 +17,7 @@ import 'package:masterdocumentreader/screens/image_tools/pdf_text_editor_screen.
 import 'package:masterdocumentreader/services/pdf_text_detection_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 class PdfMergeSelectionScreen extends StatefulWidget {
   const PdfMergeSelectionScreen({
@@ -53,6 +54,16 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
   bool _searchOpen = false;
   bool _requestingAccess = false;
   bool _openingManagePages = false;
+  bool _returningSelection = false;
+
+  bool get _hasSelectionChanges {
+    final initial = widget.initialSelection
+        .where((document) => document.category == 'pdf')
+        .map((document) => document.path)
+        .toSet();
+    return initial.length != _selectedPaths.length ||
+        !initial.containsAll(_selectedPaths);
+  }
 
   @override
   void initState() {
@@ -156,7 +167,10 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         unawaited(_openEditTextPdf(document));
         return;
       }
-      Navigator.of(context).pop(document);
+      setState(() => _returningSelection = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop(document);
+      });
     } else {
       _toggleSelection(document);
     }
@@ -289,7 +303,9 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
               Expanded(
                 child: Text(
                   'Scanning PDF for editable text…',
-                  style: TextStyle(color: AppTheme.textPrimaryOf(dialogContext)),
+                  style: TextStyle(
+                    color: AppTheme.textPrimaryOf(dialogContext),
+                  ),
                 ),
               ),
             ],
@@ -403,102 +419,115 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
           .showSnackBar(SnackBar(content: Text(message)));
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: AppTheme.overlayStyleOf(context),
-    child: Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(
-              height: 54,
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    color: AppTheme.textPrimaryOf(context),
-                  ),
-                  Expanded(
-                    child: _searchOpen
-                        ? TextField(
-                            controller: _searchController,
-                            autofocus: true,
-                            onChanged: (_) => setState(() {}),
-                            style: TextStyle(
-                              color: AppTheme.textPrimaryOf(context),
-                            ),
-                            cursorColor: AppColors.selectedBlue,
-                            decoration: InputDecoration(
-                              hintText: context.l10n.searchPdfs,
-                              hintStyle: const TextStyle(color: AppColors.mainGrey),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              isDense: true,
-                            ),
-                          )
-                        : Text(
-                            context.l10n.selectAFile,
-                            style: TextStyle(
-                              color: AppTheme.textPrimaryOf(context),
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                  ),
-                  IconButton(
-                    tooltip: _searchOpen
-                        ? context.l10n.closeSearch
-                        : context.l10n.search,
-                    onPressed: () => setState(() {
-                      _searchOpen = !_searchOpen;
-                      if (!_searchOpen) _searchController.clear();
-                    }),
-                    icon: Icon(
-                      _searchOpen ? Icons.close : Icons.search,
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges: _hasSelectionChanges,
+    isBusy: _openingManagePages || _returningSelection,
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyleOf(context),
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        body: SafeArea(
+          child: Column(
+            children: [
+              SizedBox(
+                height: 54,
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                       color: AppTheme.textPrimaryOf(context),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(child: _buildList()),
-          ],
-        ),
-      ),
-      bottomNavigationBar: widget.singleSelection
-          ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-                child: SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: _selectionInOrder().length < 2
-                        ? null
-                        : () => Navigator.of(context).pop(_selectionInOrder()),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.selectedBlue,
-                      disabledBackgroundColor: AppTheme.cardOf(context),
-                      foregroundColor: Colors.white,
-                      disabledForegroundColor: AppColors.mainGrey,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                    Expanded(
+                      child: _searchOpen
+                          ? TextField(
+                              controller: _searchController,
+                              autofocus: true,
+                              onChanged: (_) => setState(() {}),
+                              style: TextStyle(
+                                color: AppTheme.textPrimaryOf(context),
+                              ),
+                              cursorColor: AppColors.selectedBlue,
+                              decoration: InputDecoration(
+                                hintText: context.l10n.searchPdfs,
+                                hintStyle: const TextStyle(
+                                  color: AppColors.mainGrey,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                isDense: true,
+                              ),
+                            )
+                          : Text(
+                              context.l10n.selectAFile,
+                              style: TextStyle(
+                                color: AppTheme.textPrimaryOf(context),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                    ),
+                    IconButton(
+                      tooltip: _searchOpen
+                          ? context.l10n.closeSearch
+                          : context.l10n.search,
+                      onPressed: () => setState(() {
+                        _searchOpen = !_searchOpen;
+                        if (!_searchOpen) _searchController.clear();
+                      }),
+                      icon: Icon(
+                        _searchOpen ? Icons.close : Icons.search,
+                        color: AppTheme.textPrimaryOf(context),
                       ),
                     ),
-                    child: Text(
-                      'Continue${_selectedPaths.isEmpty ? '' : ' (${_selectedPaths.length})'}',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                  ],
+                ),
+              ),
+              Expanded(child: _buildList()),
+            ],
+          ),
+        ),
+        bottomNavigationBar: widget.singleSelection
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  child: SizedBox(
+                    height: 52,
+                    child: FilledButton(
+                      onPressed: _selectionInOrder().length < 2
+                          ? null
+                          : () {
+                              setState(() => _returningSelection = true);
+                              final selected = _selectionInOrder();
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted)
+                                  Navigator.of(context).pop(selected);
+                              });
+                            },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.selectedBlue,
+                        disabledBackgroundColor: AppTheme.cardOf(context),
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: AppColors.mainGrey,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      child: Text(
+                        'Continue${_selectedPaths.isEmpty ? '' : ' (${_selectedPaths.length})'}',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+      ),
     ),
   );
 

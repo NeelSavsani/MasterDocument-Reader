@@ -20,6 +20,7 @@ import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
@@ -577,7 +578,10 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     final focal = _doubleTapLocalPosition ?? viewportSize.center(Offset.zero);
     final sceneFocal = _viewController.toScene(focal);
     final minX = viewportSize.width * (1 - targetScale);
-    final minY = math.min(0.0, viewportSize.height - contentHeight * targetScale);
+    final minY = math.min(
+      0.0,
+      viewportSize.height - contentHeight * targetScale,
+    );
     final tx = (focal.dx - sceneFocal.dx * targetScale).clamp(minX, 0.0);
     final ty = (focal.dy - sceneFocal.dy * targetScale).clamp(minY, 0.0);
     _viewController.value = Matrix4.identity()
@@ -877,35 +881,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   }
 
   Future<void> _closeEditor() async {
-    if (!_dirty) {
-      Navigator.of(context).pop();
-      return;
-    }
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.cardOf(context),
-        title: Text(
-          'Discard changes?',
-          style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-        ),
-        content: const Text(
-          'Your document edits have not been saved.',
-          style: TextStyle(color: AppColors.mainGrey),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
-    );
-    if (discard == true && mounted) Navigator.of(context).pop();
+    if (!_saving) Navigator.of(context).maybePop();
   }
 
   Future<void> _showHelp() => showDialog<void>(
@@ -1130,88 +1106,94 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      appBar: AppBar(
-        backgroundColor: AppTheme.cardOf(context),
-        leading: IconButton(
-          tooltip: context.l10n.closeEditor,
-          onPressed: _saving ? null : _closeEditor,
-          icon: const Icon(Icons.close),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _config.fileName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15,
-                color: AppTheme.textPrimaryOf(context),
+    return DiscardChangesGuard(
+      hasChanges: _dirty,
+      isBusy: _saving,
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        appBar: AppBar(
+          backgroundColor: AppTheme.cardOf(context),
+          leading: IconButton(
+            tooltip: context.l10n.closeEditor,
+            onPressed: _saving ? null : _closeEditor,
+            icon: const Icon(Icons.close),
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _config.fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppTheme.textPrimaryOf(context),
+                ),
               ),
+              Text(
+                'Page ${_activePage + 1} of ${_pages.length}',
+                style: const TextStyle(fontSize: 11, color: AppColors.mainGrey),
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              tooltip: context.l10n.help,
+              onPressed: _showHelp,
+              icon: const Icon(Icons.help_outline),
             ),
-            Text(
-              'Page ${_activePage + 1} of ${_pages.length}',
-              style: const TextStyle(fontSize: 11, color: AppColors.mainGrey),
+            IconButton(
+              tooltip: context.l10n.undo,
+              onPressed: _undoHistory.isEmpty || _saving ? null : _undo,
+              icon: const Icon(Icons.undo),
+            ),
+            IconButton(
+              tooltip: context.l10n.redo,
+              onPressed: _redoHistory.isEmpty || _saving ? null : _redo,
+              icon: const Icon(Icons.redo),
+            ),
+            IconButton(
+              tooltip: context.l10n.createPdf,
+              onPressed: _saving ? null : _confirmDocument,
+              color: AppColors.selectedBlue,
+              icon: _saving
+                  ? SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppTheme.textPrimaryOf(context),
+                      ),
+                    )
+                  : const Icon(Icons.check_circle),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: context.l10n.help,
-            onPressed: _showHelp,
-            icon: const Icon(Icons.help_outline),
-          ),
-          IconButton(
-            tooltip: context.l10n.undo,
-            onPressed: _undoHistory.isEmpty || _saving ? null : _undo,
-            icon: const Icon(Icons.undo),
-          ),
-          IconButton(
-            tooltip: context.l10n.redo,
-            onPressed: _redoHistory.isEmpty || _saving ? null : _redo,
-            icon: const Icon(Icons.redo),
-          ),
-          IconButton(
-            tooltip: context.l10n.createPdf,
-            onPressed: _saving ? null : _confirmDocument,
-            color: AppColors.selectedBlue,
-            icon: _saving
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppTheme.textPrimaryOf(context),
-                    ),
-                  )
-                : const Icon(Icons.check_circle),
-          ),
-        ],
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final viewportWidth = constraints.maxWidth;
-          final viewportHeight = constraints.maxHeight;
-          _lastViewportWidth = viewportWidth;
-          _lastViewportHeight = viewportHeight;
-          final pageWidth = math.max(120.0, viewportWidth - 32);
-          final contentHeight = _totalContentHeight(pageWidth);
-          final documentContent = ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: viewportWidth,
-              minHeight: viewportHeight,
-            ),
-            child: SizedBox(
-              width: viewportWidth,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 20),
-                  for (var pageIndex = 0; pageIndex < _pages.length; pageIndex++)
-                    ...[
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final viewportWidth = constraints.maxWidth;
+            final viewportHeight = constraints.maxHeight;
+            _lastViewportWidth = viewportWidth;
+            _lastViewportHeight = viewportHeight;
+            final pageWidth = math.max(120.0, viewportWidth - 32);
+            final contentHeight = _totalContentHeight(pageWidth);
+            final documentContent = ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: viewportWidth,
+                minHeight: viewportHeight,
+              ),
+              child: SizedBox(
+                width: viewportWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 20),
+                    for (
+                      var pageIndex = 0;
+                      pageIndex < _pages.length;
+                      pageIndex++
+                    ) ...[
                       if (pageIndex > 0) const SizedBox(height: 20),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1223,56 +1205,57 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                         ),
                       ),
                     ],
-                  const SizedBox(height: 30),
-                ],
-              ),
-            ),
-          );
-          return ListenableBuilder(
-            listenable: _interaction,
-            builder: (context, child) {
-              final canNavigate = _interaction.canNavigateDocument;
-              return GestureDetector(
-                onDoubleTapDown: canNavigate
-                    ? (details) =>
-                          _doubleTapLocalPosition = details.localPosition
-                    : null,
-                onDoubleTap: canNavigate
-                    ? () => _toggleDoubleTapZoom(
-                        Size(viewportWidth, viewportHeight),
-                        contentHeight,
-                      )
-                    : null,
-                child: InteractiveViewer(
-                  transformationController: _viewController,
-                  constrained: false,
-                  boundaryMargin: EdgeInsets.zero,
-                  minScale: 1.0,
-                  maxScale: 4.0,
-                  panAxis: PanAxis.free,
-                  panEnabled: canNavigate,
-                  scaleEnabled: canNavigate,
-                  child: child!,
+                    const SizedBox(height: 30),
+                  ],
                 ),
-              );
-            },
-            child: documentContent,
-          );
-        },
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_selectedObject?.type == DocumentObjectType.text) ...[
-              _buildTextFormatPanel(_selectedObject!),
-              _buildObjectActions(),
-            ] else if (_selectedObject != null)
-              _buildBoxObjectFormatPanel(),
-            if (_tool == _EditorTool.annotate) _buildAnnotationControls(),
-            _buildBottomToolbar(),
-          ],
+              ),
+            );
+            return ListenableBuilder(
+              listenable: _interaction,
+              builder: (context, child) {
+                final canNavigate = _interaction.canNavigateDocument;
+                return GestureDetector(
+                  onDoubleTapDown: canNavigate
+                      ? (details) =>
+                            _doubleTapLocalPosition = details.localPosition
+                      : null,
+                  onDoubleTap: canNavigate
+                      ? () => _toggleDoubleTapZoom(
+                          Size(viewportWidth, viewportHeight),
+                          contentHeight,
+                        )
+                      : null,
+                  child: InteractiveViewer(
+                    transformationController: _viewController,
+                    constrained: false,
+                    boundaryMargin: EdgeInsets.zero,
+                    minScale: 1.0,
+                    maxScale: 4.0,
+                    panAxis: PanAxis.free,
+                    panEnabled: canNavigate,
+                    scaleEnabled: canNavigate,
+                    child: child!,
+                  ),
+                );
+              },
+              child: documentContent,
+            );
+          },
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_selectedObject?.type == DocumentObjectType.text) ...[
+                _buildTextFormatPanel(_selectedObject!),
+                _buildObjectActions(),
+              ] else if (_selectedObject != null)
+                _buildBoxObjectFormatPanel(),
+              if (_tool == _EditorTool.annotate) _buildAnnotationControls(),
+              _buildBottomToolbar(),
+            ],
+          ),
         ),
       ),
     );

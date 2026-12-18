@@ -22,6 +22,7 @@ import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
@@ -494,7 +495,9 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                   ),
                   title: Text(
                     item.name,
-                    style: TextStyle(color: AppTheme.textPrimaryOf(sheetContext)),
+                    style: TextStyle(
+                      color: AppTheme.textPrimaryOf(sheetContext),
+                    ),
                   ),
                   subtitle: Text(
                     '${item.count} images',
@@ -814,7 +817,10 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       lineEnd = null;
     }
     final clampedCenter = tool == PdfFillSignTool.line
-        ? Offset((lineStart!.dx + lineEnd!.dx) / 2, (lineStart.dy + lineEnd.dy) / 2)
+        ? Offset(
+            (lineStart!.dx + lineEnd!.dx) / 2,
+            (lineStart.dy + lineEnd.dy) / 2,
+          )
         : Offset(
             tap.point.dx.clamp(width / 2, 1 - width / 2),
             tap.point.dy.clamp(height / 2, 1 - height / 2),
@@ -1200,9 +1206,8 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                     _selectedObjectId = null;
                   });
                 },
-                onUpdateEndpoints: (start, end) => _replaceSign(
-                  item.copyWithLineEndpoints(start, end),
-                ),
+                onUpdateEndpoints: (start, end) =>
+                    _replaceSign(item.copyWithLineEndpoints(start, end)),
               )
             else
               SharedBoxObjectOverlay(
@@ -1226,9 +1231,8 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                     _selectedObjectId = null;
                   });
                 },
-                onUpdateRect: (updatedRect) => _replaceSign(
-                  item.copyWithNormalizedRect(updatedRect),
-                ),
+                onUpdateRect: (updatedRect) =>
+                    _replaceSign(item.copyWithNormalizedRect(updatedRect)),
                 child: CustomPaint(painter: PdfFillSignShapePainter(item)),
               ),
         ],
@@ -1403,122 +1407,128 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.backgroundOf(context),
-    body: SafeArea(
-      child: Column(
-        children: [
-          SizedBox(
-            height: 56,
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: _saving ? null : () => Navigator.pop(context),
-                  icon: Icon(
-                    Icons.arrow_back_ios_new,
-                    color: AppTheme.textPrimaryOf(context),
-                    size: 18,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    widget.fileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges: _undoHistory.isNotEmpty || _liveAnnotations.hasUndoHistory,
+    isBusy: _saving,
+    child: Scaffold(
+      backgroundColor: AppTheme.backgroundOf(context),
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 56,
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.maybePop(context),
+                    icon: Icon(
+                      Icons.arrow_back_ios_new,
                       color: AppTheme.textPrimaryOf(context),
-                      fontWeight: FontWeight.w600,
+                      size: 18,
                     ),
                   ),
-                ),
-                if (_undoHistory.isNotEmpty || _redoHistory.isNotEmpty) ...[
-                  IconButton(
-                    tooltip: context.l10n.undo,
-                    onPressed: _undoHistory.isEmpty || _saving
-                        ? null
-                        : _undoObject,
-                    icon: Icon(
-                      Icons.undo,
-                      color: _undoHistory.isEmpty
-                          ? AppColors.mainGrey
-                          : AppTheme.textPrimaryOf(context),
-                      size: 20,
+                  Expanded(
+                    child: Text(
+                      widget.fileName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppTheme.textPrimaryOf(context),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: context.l10n.redo,
-                    onPressed: _redoHistory.isEmpty || _saving
-                        ? null
-                        : _redoObject,
-                    icon: Icon(
-                      Icons.redo,
-                      color: _redoHistory.isEmpty
-                          ? AppColors.mainGrey
-                          : AppTheme.textPrimaryOf(context),
-                      size: 20,
+                  if (_undoHistory.isNotEmpty || _redoHistory.isNotEmpty) ...[
+                    IconButton(
+                      tooltip: context.l10n.undo,
+                      onPressed: _undoHistory.isEmpty || _saving
+                          ? null
+                          : _undoObject,
+                      icon: Icon(
+                        Icons.undo,
+                        color: _undoHistory.isEmpty
+                            ? AppColors.mainGrey
+                            : AppTheme.textPrimaryOf(context),
+                        size: 20,
+                      ),
                     ),
+                    IconButton(
+                      tooltip: context.l10n.redo,
+                      onPressed: _redoHistory.isEmpty || _saving
+                          ? null
+                          : _redoObject,
+                      icon: Icon(
+                        Icons.redo,
+                        color: _redoHistory.isEmpty
+                            ? AppColors.mainGrey
+                            : AppTheme.textPrimaryOf(context),
+                        size: 20,
+                      ),
+                    ),
+                  ],
+                  TextButton(
+                    onPressed: _saving ? null : _save,
+                    child: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(context.l10n.done),
                   ),
                 ],
-                TextButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.l10n.done),
-                ),
-              ],
+              ),
             ),
-          ),
-          Expanded(
-            child: Listener(
-              onPointerDown: _pointerDown,
-              onPointerMove: _pointerMove,
-              onPointerUp: _pointerUp,
-              onPointerCancel: _pointerCancel,
-              child: ListenableBuilder(
-                listenable: _interaction,
-                builder: (context, _) => PdfViewer.file(
-                  widget.filePath,
-                  controller: _viewer,
-                  params: PdfViewerInteractionAdapter.buildParams(
-                    context,
-                    interaction: _interaction,
+            Expanded(
+              child: Listener(
+                onPointerDown: _pointerDown,
+                onPointerMove: _pointerMove,
+                onPointerUp: _pointerUp,
+                onPointerCancel: _pointerCancel,
+                child: ListenableBuilder(
+                  listenable: _interaction,
+                  builder: (context, _) => PdfViewer.file(
+                    widget.filePath,
                     controller: _viewer,
-                    backgroundColor: AppTheme.backgroundOf(context),
-                    onViewerReady: _onViewerReady,
-                    pageOverlaysBuilder: _overlay,
+                    params: PdfViewerInteractionAdapter.buildParams(
+                      context,
+                      interaction: _interaction,
+                      controller: _viewer,
+                      backgroundColor: AppTheme.backgroundOf(context),
+                      onViewerReady: _onViewerReady,
+                      pageOverlaysBuilder: _overlay,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: Container(
-        color: AppTheme.cardOf(context),
-        padding: const EdgeInsets.fromLTRB(4, 5, 4, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_tool == _PdfEditTool.annotate ||
-                _selectedObject != null ||
-                _selectedSign != null)
-              _extraControls(),
-            Row(
-              children: [
-                _toolButton(_PdfEditTool.text),
-                _toolButton(_PdfEditTool.image),
-                _toolButton(_PdfEditTool.annotate),
-                _toolButton(_PdfEditTool.fillSign),
-              ],
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          color: AppTheme.cardOf(context),
+          padding: const EdgeInsets.fromLTRB(4, 5, 4, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_tool == _PdfEditTool.annotate ||
+                  _selectedObject != null ||
+                  _selectedSign != null)
+                _extraControls(),
+              Row(
+                children: [
+                  _toolButton(_PdfEditTool.text),
+                  _toolButton(_PdfEditTool.image),
+                  _toolButton(_PdfEditTool.annotate),
+                  _toolButton(_PdfEditTool.fillSign),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     ),

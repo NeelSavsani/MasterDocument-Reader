@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 enum _DoodleTool {
   eraser('Eraser', Icons.auto_fix_normal_outlined),
@@ -187,18 +188,22 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.backgroundOf(context),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          _buildHeader(),
-          Expanded(child: _buildCanvas()),
-          _buildHistoryAndSize(),
-          if (_tool != _DoodleTool.eraser) _buildPalette(),
-          _buildTools(),
-        ],
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges: _actions.isNotEmpty,
+    isBusy: _saving,
+    child: Scaffold(
+      backgroundColor: AppTheme.backgroundOf(context),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(child: _buildCanvas()),
+            _buildHistoryAndSize(),
+            if (_tool != _DoodleTool.eraser) _buildPalette(),
+            _buildTools(),
+          ],
+        ),
       ),
     ),
   );
@@ -212,45 +217,47 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
-      children: [
-        IconButton(
-          tooltip: 'Back',
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: AppTheme.textPrimaryOf(context),
-          ),
-        ),
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: SizedBox(
-            width: 60,
-            height: 34,
-            child: FilledButton(
-              onPressed: _saving ? null : _finish,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.selectedBlue,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  Icons.arrow_back_ios_new,
+                  color: AppTheme.textPrimaryOf(context),
                 ),
               ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  width: 60,
+                  height: 34,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _finish,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    )
-                  : const Icon(Icons.check, size: 24),
-            ),
-          ),
-        ),
-      ],
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check, size: 24),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

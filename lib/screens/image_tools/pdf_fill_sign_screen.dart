@@ -15,6 +15,7 @@ import 'package:masterdocumentreader/services/pdf_annotation_service.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
@@ -303,7 +304,9 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
         );
         _recordChange();
         setState(() {
-          _dates.add(_PlacedDateText(pageIndex: hit.pageIndex, object: centered));
+          _dates.add(
+            _PlacedDateText(pageIndex: hit.pageIndex, object: centered),
+          );
           _selectedDateId = centered.id;
           _selectedId = null;
           _pendingTool = null;
@@ -653,9 +656,8 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                       _recordChange();
                       _selectItem(item.id);
                     },
-                    onUpdateEndpoints: (start, end) => _replaceItem(
-                      item.copyWithLineEndpoints(start, end),
-                    ),
+                    onUpdateEndpoints: (start, end) =>
+                        _replaceItem(item.copyWithLineEndpoints(start, end)),
                   )
                 else
                   SharedBoxObjectOverlay(
@@ -673,9 +675,8 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                       _recordChange();
                       _selectItem(item.id);
                     },
-                    onUpdateRect: (updatedRect) => _replaceItem(
-                      item.copyWithNormalizedRect(updatedRect),
-                    ),
+                    onUpdateRect: (updatedRect) =>
+                        _replaceItem(item.copyWithNormalizedRect(updatedRect)),
                     child: CustomPaint(painter: PdfFillSignShapePainter(item)),
                   ),
               for (final entry in pageDates)
@@ -761,151 +762,160 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: AppTheme.overlayStyleOf(context),
-    child: Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(
-              height: 56,
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _saving
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    icon: Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 18,
-                      color: AppTheme.textPrimaryOf(context),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppTheme.textPrimaryOf(context),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (_undoHistory.isNotEmpty || _redoHistory.isNotEmpty) ...[
-                    IconButton(
-                      tooltip: context.l10n.undo,
-                      onPressed: _undoHistory.isEmpty || _saving ? null : _undo,
-                      icon: Icon(
-                        Icons.undo,
-                        color: _undoHistory.isEmpty
-                            ? AppColors.mainGrey
-                            : AppTheme.textPrimaryOf(context),
-                        size: 20,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: context.l10n.redo,
-                      onPressed: _redoHistory.isEmpty || _saving ? null : _redo,
-                      icon: Icon(
-                        Icons.redo,
-                        color: _redoHistory.isEmpty
-                            ? AppColors.mainGrey
-                            : AppTheme.textPrimaryOf(context),
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                  TextButton(
-                    onPressed:
-                        (_items.isEmpty && _dates.isEmpty) || _saving
-                        ? null
-                        : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(context.l10n.done),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: _interaction,
-                builder: (context, _) => PdfViewer.file(
-                  widget.filePath,
-                  controller: _viewer,
-                  params: PdfViewerInteractionAdapter.buildParams(
-                    context,
-                    interaction: _interaction,
-                    controller: _viewer,
-                    backgroundColor: AppTheme.backgroundOf(context),
-                    pageOverlaysBuilder: _pageOverlay,
-                    onTap: _handleViewerTap,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          color: AppTheme.cardOf(context),
-          padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges:
+        _undoHistory.isNotEmpty || _items.isNotEmpty || _dates.isNotEmpty,
+    isBusy: _saving,
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyleOf(context),
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        body: SafeArea(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              if (_selectedDate case final selectedDate?) ...[
-                PdfTextFormatPanel(
-                  object: selectedDate.object,
-                  pageWidthPoints: _pagePointsFor(selectedDate.pageIndex).width,
-                  pageHeightPoints:
-                      _pagePointsFor(selectedDate.pageIndex).height,
-                  onCommitChangeStart: _recordChange,
-                  onChanged: _replaceDateObject,
-                ),
-                PdfTextObjectActionsBar(
-                  onEdit: _editSelectedDate,
-                  onDuplicate: _duplicateSelectedDate,
-                  onDelete: _deleteSelectedDate,
-                ),
-              ] else if (_selectedItem != null)
-                ValueListenableBuilder<int>(
-                  valueListenable: _revision,
-                  builder: (context, _, _) {
-                    final current = _selectedItem;
-                    if (current == null) return const SizedBox.shrink();
-                    final pagePts = _pagePointsFor(current.pageIndex);
-                    final pageAspect = pagePts.width / pagePts.height;
-                    return SharedObjectBottomControls(
-                      sliderValue: current.sliderValue(
-                        pageAspectRatio: pageAspect,
+              SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.of(context).maybePop(),
+                      icon: Icon(
+                        Icons.arrow_back_ios_new,
+                        size: 18,
+                        color: AppTheme.textPrimaryOf(context),
                       ),
-                      onSliderChangeStart: _recordChange,
-                      onSliderChanged: (value) => _replaceItem(
-                        current.applySliderValue(
-                          value,
-                          pageAspectRatio: pageAspect,
+                    ),
+                    Expanded(
+                      child: Text(
+                        widget.fileName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      onRotate: current.supportsRotate
-                          ? _rotateSelectedItem
-                          : null,
-                      onDuplicate: _duplicateSelectedItem,
-                      onDelete: _deleteSelected,
-                    );
-                  },
+                    ),
+                    if (_undoHistory.isNotEmpty || _redoHistory.isNotEmpty) ...[
+                      IconButton(
+                        tooltip: context.l10n.undo,
+                        onPressed: _undoHistory.isEmpty || _saving
+                            ? null
+                            : _undo,
+                        icon: Icon(
+                          Icons.undo,
+                          color: _undoHistory.isEmpty
+                              ? AppColors.mainGrey
+                              : AppTheme.textPrimaryOf(context),
+                          size: 20,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: context.l10n.redo,
+                        onPressed: _redoHistory.isEmpty || _saving
+                            ? null
+                            : _redo,
+                        icon: Icon(
+                          Icons.redo,
+                          color: _redoHistory.isEmpty
+                              ? AppColors.mainGrey
+                              : AppTheme.textPrimaryOf(context),
+                          size: 20,
+                        ),
+                      ),
+                    ],
+                    TextButton(
+                      onPressed: (_items.isEmpty && _dates.isEmpty) || _saving
+                          ? null
+                          : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(context.l10n.done),
+                    ),
+                  ],
                 ),
-              Row(
-                children: [for (final tool in _tools) _toolbarButton(tool)],
+              ),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: _interaction,
+                  builder: (context, _) => PdfViewer.file(
+                    widget.filePath,
+                    controller: _viewer,
+                    params: PdfViewerInteractionAdapter.buildParams(
+                      context,
+                      interaction: _interaction,
+                      controller: _viewer,
+                      backgroundColor: AppTheme.backgroundOf(context),
+                      pageOverlaysBuilder: _pageOverlay,
+                      onTap: _handleViewerTap,
+                    ),
+                  ),
+                ),
               ),
             ],
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Container(
+            color: AppTheme.cardOf(context),
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_selectedDate case final selectedDate?) ...[
+                  PdfTextFormatPanel(
+                    object: selectedDate.object,
+                    pageWidthPoints: _pagePointsFor(selectedDate.pageIndex)
+                        .width,
+                    pageHeightPoints: _pagePointsFor(selectedDate.pageIndex)
+                        .height,
+                    onCommitChangeStart: _recordChange,
+                    onChanged: _replaceDateObject,
+                  ),
+                  PdfTextObjectActionsBar(
+                    onEdit: _editSelectedDate,
+                    onDuplicate: _duplicateSelectedDate,
+                    onDelete: _deleteSelectedDate,
+                  ),
+                ] else if (_selectedItem != null)
+                  ValueListenableBuilder<int>(
+                    valueListenable: _revision,
+                    builder: (context, _, _) {
+                      final current = _selectedItem;
+                      if (current == null) return const SizedBox.shrink();
+                      final pagePts = _pagePointsFor(current.pageIndex);
+                      final pageAspect = pagePts.width / pagePts.height;
+                      return SharedObjectBottomControls(
+                        sliderValue: current.sliderValue(
+                          pageAspectRatio: pageAspect,
+                        ),
+                        onSliderChangeStart: _recordChange,
+                        onSliderChanged: (value) => _replaceItem(
+                          current.applySliderValue(
+                            value,
+                            pageAspectRatio: pageAspect,
+                          ),
+                        ),
+                        onRotate: current.supportsRotate
+                            ? _rotateSelectedItem
+                            : null,
+                        onDuplicate: _duplicateSelectedItem,
+                        onDelete: _deleteSelected,
+                      );
+                    },
+                  ),
+                Row(
+                  children: [for (final tool in _tools) _toolbarButton(tool)],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -939,10 +949,7 @@ class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
     final strokeColor = AppTheme.textPrimaryOf(context);
     return AlertDialog(
       backgroundColor: AppTheme.cardOf(context),
-      title: Text(
-        'Create signature',
-        style: TextStyle(color: strokeColor),
-      ),
+      title: Text('Create signature', style: TextStyle(color: strokeColor)),
       content: SizedBox(
         width: 320,
         height: 170,
@@ -973,23 +980,23 @@ class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
           },
         ),
       ),
-    actions: [
-      TextButton(
-        onPressed: () => setState(_paths.clear),
-        child: const Text('Clear'),
-      ),
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _paths.isEmpty
-            ? null
-            : () => Navigator.pop(context, _normalizedSignature()),
-        child: const Text('Use signature'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => setState(_paths.clear),
+          child: const Text('Clear'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _paths.isEmpty
+              ? null
+              : () => Navigator.pop(context, _normalizedSignature()),
+          child: const Text('Use signature'),
+        ),
+      ],
+    );
   }
 
   PdfSignatureResult _normalizedSignature() {

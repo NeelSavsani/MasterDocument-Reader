@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:path/path.dart' as p;
@@ -46,6 +47,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       PdfLiveAnnotationController();
   final Set<int> _activePointers = {};
   Color _brushColor = const Color(0xFFE53935);
+  bool _hasSelectedColor = false;
   double _brushSize = 3.0;
   double _eraserSize = 20.0;
   bool _eraseMode = false;
@@ -55,7 +57,8 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
   int _currentPageIndex = 0;
   int _activeAnnotationPage = 0;
 
-  bool get _hasAnnotations => _liveAnnotations.hasAnyStrokes;
+  bool get _hasAnnotations =>
+      _liveAnnotations.hasAnyStrokes || _liveAnnotations.hasUndoHistory;
 
   @override
   void initState() {
@@ -272,17 +275,19 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
     if (result == null || !mounted) return;
     setState(() {
       _brushColor = result;
+      _hasSelectedColor = true;
       _eraseMode = false;
     });
     _interaction.setMode(PdfInteractionMode.drawing);
   }
 
   Widget _buildColorButton(Color color) {
-    final selected = !_eraseMode && _brushColor == color;
+    final selected = !_eraseMode && _hasSelectedColor && _brushColor == color;
     return GestureDetector(
       onTap: () {
         setState(() {
           _brushColor = color;
+          _hasSelectedColor = true;
           _eraseMode = false;
         });
         _interaction.setMode(PdfInteractionMode.drawing);
@@ -365,6 +370,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                             onTap: _pickCustomColor,
                             isCustomSelected:
                                 !_eraseMode &&
+                                _hasSelectedColor &&
                                 !_palette.any(
                                   (c) => c.toARGB32() == _brushColor.toARGB32(),
                                 ),
@@ -444,91 +450,95 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: AppTheme.overlayStyleOf(context),
-    child: Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(
-              height: 56,
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _saving
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    icon: Icon(
-                      Icons.arrow_back_ios_new,
-                      color: AppTheme.textPrimaryOf(context),
-                      size: 18,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges: _hasAnnotations,
+    isBusy: _saving,
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyleOf(context),
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        body: SafeArea(
+          child: Column(
+            children: [
+              SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.of(context).maybePop(),
+                      icon: Icon(
+                        Icons.arrow_back_ios_new,
                         color: AppTheme.textPrimaryOf(context),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        size: 18,
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: !_hasAnnotations || _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(context.l10n.done),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Listener(
-                onPointerDown: _handlePointerDown,
-                onPointerMove: _handlePointerMove,
-                onPointerUp: _handlePointerUp,
-                onPointerCancel: _handlePointerCancel,
-                child: ListenableBuilder(
-                  listenable: _interaction,
-                  builder: (context, _) => PdfViewer.file(
-                    widget.filePath,
-                    controller: _viewerController,
-                    params: PdfViewerInteractionAdapter.buildParams(
-                      context,
-                      interaction: _interaction,
-                      controller: _viewerController,
-                      backgroundColor: AppTheme.backgroundOf(context),
-                      onViewerReady: _onViewerReady,
-                      pageOverlaysBuilder: (context, pageRect, page) => [
-                        IgnorePointer(
-                          child: CustomPaint(
-                            painter: PdfPageInkPainter(
-                              controller: _liveAnnotations,
-                              pageIndex: page.pageNumber - 1,
-                              strokeWidthForSize: (stroke, size) =>
-                                  stroke.width * (size.width / page.width),
-                            ),
-                            child: const SizedBox.expand(),
-                          ),
+                    Expanded(
+                      child: Text(
+                        widget.fileName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
-                      ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: !_hasAnnotations || _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(context.l10n.done),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Listener(
+                  onPointerDown: _handlePointerDown,
+                  onPointerMove: _handlePointerMove,
+                  onPointerUp: _handlePointerUp,
+                  onPointerCancel: _handlePointerCancel,
+                  child: ListenableBuilder(
+                    listenable: _interaction,
+                    builder: (context, _) => PdfViewer.file(
+                      widget.filePath,
+                      controller: _viewerController,
+                      params: PdfViewerInteractionAdapter.buildParams(
+                        context,
+                        interaction: _interaction,
+                        controller: _viewerController,
+                        backgroundColor: AppTheme.backgroundOf(context),
+                        onViewerReady: _onViewerReady,
+                        pageOverlaysBuilder: (context, pageRect, page) => [
+                          IgnorePointer(
+                            child: CustomPaint(
+                              painter: PdfPageInkPainter(
+                                controller: _liveAnnotations,
+                                pageIndex: page.pageNumber - 1,
+                                strokeWidthForSize: (stroke, size) =>
+                                    stroke.width * (size.width / page.width),
+                              ),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+        bottomNavigationBar: _buildToolbar(),
       ),
-      bottomNavigationBar: _buildToolbar(),
     ),
   );
 }

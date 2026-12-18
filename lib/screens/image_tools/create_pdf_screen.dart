@@ -7,6 +7,7 @@ import 'package:masterdocumentreader/services/page_template_geometry.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 class CreatePdfScreen extends StatefulWidget {
   const CreatePdfScreen({super.key});
@@ -23,6 +24,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   );
   final ValueNotifier<int> _selectedTemplateIndex = ValueNotifier<int>(0);
   late String _fileName;
+  late String _initialFileName;
   int _templateIndex = 0;
   CreatePdfPaperSize _paperSize = CreatePdfPageDefaults.paperSizes[1];
   int _selectedPageColorIndex = 0;
@@ -33,10 +35,19 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   int _pageCount = 1;
   bool _openingEditor = false;
 
+  bool get _hasConfigurationChanges =>
+      _templateIndex != 0 ||
+      _paperSize.name != CreatePdfPageDefaults.paperSizes[1].name ||
+      _selectedPageColorIndex != 0 ||
+      _landscape ||
+      _pageCount != 1 ||
+      _fileName != _initialFileName;
+
   @override
   void initState() {
     super.initState();
     _fileName = _defaultFileName();
+    _initialFileName = _fileName;
   }
 
   @override
@@ -117,134 +128,137 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
   Widget build(BuildContext context) {
     final sizeLabel =
         '${_paperSize.name} ($_paperWidthLabel × $_paperHeightLabel mm)';
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _header(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 300,
-                      child: PageView.builder(
-                        controller: _templateController,
-                        itemCount: _templates.length,
-                        reverse: false,
-                        padEnds: true,
-                        onPageChanged: (index) {
-                          _templateIndex = index;
-                          _selectedTemplateIndex.value = index;
-                        },
-                        itemBuilder: (context, index) => AnimatedBuilder(
-                          animation: _templateController,
-                          child: RepaintBoundary(
-                            child: _TemplateCard(
-                              key: ValueKey<String>(_templates[index]),
-                              name: _templates[index],
-                              widthMm: _pageWidthMm,
-                              heightMm: _pageHeightMm,
-                              pageColor: _pageColor,
-                            ),
-                          ),
-                          builder: (context, child) {
-                            final page = _templateController.hasClients
-                                ? (_templateController.page ??
-                                      _templateIndex.toDouble())
-                                : _templateIndex.toDouble();
-                            final distance = (page - index).abs().clamp(
-                              0.0,
-                              1.0,
-                            );
-                            return Transform.scale(
-                              scale: 1 - distance * .12,
-                              child: child,
-                            );
+    return DiscardChangesGuard(
+      hasChanges: _hasConfigurationChanges,
+      isBusy: _openingEditor,
+      child: Scaffold(
+        backgroundColor: AppTheme.backgroundOf(context),
+        body: SafeArea(
+          child: Column(
+            children: [
+              _header(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 300,
+                        child: PageView.builder(
+                          controller: _templateController,
+                          itemCount: _templates.length,
+                          reverse: false,
+                          padEnds: true,
+                          onPageChanged: (index) {
+                            _templateIndex = index;
+                            _selectedTemplateIndex.value = index;
                           },
+                          itemBuilder: (context, index) => AnimatedBuilder(
+                            animation: _templateController,
+                            child: RepaintBoundary(
+                              child: _TemplateCard(
+                                key: ValueKey<String>(_templates[index]),
+                                name: _templates[index],
+                                widthMm: _pageWidthMm,
+                                heightMm: _pageHeightMm,
+                                pageColor: _pageColor,
+                              ),
+                            ),
+                            builder: (context, child) {
+                              final page = _templateController.hasClients
+                                  ? (_templateController.page ??
+                                        _templateIndex.toDouble())
+                                  : _templateIndex.toDouble();
+                              final distance = (page - index).abs().clamp(
+                                0.0,
+                                1.0,
+                              );
+                              return Transform.scale(
+                                scale: 1 - distance * .12,
+                                child: child,
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    ValueListenableBuilder<int>(
-                      valueListenable: _selectedTemplateIndex,
-                      builder: (context, selectedIndex, _) => Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(
-                          _templates.length,
-                          (index) => AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: selectedIndex == index ? 18 : 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: selectedIndex == index
-                                  ? AppColors.selectedBlue
-                                  : AppColors.mainGrey,
-                              borderRadius: BorderRadius.circular(8),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _selectedTemplateIndex,
+                        builder: (context, selectedIndex, _) => Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            _templates.length,
+                            (index) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: selectedIndex == index ? 18 : 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: selectedIndex == index
+                                    ? AppColors.selectedBlue
+                                    : AppColors.mainGrey,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    _settingRow(
-                      context.l10n.fileName,
-                      _fileName,
-                      onTap: _editFileName,
-                    ),
-                    _settingRow(
-                      context.l10n.pageSize,
-                      sizeLabel,
-                      onTap: _choosePageSize,
-                    ),
-                    _pageColorRow(),
-                    _orientationRow(),
-                    _pageCountRow(),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: FilledButton(
-                  onPressed: _openingEditor ? null : _openDocumentEditor,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.selectedBlue,
-                    disabledBackgroundColor: AppColors.selectedBlue.withValues(
-                      alpha: .55,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                      const SizedBox(height: 18),
+                      _settingRow(
+                        context.l10n.fileName,
+                        _fileName,
+                        onTap: _editFileName,
+                      ),
+                      _settingRow(
+                        context.l10n.pageSize,
+                        sizeLabel,
+                        onTap: _choosePageSize,
+                      ),
+                      _pageColorRow(),
+                      _orientationRow(),
+                      _pageCountRow(),
+                    ],
                   ),
-                  child: _openingEditor
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          context.l10n.create,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: FilledButton(
+                    onPressed: _openingEditor ? null : _openDocumentEditor,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      disabledBackgroundColor: AppColors.selectedBlue
+                          .withValues(alpha: .55),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: _openingEditor
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            context.l10n.create,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

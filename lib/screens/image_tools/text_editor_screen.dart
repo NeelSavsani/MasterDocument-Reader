@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
@@ -286,19 +287,23 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.backgroundOf(context),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          _buildHeader(),
-          Expanded(child: _buildImage()),
-          _buildActionRow(),
-          _buildOpacityControl(),
-          _buildSizeControl(),
-          _buildPalette(),
-        ],
+  Widget build(BuildContext context) => DiscardChangesGuard(
+    hasChanges: _undo.isNotEmpty,
+    isBusy: _saving,
+    child: Scaffold(
+      backgroundColor: AppTheme.backgroundOf(context),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(child: _buildImage()),
+            _buildActionRow(),
+            _buildOpacityControl(),
+            _buildSizeControl(),
+            _buildPalette(),
+          ],
+        ),
       ),
     ),
   );
@@ -312,45 +317,47 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
-      children: [
-        IconButton(
-          tooltip: 'Back',
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color: AppTheme.textPrimaryOf(context),
-          ),
-        ),
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: SizedBox(
-            width: 60,
-            height: 34,
-            child: FilledButton(
-              onPressed: _saving ? null : _finish,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.selectedBlue,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            children: [
+              IconButton(
+                tooltip: 'Back',
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  Icons.arrow_back_ios_new,
+                  color: AppTheme.textPrimaryOf(context),
                 ),
               ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  width: 60,
+                  height: 34,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _finish,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.selectedBlue,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    )
-                  : const Icon(Icons.check, size: 24),
-            ),
-          ),
-        ),
-      ],
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check, size: 24),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -584,9 +591,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           onTap: _chooseColor,
           isCustomSelected:
               _selected != null &&
-              !_colors.any(
-                (c) => c.toARGB32() == _selected!.color.toARGB32(),
-              ),
+              !_colors.any((c) => c.toARGB32() == _selected!.color.toARGB32()),
         ),
       ],
     ),

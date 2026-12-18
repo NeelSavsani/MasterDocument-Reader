@@ -32,6 +32,7 @@ class PdfLiveAnnotationController extends ChangeNotifier {
 
   bool get hasAnyStrokes =>
       _strokes.values.any((pageStrokes) => pageStrokes.isNotEmpty);
+  bool get hasUndoHistory => _undo.values.any((pageHistory) => pageHistory.isNotEmpty);
 
   void initializePages(int pageCount) {
     _strokes.clear();
