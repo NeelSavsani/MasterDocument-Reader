@@ -106,6 +106,7 @@ class PdfAnnotationControls extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Row(
                       children: [
                         for (final swatch in palette)
@@ -138,36 +139,37 @@ class PdfAnnotationControls extends StatelessWidget {
                                   : null,
                             ),
                           ),
+                        AppColorPickerButton(
+                          size: 26,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          tooltip: 'Custom color',
+                          onTap: () => _chooseCustomColor(context),
+                          isCustomSelected:
+                              !eraseMode &&
+                              !palette.any(
+                                (c) => c.toARGB32() == color.toARGB32(),
+                              ),
+                        ),
                       ],
                     ),
                   ),
                 ),
-                AppColorPickerButton(
-                  size: 26,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  tooltip: 'Custom color',
-                  onTap: () => _chooseCustomColor(context),
-                  isCustomSelected:
-                      !eraseMode &&
-                      !palette.any((c) => c.toARGB32() == color.toARGB32()),
-                ),
-                TextButton.icon(
+                IconButton(
+                  tooltip: 'Eraser',
                   onPressed: () {
                     onEraseModeChanged(true);
                     _activateDrawingMode();
                   },
-                  style: TextButton.styleFrom(
+                  style: IconButton.styleFrom(
                     foregroundColor: eraseMode
                         ? AppColors.selectedBlue
                         : muted,
                     backgroundColor: eraseMode
                         ? AppColors.selectedBlue.withValues(alpha: .14)
                         : Colors.transparent,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     visualDensity: VisualDensity.compact,
                   ),
-                  icon: const Icon(Symbols.ink_eraser, size: 18),
-                  label: const Text('Eraser', style: TextStyle(fontSize: 12)),
+                  icon: const Icon(Symbols.ink_eraser, size: 20),
                 ),
                 PdfAnnotationModeButton(
                   interactionController: interactionController,
