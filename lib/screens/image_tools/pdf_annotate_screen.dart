@@ -348,37 +348,32 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   onPressed: canRedo ? _redo : null,
                   icon: const Icon(Icons.redo),
                 ),
-                if (_eraseMode)
-                  const Expanded(child: SizedBox.shrink())
-                else
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final color in _palette)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                              ),
-                              child: _buildColorButton(color),
-                            ),
-                          AppColorPickerButton(
-                            size: 28,
-                            margin: const EdgeInsets.symmetric(horizontal: 5),
-                            tooltip: 'Custom color',
-                            onTap: _pickCustomColor,
-                            isCustomSelected:
-                                _hasSelectedColor &&
-                                !_palette.any(
-                                  (c) => c.toARGB32() == _brushColor.toARGB32(),
-                                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final color in _palette)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: _buildColorButton(color),
                           ),
-                        ],
-                      ),
+                        AppColorPickerButton(
+                          size: 28,
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          tooltip: 'Custom color',
+                          onTap: _pickCustomColor,
+                          isCustomSelected:
+                              _hasSelectedColor &&
+                              !_palette.any(
+                                (c) => c.toARGB32() == _brushColor.toARGB32(),
+                              ),
+                        ),
+                      ],
                     ),
                   ),
+                ),
                 IconButton.filledTonal(
                   tooltip: _eraseMode ? 'Eraser active' : 'Eraser',
                   onPressed: () {
