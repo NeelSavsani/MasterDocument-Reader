@@ -308,13 +308,10 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     _revision.value++;
   }
 
-  void _replaceSign(PdfFillSignItem updated, {bool pageOnly = false}) {
+  void _replaceSign(PdfFillSignItem updated) {
     final index = _signs.indexWhere((item) => item.id == updated.id);
     if (index < 0) return;
-    _signs[index] = updated;
-    if (!pageOnly) {
-      setState(() {});
-    }
+    setState(() => _signs[index] = updated);
     _revision.value++;
   }
 
@@ -1207,11 +1204,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                 },
                 onUpdateEndpoints: (start, end) => _replaceSign(
                   item.copyWithLineEndpoints(start, end),
-                  pageOnly: true,
                 ),
-                onTransformEnd: () {
-                  if (mounted) setState(() {});
-                },
               )
             else
               SharedBoxObjectOverlay(
@@ -1237,11 +1230,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                 },
                 onUpdateRect: (updatedRect) => _replaceSign(
                   item.copyWithNormalizedRect(updatedRect),
-                  pageOnly: true,
                 ),
-                onTransformEnd: () {
-                  if (mounted) setState(() {});
-                },
                 child: CustomPaint(painter: PdfFillSignShapePainter(item)),
               ),
         ],
@@ -1403,11 +1392,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
             onSliderChangeStart: _recordObjectChange,
             onSliderChanged: (value) => _replaceSign(
               current.applySliderValue(value, pageAspectRatio: pageAspect),
-              pageOnly: true,
             ),
-            onSliderChangeEnd: () {
-              if (mounted) setState(() {});
-            },
             onRotate: current.supportsRotate ? _rotateSelected : null,
             onDuplicate: _duplicateSelected,
             onDelete: _deleteSelected,

@@ -408,13 +408,10 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     _revision.value++;
   }
 
-  void _replaceItem(PdfFillSignItem updated, {bool pageOnly = false}) {
+  void _replaceItem(PdfFillSignItem updated) {
     final index = _items.indexWhere((item) => item.id == updated.id);
     if (index < 0) return;
-    _items[index] = updated;
-    if (!pageOnly) {
-      setState(() {});
-    }
+    setState(() => _items[index] = updated);
     _revision.value++;
   }
 
@@ -657,11 +654,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                     },
                     onUpdateEndpoints: (start, end) => _replaceItem(
                       item.copyWithLineEndpoints(start, end),
-                      pageOnly: true,
                     ),
-                    onTransformEnd: () {
-                      if (mounted) setState(() {});
-                    },
                   )
                 else
                   SharedBoxObjectOverlay(
@@ -681,11 +674,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                     },
                     onUpdateRect: (updatedRect) => _replaceItem(
                       item.copyWithNormalizedRect(updatedRect),
-                      pageOnly: true,
                     ),
-                    onTransformEnd: () {
-                      if (mounted) setState(() {});
-                    },
                     child: CustomPaint(painter: PdfFillSignShapePainter(item)),
                   ),
               for (final entry in pageDates)
@@ -903,11 +892,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                           value,
                           pageAspectRatio: pageAspect,
                         ),
-                        pageOnly: true,
                       ),
-                      onSliderChangeEnd: () {
-                        if (mounted) setState(() {});
-                      },
                       onRotate: current.supportsRotate
                           ? _rotateSelectedItem
                           : null,
