@@ -561,6 +561,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
       children: [
         for (final color in _colors)
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: _selected == null
                 ? null
                 : () {
@@ -578,12 +579,23 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
                 color: color,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: _selected?.color == color
+                  color: _selected?.color.toARGB32() == color.toARGB32()
                       ? AppColors.selectedBlue
                       : AppTheme.borderOf(context),
-                  width: _selected?.color == color ? 3 : 1,
+                  width: _selected?.color.toARGB32() == color.toARGB32()
+                      ? 3
+                      : 1,
                 ),
               ),
+              child: _selected?.color.toARGB32() == color.toARGB32()
+                  ? Icon(
+                      Icons.check,
+                      size: 18,
+                      color: color.computeLuminance() > 0.5
+                          ? Colors.black
+                          : Colors.white,
+                    )
+                  : null,
             ),
           ),
         AppColorPickerButton(
