@@ -243,7 +243,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
                               ),
                             )
                           : Text(
-                              'Select a PDF',
+                              'PDF To Word',
                               style: TextStyle(
                                 color: AppTheme.textPrimaryOf(context),
                                 fontSize: 18,

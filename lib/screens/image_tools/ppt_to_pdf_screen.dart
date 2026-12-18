@@ -229,7 +229,7 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
                           ),
                         )
                       : Text(
-                          'Select a PowerPoint',
+                          'PPT To PDF',
                           style: TextStyle(
                             color: AppTheme.textPrimaryOf(context),
                             fontSize: 18,

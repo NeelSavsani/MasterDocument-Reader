@@ -56,6 +56,15 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
   bool _openingManagePages = false;
   bool _returningSelection = false;
 
+  String _operationTitle(BuildContext context) {
+    if (widget.annotatePdfMode) return 'Annotate PDF';
+    if (widget.fillSignPdfMode) return 'Fill & Sign PDF';
+    if (widget.documentEditPdfMode) return 'Add Text';
+    if (widget.editTextPdfMode) return 'Edit Text';
+    if (widget.managePagesMode) return 'Manage Pages';
+    return widget.singleSelection ? 'Select PDF' : 'Merge PDF';
+  }
+
   bool get _hasSelectionChanges {
     final initial = widget.initialSelection
         .where((document) => document.category == 'pdf')
@@ -460,7 +469,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                               ),
                             )
                           : Text(
-                              context.l10n.selectAFile,
+                              _operationTitle(context),
                               style: TextStyle(
                                 color: AppTheme.textPrimaryOf(context),
                                 fontSize: 18,
