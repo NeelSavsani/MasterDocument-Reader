@@ -444,31 +444,39 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Container(
-              height: 56,
               color: AppTheme.cardOf(context),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    onPressed: _converting ? null : _returnToEditor,
-                    icon: Icon(
-                      Icons.arrow_back_ios_new,
-                      color: AppTheme.textPrimaryOf(context),
+              child: SafeArea(
+                bottom: false,
+                child: SizedBox(
+                  height: 56,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Back',
+                          onPressed: _converting ? null : _returnToEditor,
+                          icon: Icon(
+                            Icons.arrow_back_ios_new,
+                            color: AppTheme.textPrimaryOf(context),
+                          ),
+                        ),
+                        Text(
+                          _isManagingPdf ? 'Manage Pages' : 'Image to PDF',
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    _isManagingPdf ? 'Manage Pages' : 'Image to PDF',
-                    style: TextStyle(
-                      color: AppTheme.textPrimaryOf(context),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
             const Padding(
@@ -831,48 +839,54 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
+      top: false,
       child: Column(
         children: [
           Container(
-            height: 56,
             color: AppTheme.cardOf(context),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: Icon(
-                    Icons.arrow_back_ios_new,
-                    color: AppTheme.textPrimaryOf(context),
-                  ),
-                ),
-                Expanded(
-                  child: InkWell(
-                    onTap: _chooseAlbum,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            _album?.name ?? 'All Images',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppTheme.textPrimaryOf(context),
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_drop_down,
-                          color: AppTheme.textPrimaryOf(context),
-                        ),
-                      ],
+            child: SafeArea(
+              bottom: false,
+              child: SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(
+                        Icons.arrow_back_ios_new,
+                        color: AppTheme.textPrimaryOf(context),
+                      ),
                     ),
-                  ),
+                    Expanded(
+                      child: InkWell(
+                        onTap: _chooseAlbum,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                _album?.name ?? 'All Images',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppTheme.textPrimaryOf(context),
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              color: AppTheme.textPrimaryOf(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
                 ),
-                const SizedBox(width: 48),
-              ],
+              ),
             ),
           ),
           Expanded(

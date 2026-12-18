@@ -378,66 +378,75 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             Container(
-              height: 56,
               color: AppTheme.cardOf(context),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(
-                      Icons.close,
-                      color: AppTheme.textPrimaryOf(context),
-                      size: 25,
-                    ),
-                  ),
-                  const Spacer(),
-                  InkWell(
-                    onTap: _chooseAlbum,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _selectedAlbum?.name ?? 'All Images',
-                            style: TextStyle(
-                              color: AppTheme.textPrimaryOf(context),
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
+              child: SafeArea(
+                bottom: false,
+                child: SizedBox(
+                  height: 56,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: Icon(
+                            Icons.close,
+                            color: AppTheme.textPrimaryOf(context),
+                            size: 25,
+                          ),
+                        ),
+                        const Spacer(),
+                        InkWell(
+                          onTap: _chooseAlbum,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _selectedAlbum?.name ?? 'All Images',
+                                  style: TextStyle(
+                                    color: AppTheme.textPrimaryOf(context),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Icon(
+                                  Icons.arrow_drop_down,
+                                  color: AppTheme.textPrimaryOf(context),
+                                  size: 22,
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 5),
-                          Icon(
-                            Icons.arrow_drop_down,
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          tooltip: allSelected ? 'Deselect all' : 'Select all',
+                          onPressed:
+                              visibleImages.isEmpty ? null : _toggleSelectAll,
+                          icon: Icon(
+                            allSelected
+                                ? Icons.check_box
+                                : Icons.check_box_outline_blank,
                             color: AppTheme.textPrimaryOf(context),
-                            size: 22,
+                            size: 30,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: allSelected ? 'Deselect all' : 'Select all',
-                    onPressed: visibleImages.isEmpty ? null : _toggleSelectAll,
-                    icon: Icon(
-                      allSelected
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank,
-                      color: AppTheme.textPrimaryOf(context),
-                      size: 30,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
             Expanded(
@@ -708,45 +717,55 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
+      top: false,
       child: Column(
         children: [
           Container(
-            height: 56,
             color: AppTheme.cardOf(context),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: Icon(
-                    Icons.arrow_back_ios_new,
-                    color: AppTheme.textPrimaryOf(context),
-                    size: 22,
+            child: SafeArea(
+              bottom: false,
+              child: SizedBox(
+                height: 56,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(
+                          Icons.arrow_back_ios_new,
+                          color: AppTheme.textPrimaryOf(context),
+                          size: 22,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${widget.albumName} (${widget.position}/${widget.total})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: _selected ? 'Deselect image' : 'Select image',
+                        onPressed: _toggleSelection,
+                        icon: Icon(
+                          _selected
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank,
+                          color: AppTheme.textPrimaryOf(context),
+                          size: 23,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Expanded(
-                  child: Text(
-                    '${widget.albumName} (${widget.position}/${widget.total})',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppTheme.textPrimaryOf(context),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: _selected ? 'Deselect image' : 'Select image',
-                  onPressed: _toggleSelection,
-                  icon: Icon(
-                    _selected ? Icons.check_box : Icons.check_box_outline_blank,
-                    color: AppTheme.textPrimaryOf(context),
-                    size: 23,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           Expanded(

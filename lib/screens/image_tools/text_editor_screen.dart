@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
 class _ImageText {
@@ -238,9 +239,9 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   Future<void> _chooseColor() async {
     final selected = _selected;
     if (selected == null) return;
-    final color = await showDialog<Color>(
-      context: context,
-      builder: (_) => _TextColorDialog(initialColor: selected.color),
+    final color = await showAppColorPicker(
+      context,
+      initialColor: selected.color,
     );
     if (!mounted || color == null) return;
     _recordChange();
@@ -288,6 +289,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
+      top: false,
       child: Column(
         children: [
           _buildHeader(),
@@ -302,10 +304,14 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   );
 
   Widget _buildHeader() => Container(
-    height: 56,
     color: AppTheme.cardOf(context),
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Row(
+    child: SafeArea(
+      bottom: false,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
       children: [
         IconButton(
           tooltip: 'Back',
@@ -345,6 +351,9 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           ),
         ),
       ],
+          ),
+        ),
+      ),
     ),
   );
 
@@ -569,32 +578,15 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
               ),
             ),
           ),
-        GestureDetector(
-          onTap: _selected == null ? null : _chooseColor,
-          child: Container(
-            width: 34,
-            height: 34,
-            margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const SweepGradient(
-                colors: <Color>[
-                  Colors.red,
-                  Colors.yellow,
-                  Colors.green,
-                  Colors.cyan,
-                  Colors.blue,
-                  Colors.purple,
-                  Colors.red,
-                ],
+        AppColorPickerButton(
+          margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+          enabled: _selected != null,
+          onTap: _chooseColor,
+          isCustomSelected:
+              _selected != null &&
+              !_colors.any(
+                (c) => c.toARGB32() == _selected!.color.toARGB32(),
               ),
-              border: Border.all(
-                color: AppTheme.outlineOf(context),
-                width: 2,
-              ),
-            ),
-            child: const Icon(Icons.add, color: Colors.white, size: 20),
-          ),
         ),
       ],
     ),
@@ -710,143 +702,4 @@ class _ImageEditorTextInputDialogState
       ),
     ],
   );
-}
-
-class _TextColorDialog extends StatefulWidget {
-  const _TextColorDialog({required this.initialColor});
-  final Color initialColor;
-
-  @override
-  State<_TextColorDialog> createState() => _TextColorDialogState();
-}
-
-class _TextColorDialogState extends State<_TextColorDialog> {
-  late HSVColor _hsv;
-
-  @override
-  void initState() {
-    super.initState();
-    _hsv = HSVColor.fromColor(widget.initialColor);
-  }
-
-  void _pick(Offset position, Size size) {
-    final delta = position - Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-    setState(() {
-      _hsv = _hsv
-          .withHue((math.atan2(delta.dy, delta.dx) * 180 / math.pi + 360) % 360)
-          .withSaturation((delta.distance / radius).clamp(0.0, 1.0));
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppTheme.cardOf(context),
-    title: Text(
-      'Choose text color',
-      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-    ),
-    content: SizedBox(
-      width: 260,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onPanDown: (details) =>
-                _pick(details.localPosition, const Size(220, 220)),
-            onPanUpdate: (details) =>
-                _pick(details.localPosition, const Size(220, 220)),
-            child: SizedBox(
-              width: 220,
-              height: 220,
-              child: CustomPaint(painter: _HueWheelPainter()),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: _hsv.toColor(),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Brightness',
-                style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-              ),
-              Expanded(
-                child: Slider(
-                  value: _hsv.value,
-                  onChanged: (value) =>
-                      setState(() => _hsv = _hsv.withValue(value)),
-                  activeColor: AppColors.selectedBlue,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _hsv.toColor()),
-        child: const Text('Apply'),
-      ),
-    ],
-  );
-}
-
-class _HueWheelPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-    final bounds = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = const SweepGradient(
-          colors: <Color>[
-            Color(0xFFFF0000),
-            Color(0xFFFFFF00),
-            Color(0xFF00FF00),
-            Color(0xFF00FFFF),
-            Color(0xFF0000FF),
-            Color(0xFFFF00FF),
-            Color(0xFFFF0000),
-          ],
-        ).createShader(bounds),
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          center,
-          radius,
-          const <Color>[Colors.white, Colors.white10],
-          const <double>[0, 1],
-        ),
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _HueWheelPainter oldDelegate) => false;
 }

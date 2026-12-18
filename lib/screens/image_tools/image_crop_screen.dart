@@ -242,6 +242,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
+      top: false,
       child: Column(
         children: [
           _buildHeader(),
@@ -255,10 +256,14 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
   );
 
   Widget _buildHeader() => Container(
-    height: 56,
     color: AppTheme.cardOf(context),
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Row(
+    child: SafeArea(
+      bottom: false,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
       children: [
         IconButton(
           tooltip: 'Back',
@@ -298,6 +303,9 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
           ),
         ),
       ],
+          ),
+        ),
+      ),
     ),
   );
 

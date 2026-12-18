@@ -27,20 +27,24 @@ abstract final class AppTheme {
   static final Color barrierScrim = AppColors.textBlack.withValues(alpha: 0.54);
 
   static const SystemUiOverlayStyle systemUiOverlayStyle = SystemUiOverlayStyle(
-    statusBarColor: AppColors.mainBackground,
+    statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
+    systemStatusBarContrastEnforced: false,
     systemNavigationBarColor: AppColors.mainBackground,
     systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
   );
 
   static const SystemUiOverlayStyle lightSystemUiOverlayStyle =
       SystemUiOverlayStyle(
-        statusBarColor: AppColors.dayMainBackground,
+        statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
+        systemStatusBarContrastEnforced: false,
         systemNavigationBarColor: AppColors.dayMainBackground,
         systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       );
 
   static bool isDark(BuildContext context) =>
@@ -87,7 +91,7 @@ abstract final class AppTheme {
   }) {
     final dark = isDark(context);
     final bg = backgroundOf(context);
-    final effectiveStatusColor = statusBarColor ?? bg;
+    final effectiveStatusColor = statusBarColor ?? Colors.transparent;
     final iconBrightness =
         statusBarIconBrightness ??
         (dark ? Brightness.light : Brightness.dark);
@@ -97,9 +101,11 @@ abstract final class AppTheme {
       statusBarBrightness: iconBrightness == Brightness.light
           ? Brightness.dark
           : Brightness.light,
+      systemStatusBarContrastEnforced: false,
       systemNavigationBarColor: bg,
       systemNavigationBarIconBrightness:
           dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
     );
   }
 

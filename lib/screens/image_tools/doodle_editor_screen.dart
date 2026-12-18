@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 
 enum _DoodleTool {
   eraser('Eraser', Icons.auto_fix_normal_outlined),
@@ -130,11 +131,8 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
   }
 
   Future<void> _chooseCustomColor() async {
-    final picked = await showDialog<Color>(
-      context: context,
-      builder: (_) => _CustomColorDialog(initialColor: _color),
-    );
-    if (picked != null) setState(() => _color = picked);
+    final picked = await showAppColorPicker(context, initialColor: _color);
+    if (picked != null && mounted) setState(() => _color = picked);
   }
 
   Future<void> _finish() async {
@@ -191,6 +189,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
     body: SafeArea(
+      top: false,
       child: Column(
         children: [
           _buildHeader(),
@@ -204,10 +203,14 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
   );
 
   Widget _buildHeader() => Container(
-    height: 56,
     color: AppTheme.cardOf(context),
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Row(
+    child: SafeArea(
+      bottom: false,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
       children: [
         IconButton(
           tooltip: 'Back',
@@ -247,6 +250,9 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           ),
         ),
       ],
+          ),
+        ),
+      ),
     ),
   );
 
@@ -360,31 +366,10 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
               ),
             ),
           ),
-        GestureDetector(
+        AppColorPickerButton(
           onTap: _chooseCustomColor,
-          child: Container(
-            width: 34,
-            height: 34,
-            margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const SweepGradient(
-                colors: <Color>[
-                  Colors.red,
-                  Colors.yellow,
-                  Colors.green,
-                  Colors.cyan,
-                  Colors.blue,
-                  Colors.purple,
-                  Colors.red,
-                ],
-              ),
-              border: Border.all(
-                color: AppTheme.outlineOf(context),
-                width: 2,
-              ),
-            ),
-            child: const Icon(Icons.add, color: Colors.white, size: 20),
+          isCustomSelected: !_palette.any(
+            (c) => c.toARGB32() == _color.toARGB32(),
           ),
         ),
         Container(
@@ -589,149 +574,4 @@ class _DoodlePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DoodlePainter oldDelegate) =>
       !identical(actions, oldDelegate.actions);
-}
-
-class _CustomColorDialog extends StatefulWidget {
-  const _CustomColorDialog({required this.initialColor});
-  final Color initialColor;
-
-  @override
-  State<_CustomColorDialog> createState() => _CustomColorDialogState();
-}
-
-class _CustomColorDialogState extends State<_CustomColorDialog> {
-  late double _hue;
-  late double _saturation;
-  late double _value;
-
-  @override
-  void initState() {
-    super.initState();
-    final hsv = HSVColor.fromColor(widget.initialColor);
-    _hue = hsv.hue;
-    _saturation = hsv.saturation;
-    _value = hsv.value;
-  }
-
-  Color get _color => HSVColor.fromAHSV(1, _hue, _saturation, _value).toColor();
-
-  void _pickWheel(Offset local, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final delta = local - center;
-    final radius = math.min(size.width, size.height) / 2;
-    setState(() {
-      _hue = (math.atan2(delta.dy, delta.dx) * 180 / math.pi + 360) % 360;
-      _saturation = (delta.distance / radius).clamp(0.0, 1.0);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: AppTheme.cardOf(context),
-    title: Text(
-      'Choose color',
-      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-    ),
-    content: SizedBox(
-      width: 280,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onPanDown: (details) =>
-                _pickWheel(details.localPosition, const Size(220, 220)),
-            onPanUpdate: (details) =>
-                _pickWheel(details.localPosition, const Size(220, 220)),
-            child: SizedBox(
-              width: 220,
-              height: 220,
-              child: CustomPaint(painter: _ColorWheelPainter()),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: _color,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Brightness',
-                style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-              ),
-              Expanded(
-                child: Slider(
-                  value: _value,
-                  onChanged: (value) => setState(() => _value = value),
-                  activeColor: AppColors.selectedBlue,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.of(context).pop(_color),
-        child: const Text('Use color'),
-      ),
-    ],
-  );
-}
-
-class _ColorWheelPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = const SweepGradient(
-          colors: <Color>[
-            Color(0xFFFF0000),
-            Color(0xFFFFFF00),
-            Color(0xFF00FF00),
-            Color(0xFF00FFFF),
-            Color(0xFF0000FF),
-            Color(0xFFFF00FF),
-            Color(0xFFFF0000),
-          ],
-        ).createShader(rect),
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          center,
-          radius,
-          const <Color>[Colors.white, Colors.white10],
-          const <double>[0, 1],
-        ),
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ColorWheelPainter oldDelegate) => false;
 }

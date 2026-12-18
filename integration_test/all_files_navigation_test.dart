@@ -97,11 +97,11 @@ void main() {
             final tabLabel = tester.widget<Text>(find.text(expectedTabLabel));
             expect(tabLabel.style?.color, Colors.white);
 
-            // Unified cardBackground header + status bar (no colorful type header).
+            // Unified cardBackground header with transparent edge-to-edge status bar.
             final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
               find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
             );
-            expect(region.value.statusBarColor, AppColors.cardBackground);
+            expect(region.value.statusBarColor, Colors.transparent);
 
             final coloredHeader = find.byWidgetPredicate(
               (w) =>

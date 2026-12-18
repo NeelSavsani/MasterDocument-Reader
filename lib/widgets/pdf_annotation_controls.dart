@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 
 /// Shared controls for the Create PDF and existing-PDF annotation tools.
@@ -60,58 +61,7 @@ class PdfAnnotationControls extends StatelessWidget {
   final VoidCallback? onClear;
 
   Future<void> _chooseCustomColor(BuildContext context) async {
-    var hsv = HSVColor.fromColor(color);
-    final selected = await showDialog<Color>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppTheme.cardOf(context),
-          title: Text(
-            'Custom brush color',
-            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Slider(
-                value: hsv.hue,
-                max: 360,
-                activeColor: hsv.toColor(),
-                onChanged: (value) =>
-                    setDialogState(() => hsv = hsv.withHue(value)),
-              ),
-              Slider(
-                value: hsv.saturation,
-                onChanged: (value) =>
-                    setDialogState(() => hsv = hsv.withSaturation(value)),
-              ),
-              Slider(
-                value: hsv.value,
-                onChanged: (value) =>
-                    setDialogState(() => hsv = hsv.withValue(value)),
-              ),
-              Container(
-                height: 28,
-                decoration: BoxDecoration(
-                  color: hsv.toColor(),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, hsv.toColor()),
-              child: const Text('Apply'),
-            ),
-          ],
-        ),
-      ),
-    );
+    final selected = await showAppColorPicker(context, initialColor: color);
     if (selected != null) {
       onColorChanged(selected);
       onEraseModeChanged(false);
@@ -192,10 +142,14 @@ class PdfAnnotationControls extends StatelessWidget {
                     ),
                   ),
                 ),
-                IconButton(
+                AppColorPickerButton(
+                  size: 26,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
                   tooltip: 'Custom color',
-                  onPressed: () => _chooseCustomColor(context),
-                  icon: Icon(Icons.colorize, color: color),
+                  onTap: () => _chooseCustomColor(context),
+                  isCustomSelected:
+                      !eraseMode &&
+                      !palette.any((c) => c.toARGB32() == color.toARGB32()),
                 ),
                 TextButton.icon(
                   onPressed: () {

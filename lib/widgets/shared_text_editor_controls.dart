@@ -5,6 +5,7 @@ import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 
@@ -53,9 +54,31 @@ class PdfTextFormatPanel extends StatelessWidget {
             height: 36,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: PdfAnnotationControls.palette.length,
+              itemCount: PdfAnnotationControls.palette.length + 1,
               separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (context, index) {
+                if (index == PdfAnnotationControls.palette.length) {
+                  final isCustom = !PdfAnnotationControls.palette.any(
+                    (c) => c.toARGB32() == object.color.toARGB32(),
+                  );
+                  return Center(
+                    child: AppColorPickerButton(
+                      size: 26,
+                      margin: EdgeInsets.zero,
+                      tooltip: 'Choose color',
+                      isCustomSelected: isCustom,
+                      onTap: () async {
+                        final picked = await showAppColorPicker(
+                          context,
+                          initialColor: object.color,
+                        );
+                        if (picked == null) return;
+                        onCommitChangeStart?.call();
+                        onChanged(object.copyWith(color: picked));
+                      },
+                    ),
+                  );
+                }
                 final color = PdfAnnotationControls.palette[index];
                 final isSelected = object.color.toARGB32() == color.toARGB32();
                 return InkWell(

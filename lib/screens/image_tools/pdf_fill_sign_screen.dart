@@ -772,7 +772,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: AppTheme.overlayStyleOf(context, statusBarColor: AppTheme.cardOf(context)),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(

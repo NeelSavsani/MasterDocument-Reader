@@ -307,15 +307,10 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     _ => widget.title,
   };
 
-  Color _headerColorOf(BuildContext context) => switch (_selectedCategoryKey) {
-    'bookmarks' => AppColors.bookmarkHeader,
-    'recent' => AppColors.recentHeader,
-    _ => AppTheme.cardOf(context),
-  };
+  Color _headerColorOf(BuildContext context) => AppTheme.cardOf(context);
 
-  Color _headerForegroundOf(BuildContext context) => _isSavedCollection
-      ? AppColors.textWhite
-      : AppTheme.textPrimaryOf(context);
+  Color _headerForegroundOf(BuildContext context) =>
+      AppTheme.textPrimaryOf(context);
 
   Future<void> _refreshCurrentCategory() => _isSavedCollection
       ? _loadSavedCollection(showLoading: false)
@@ -325,8 +320,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     key: PageStorageKey<String>('category_files_$categoryKey'),
     categoryKey: categoryKey,
     emptyTitle: _titleForCategory(categoryKey),
-    isSavedCollection:
-        categoryKey == 'bookmarks' || categoryKey == 'recent',
+    isSavedCollection: categoryKey == 'bookmarks' || categoryKey == 'recent',
     isLoading: _isLoading,
     hasAccess: _hasAccess,
     isRequestingAccess: _isRequestingAccess,
@@ -347,66 +341,59 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     final headerFg = _headerForegroundOf(context);
     final bg = AppTheme.backgroundOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppTheme.overlayStyleOf(
-        context,
-        statusBarColor: headerColor,
-        statusBarIconBrightness: _isSavedCollection
-            ? Brightness.light
-            : null,
-      ),
+      value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
         backgroundColor: bg,
         body: SafeArea(
+          top: false,
           child: Column(
             children: [
               Container(
                 color: headerColor,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 2, 6, 4),
-                  child: SizedBox(
-                    height: 48,
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                          color: headerFg,
-                        ),
-                        Expanded(
-                          child: Text(
-                            _titleForCategory(_selectedCategoryKey),
-                            style: TextStyle(
-                              color: headerFg,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 2, 6, 4),
+                    child: SizedBox(
+                      height: 48,
+                      child: Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new,
+                              size: 18,
                             ),
+                            color: headerFg,
                           ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) => SearchScreen(
-                                initialCategoryKey: _selectedCategoryKey,
+                          Expanded(
+                            child: Text(
+                              _titleForCategory(_selectedCategoryKey),
+                              style: TextStyle(
+                                color: headerFg,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          tooltip: 'Search',
-                          icon: Icon(
-                            Icons.search,
-                            color: headerFg,
-                            size: 24,
+                          IconButton(
+                            onPressed: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => SearchScreen(
+                                  initialCategoryKey: _selectedCategoryKey,
+                                ),
+                              ),
+                            ),
+                            tooltip: 'Search',
+                            icon: Icon(Icons.search, color: headerFg, size: 24),
                           ),
-                        ),
-                        IconButton(
-                          onPressed: _showSortOptions,
-                          tooltip: 'Sort files',
-                          icon: Icon(
-                            Icons.sort,
-                            color: headerFg,
-                            size: 23,
+                          IconButton(
+                            onPressed: _showSortOptions,
+                            tooltip: 'Sort files',
+                            icon: Icon(Icons.sort, color: headerFg, size: 23),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

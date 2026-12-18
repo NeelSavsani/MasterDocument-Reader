@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
@@ -292,98 +293,9 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
   }
 
   Future<void> _pickCustomColor() async {
-    var selected = HSVColor.fromColor(_brushColor);
-    void updateSaturation(
-      Offset position,
-      Size size,
-      StateSetter setDialogState,
-    ) {
-      final saturation = (position.dx / size.width).clamp(0.0, 1.0);
-      final value = (1 - position.dy / size.height).clamp(0.0, 1.0);
-      setDialogState(() {
-        selected = selected.withSaturation(saturation).withValue(value);
-      });
-    }
-
-    final result = await showDialog<Color>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppTheme.cardOf(context),
-          title: Text(
-            'Custom color',
-            style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-          ),
-          content: SizedBox(
-            width: 300,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  height: 180,
-                  width: double.infinity,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => GestureDetector(
-                      onPanDown: (details) => updateSaturation(
-                        details.localPosition,
-                        constraints.biggest,
-                        setDialogState,
-                      ),
-                      onPanUpdate: (details) => updateSaturation(
-                        details.localPosition,
-                        constraints.biggest,
-                        setDialogState,
-                      ),
-                      child: CustomPaint(
-                        painter: _SaturationValuePainter(selected.hue),
-                        child: Align(
-                          alignment: Alignment(
-                            selected.saturation * 2 - 1,
-                            1 - selected.value * 2,
-                          ),
-                          child: Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Slider(
-                  value: selected.hue,
-                  max: 360,
-                  activeColor: AppColors.selectedBlue,
-                  onChanged: (hue) => setDialogState(() {
-                    selected = selected.withHue(hue);
-                  }),
-                ),
-                Container(
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: selected.toColor(),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, selected.toColor()),
-              child: const Text('Select'),
-            ),
-          ],
-        ),
-      ),
+    final result = await showAppColorPicker(
+      context,
+      initialColor: _brushColor,
     );
     if (result == null || !mounted) return;
     setState(() {
@@ -469,10 +381,16 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 3),
                             child: _buildColorButton(color),
                           ),
-                        IconButton(
+                        AppColorPickerButton(
+                          size: 28,
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
                           tooltip: 'Custom color',
-                          onPressed: _pickCustomColor,
-                          icon: Icon(Icons.colorize, color: _brushColor),
+                          onTap: _pickCustomColor,
+                          isCustomSelected:
+                              !_eraseMode &&
+                              !_palette.any(
+                                (c) => c.toARGB32() == _brushColor.toARGB32(),
+                              ),
                         ),
                       ],
                     ),
@@ -550,7 +468,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: AppTheme.overlayStyleOf(context, statusBarColor: AppTheme.cardOf(context)),
+    value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
       body: SafeArea(
@@ -636,38 +554,4 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       bottomNavigationBar: _buildToolbar(),
     ),
   );
-}
-
-class _SaturationValuePainter extends CustomPainter {
-  const _SaturationValuePainter(this.hue);
-  final double hue;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()..color = HSVColor.fromAHSV(1, hue, 1, 1).toColor(),
-    );
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Colors.white, Colors.transparent],
-        ).createShader(rect),
-    );
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.transparent, Colors.black],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _SaturationValuePainter oldDelegate) =>
-      oldDelegate.hue != hue;
 }

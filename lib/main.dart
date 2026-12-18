@@ -23,6 +23,7 @@ final _appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(AppTheme.systemUiOverlayStyle);
   const sentryDsn = String.fromEnvironment('SENTRY_DSN');
   const sentryTracesSampleRate = String.fromEnvironment(
     'SENTRY_TRACES_SAMPLE_RATE',
@@ -44,6 +45,7 @@ Future<void> main() async {
 }
 
 Future<void> _startApplication() async {
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   DocumentScannerService.startWatchingForStorageChanges();
   await ThemeController.instance.load();
   Map<String, String>? initialPdf;
@@ -175,6 +177,10 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: themeMode,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.overlayStyleOf(context),
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: SplashScreen(
           hasCompletedOnboarding: widget.hasCompletedOnboarding,
           initialPdf: initialPdf,
