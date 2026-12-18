@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -132,8 +133,8 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Could not open Android permission settings'),
+          SnackBar(
+            content: Text(context.l10n.couldNotOpenPermissionSettings),
           ),
         );
     }
@@ -211,7 +212,7 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
                           ),
                           SizedBox(height: compactHeight ? 14 : 20),
                           Text(
-                            'Permission Required',
+                            context.l10n.permissionRequiredTitle,
                             style: TextStyle(
                               color: textPrimary,
                               fontSize: 22,
@@ -227,19 +228,22 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
                                 fontSize: 15.5,
                                 height: 1.45,
                               ),
-                              children: const [
+                              children: [
                                 TextSpan(
                                   text:
-                                      'To read and edit documents on your device, please allow ',
+                                      context.l10n.permissionRequiredBodyBefore,
                                 ),
-                                TextSpan(
+                                const TextSpan(
                                   text: 'Master Document Reader',
                                   style: TextStyle(
                                     color: AppColors.excelHeader,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                TextSpan(text: ' to access all your files'),
+                                TextSpan(
+                                  text:
+                                      context.l10n.permissionRequiredBodyAfter,
+                                ),
                               ],
                             ),
                           ),
@@ -265,7 +269,7 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              child: const Text('Allow'),
+                              child: Text(context.l10n.allow),
                             ),
                           ),
                         ],

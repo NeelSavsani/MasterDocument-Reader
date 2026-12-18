@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'app_colors.dart';
 import 'app_theme.dart';
 
@@ -105,7 +106,7 @@ class _FileCategoryTabsState extends State<FileCategoryTabs> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      label,
+                      key == 'all' ? context.l10n.categoryAll : label,
                       style: TextStyle(
                         color: widget.selectedCategory == key
                             ? AppTheme.textPrimaryOf(context)

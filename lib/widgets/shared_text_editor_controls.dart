@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -65,7 +66,7 @@ class PdfTextFormatPanel extends StatelessWidget {
                     child: AppColorPickerButton(
                       size: 26,
                       margin: EdgeInsets.zero,
-                      tooltip: 'Choose color',
+                      tooltip: context.l10n.chooseColor,
                       isCustomSelected: isCustom,
                       onTap: () async {
                         final picked = await showAppColorPicker(
@@ -143,21 +144,21 @@ class PdfTextFormatPanel extends StatelessWidget {
             children: [
               _formatToggle(
                 context,
-                tooltip: 'Bold',
+                tooltip: context.l10n.bold,
                 icon: Icons.format_bold,
                 active: object.bold,
                 onTap: () => _resolve(object.copyWith(bold: !object.bold)),
               ),
               _formatToggle(
                 context,
-                tooltip: 'Italic',
+                tooltip: context.l10n.italic,
                 icon: Icons.format_italic,
                 active: object.italic,
                 onTap: () => _resolve(object.copyWith(italic: !object.italic)),
               ),
               _formatToggle(
                 context,
-                tooltip: 'Underline',
+                tooltip: context.l10n.underline,
                 icon: Icons.format_underline,
                 active: object.underline,
                 onTap: () =>
@@ -165,7 +166,7 @@ class PdfTextFormatPanel extends StatelessWidget {
               ),
               _formatToggle(
                 context,
-                tooltip: 'Strikethrough',
+                tooltip: context.l10n.strikethrough,
                 icon: Icons.format_strikethrough,
                 active: object.strikethrough,
                 onTap: () => _resolve(
@@ -203,7 +204,10 @@ class PdfTextFormatPanel extends StatelessWidget {
                       _resolve(object.copyWith(autoWidth: true, autoHeight: true)),
                     );
                   },
-                  child: const Text('Auto fit', style: TextStyle(fontSize: 12)),
+                  child: Text(
+                    context.l10n.autoFit,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
             ],
           ),
@@ -257,14 +261,25 @@ class PdfTextObjectActionsBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (onEdit != null)
-            _action(context, Icons.edit_outlined, 'Edit', onEdit!),
-          if (onCopy != null) _action(context, Icons.copy, 'Copy', onCopy!),
+            _action(context, Icons.edit_outlined, context.l10n.edit, onEdit!),
+          if (onCopy != null)
+            _action(context, Icons.copy, context.l10n.copy, onCopy!),
           if (onRotate != null)
-            _action(context, Icons.rotate_right, 'Rotate', onRotate!),
+            _action(context, Icons.rotate_right, context.l10n.rotate, onRotate!),
           if (onDuplicate != null)
-            _action(context, Icons.copy_outlined, 'Duplicate', onDuplicate!),
+            _action(
+              context,
+              Icons.copy_outlined,
+              context.l10n.duplicate,
+              onDuplicate!,
+            ),
           if (onDelete != null)
-            _action(context, Icons.delete_outline, 'Delete', onDelete!),
+            _action(
+              context,
+              Icons.delete_outline,
+              context.l10n.delete,
+              onDelete!,
+            ),
         ],
       ),
     ),

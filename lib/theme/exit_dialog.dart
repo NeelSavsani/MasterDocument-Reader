@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'app_colors.dart';
 import 'app_theme.dart';
 
@@ -31,7 +32,7 @@ Future<bool?> showExitDialog(BuildContext context) {
 
               // Dialog Message
               Text(
-                'Are you sure you want to quit?',
+                context.l10n.exitPrompt,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppTheme.textPrimaryOf(context),
@@ -63,9 +64,9 @@ Future<bool?> showExitDialog(BuildContext context) {
                             borderRadius: BorderRadius.circular(24),
                           ),
                         ),
-                        child: const Text(
-                          'No',
-                          style: TextStyle(
+                        child: Text(
+                          context.l10n.no,
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w500,
                           ),
@@ -92,9 +93,9 @@ Future<bool?> showExitDialog(BuildContext context) {
                             borderRadius: BorderRadius.circular(24),
                           ),
                         ),
-                        child: const Text(
-                          'Yes',
-                          style: TextStyle(
+                        child: Text(
+                          context.l10n.yes,
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
                           ),

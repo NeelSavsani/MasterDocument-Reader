@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/screens/image_tools/create_pdf_editor_screen.dart';
 import 'package:masterdocumentreader/services/page_template_geometry.dart';
@@ -190,8 +191,16 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    _settingRow('File Name', _fileName, onTap: _editFileName),
-                    _settingRow('Page Size', sizeLabel, onTap: _choosePageSize),
+                    _settingRow(
+                      context.l10n.fileName,
+                      _fileName,
+                      onTap: _editFileName,
+                    ),
+                    _settingRow(
+                      context.l10n.pageSize,
+                      sizeLabel,
+                      onTap: _choosePageSize,
+                    ),
                     _pageColorRow(),
                     _orientationRow(),
                     _pageCountRow(),
@@ -224,9 +233,9 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text(
-                          'Create',
-                          style: TextStyle(
+                      : Text(
+                          context.l10n.create,
+                          style: const TextStyle(
                             fontSize: 17,
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
@@ -255,7 +264,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
           icon: Icon(Icons.arrow_back, color: AppTheme.textPrimaryOf(context)),
         ),
         Text(
-          'Create PDF',
+          context.l10n.createPdf,
           style: TextStyle(
             color: AppTheme.textPrimaryOf(context),
             fontSize: 18,
@@ -426,7 +435,10 @@ class _FileNameDialogState extends State<_FileNameDialog> {
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: AppTheme.cardOf(context),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-    title: Text('File Name', style: TextStyle(color: AppTheme.textPrimaryOf(context))),
+    title: Text(
+      context.l10n.fileName,
+      style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+    ),
     content: TextField(
       controller: _controller,
       focusNode: _focusNode,
@@ -438,12 +450,12 @@ class _FileNameDialogState extends State<_FileNameDialog> {
         FilteringTextInputFormatter.deny(_invalidFileNameCharacters),
       ],
       decoration: InputDecoration(
-        hintText: 'Enter file name',
+        hintText: context.l10n.enterFileName,
         errorText: _error,
         filled: true,
         fillColor: AppTheme.backgroundOf(context),
         suffixIcon: IconButton(
-          tooltip: 'Clear',
+          tooltip: context.l10n.clear,
           onPressed: _controller.clear,
           icon: const Icon(Icons.close, color: AppColors.mainGrey),
         ),
@@ -453,7 +465,10 @@ class _FileNameDialogState extends State<_FileNameDialog> {
     actions: [
       TextButton(
         onPressed: _closing ? null : _cancel,
-        child: Text('Cancel', style: TextStyle(color: AppTheme.textMutedOf(context))),
+        child: Text(
+          context.l10n.cancel,
+          style: TextStyle(color: AppTheme.textMutedOf(context)),
+        ),
       ),
       FilledButton(
         style: FilledButton.styleFrom(
@@ -461,7 +476,7 @@ class _FileNameDialogState extends State<_FileNameDialog> {
           foregroundColor: AppColors.textWhite,
         ),
         onPressed: _closing ? null : _save,
-        child: const Text('Save'),
+        child: Text(context.l10n.save),
       ),
     ],
   );

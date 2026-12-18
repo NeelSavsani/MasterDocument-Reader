@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 
@@ -124,7 +125,7 @@ class _AppColorPickerDialogState extends State<_AppColorPickerDialog> {
     return AlertDialog(
       backgroundColor: AppTheme.cardOf(context),
       title: Text(
-        'Choose color',
+        context.l10n.chooseColor,
         style: TextStyle(color: AppTheme.textPrimaryOf(context)),
       ),
       content: SizedBox(
@@ -190,11 +191,11 @@ class _AppColorPickerDialogState extends State<_AppColorPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(previewColor),
-          child: const Text('Use color'),
+          child: Text(context.l10n.useColor),
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/word_viewer_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
@@ -166,7 +167,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: AppTheme.cardOf(context),
-          title: Text('Rename $_fileTypeLabel'),
+          title: Text(context.l10n.renameType(_fileTypeLabel)),
           content: TextField(
             controller: controller,
             autofocus: true,
@@ -180,7 +181,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () {
@@ -190,7 +191,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                   Navigator.pop(dialogContext, controller.text.trim());
                 }
               },
-              child: const Text('Save'),
+              child: Text(context.l10n.save),
             ),
           ],
         ),
@@ -559,7 +560,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                         TextButton.icon(
                           onPressed: _viewLocally,
                           icon: const Icon(Icons.folder_open, size: 17),
-                          label: const Text('View locally'),
+                          label: Text(context.l10n.viewLocally),
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.selectedBlue,
                           ),
@@ -571,8 +572,8 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                           child: FilledButton.icon(
                             onPressed: _share,
                             icon: const Icon(Icons.share),
-                            label: const Text(
-                              'Share',
+                            label: Text(
+                              context.l10n.share,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,

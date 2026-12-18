@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:office_viewer/office_viewer.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
@@ -258,14 +259,14 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
                 Expanded(
                   child: _ExcelActionButton(
                     icon: Icons.crop_rotate,
-                    label: 'Rotate',
+                    label: context.l10n.rotate,
                     onTap: _rotate,
                   ),
                 ),
                 Expanded(
                   child: _ExcelActionButton(
                     icon: Icons.share,
-                    label: 'Share',
+                    label: context.l10n.share,
                     onTap: _shareFile,
                   ),
                 ),

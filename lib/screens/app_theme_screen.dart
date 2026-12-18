@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/theme_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
@@ -14,12 +15,6 @@ class AppThemeScreen extends StatefulWidget {
 }
 
 class _AppThemeScreenState extends State<AppThemeScreen> {
-  static const _options = <(String, ThemeMode)>[
-    ('System Default', ThemeMode.system),
-    ('Light', ThemeMode.light),
-    ('Dark', ThemeMode.dark),
-  ];
-
   late ThemeMode _pendingThemeMode;
 
   @override
@@ -41,8 +36,14 @@ class _AppThemeScreenState extends State<AppThemeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final bg = AppTheme.backgroundOf(context);
     final textPrimary = AppTheme.textPrimaryOf(context);
+    final options = <(String, ThemeMode)>[
+      (l10n.themeSystemDefault, ThemeMode.system),
+      (l10n.themeLight, ThemeMode.light),
+      (l10n.themeDark, ThemeMode.dark),
+    ];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.overlayStyleOf(context),
@@ -67,7 +68,7 @@ class _AppThemeScreenState extends State<AppThemeScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          'App Theme',
+                          l10n.appTheme,
                           style: TextStyle(
                             color: textPrimary,
                             fontSize: 18,
@@ -77,7 +78,7 @@ class _AppThemeScreenState extends State<AppThemeScreen> {
                       ),
                       IconButton(
                         onPressed: _applyTheme,
-                        tooltip: 'Apply theme',
+                        tooltip: l10n.applyTheme,
                         icon: const Icon(Icons.check, size: 23),
                         color: textPrimary,
                       ),
@@ -91,16 +92,16 @@ class _AppThemeScreenState extends State<AppThemeScreen> {
                 child: Column(
                   children: [
                     for (var index = 0;
-                    index < _options.length;
+                    index < options.length;
                     index++) ...[
                       if (index > 0) const SizedBox(height: 10),
                       _ThemeOption(
-                        title: _options[index].$1,
+                        title: options[index].$1,
                         selected:
-                        _pendingThemeMode == _options[index].$2,
+                        _pendingThemeMode == options[index].$2,
                         onTap: () {
                           setState(() {
-                            _pendingThemeMode = _options[index].$2;
+                            _pendingThemeMode = options[index].$2;
                           });
                         },
                       ),

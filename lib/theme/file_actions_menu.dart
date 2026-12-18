@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'app_colors.dart';
 import 'app_theme.dart';
 
@@ -17,8 +18,9 @@ class FileActionsMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return PopupMenuButton<_FileAction>(
-      tooltip: 'More options',
+      tooltip: l10n.moreOptions,
       padding: EdgeInsets.zero,
       iconSize: 21,
       icon: const Icon(Icons.more_vert, color: AppColors.mainGrey),
@@ -33,18 +35,18 @@ class FileActionsMenu extends StatelessWidget {
             onDetails();
         }
       },
-      itemBuilder: (context) => const [
+      itemBuilder: (context) => [
         PopupMenuItem(
           value: _FileAction.open,
-          child: _FileActionItem(icon: Icons.open_in_new, label: 'Open'),
+          child: _FileActionItem(icon: Icons.open_in_new, label: l10n.open),
         ),
         PopupMenuItem(
           value: _FileAction.share,
-          child: _FileActionItem(icon: Icons.share_outlined, label: 'Share'),
+          child: _FileActionItem(icon: Icons.share_outlined, label: l10n.share),
         ),
         PopupMenuItem(
           value: _FileAction.details,
-          child: _FileActionItem(icon: Icons.info_outline, label: 'Details'),
+          child: _FileActionItem(icon: Icons.info_outline, label: l10n.details),
         ),
       ],
     );

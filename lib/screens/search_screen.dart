@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
@@ -207,14 +208,14 @@ class _SearchScreenState extends State<SearchScreen>
                         decoration: InputDecoration(
                           isDense: true,
                           contentPadding: EdgeInsets.zero,
-                          hintText: 'Search for files...',
+                          hintText: context.l10n.searchForFiles,
                           hintStyle: const TextStyle(color: AppColors.mainGrey),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
-                                  tooltip: 'Clear search',
+                                  tooltip: context.l10n.clearSearch,
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints.tightFor(
                                     width: 28,
@@ -238,7 +239,7 @@ class _SearchScreenState extends State<SearchScreen>
                   TextButton(
                     onPressed: () => Navigator.of(context).maybePop(),
                     child: Text(
-                      'Cancel',
+                      context.l10n.cancel,
                       style: TextStyle(
                         color: textPrimary,
                         fontSize: 16,
@@ -261,17 +262,17 @@ class _SearchScreenState extends State<SearchScreen>
                       )
                     : !_hasAccess
                     ? _SearchEmptyState(
-                        message: 'Storage access is needed to search files',
+                        message: context.l10n.storageAccessNeededToSearch,
                         buttonLabel: _isRequestingAccess
-                            ? 'Waiting for access…'
-                            : 'Allow storage access',
+                            ? context.l10n.waitingForAccess
+                            : context.l10n.allowStorageAccess,
                         onPressed: _isRequestingAccess ? null : _requestAccess,
                       )
                     : results.isEmpty
                     ? _SearchEmptyState(
                         message: _searchController.text.isEmpty
-                            ? 'No files found'
-                            : 'No matching files',
+                            ? context.l10n.noFilesFound
+                            : context.l10n.noMatchingFiles,
                         buttonLabel: '',
                         onPressed: null,
                       )

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/pdf_editable_text_block.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
@@ -454,7 +455,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
         ),
         if (_undoStack.isNotEmpty || _redoStack.isNotEmpty) ...[
           IconButton(
-            tooltip: 'Undo',
+            tooltip: context.l10n.undo,
             onPressed: _undoStack.isEmpty || _saving ? null : _undo,
             icon: Icon(
               Icons.undo,
@@ -465,7 +466,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Redo',
+            tooltip: context.l10n.redo,
             onPressed: _redoStack.isEmpty || _saving ? null : _redo,
             icon: Icon(
               Icons.redo,
@@ -485,7 +486,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Done'),
+                : Text(context.l10n.done),
           ),
       ],
     ),

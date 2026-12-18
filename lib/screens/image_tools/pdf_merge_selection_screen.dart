@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/services/pdf_page_management_service.dart';
@@ -313,13 +314,13 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
           builder: (dialogContext) => AlertDialog(
             backgroundColor: AppTheme.cardOf(dialogContext),
             content: Text(
-              'No editing text found. Please select another file',
+              context.l10n.noEditingTextFound,
               style: TextStyle(color: AppTheme.textPrimaryOf(dialogContext)),
             ),
             actions: [
               FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('OK'),
+                child: Text(context.l10n.ok),
               ),
             ],
           ),
@@ -428,9 +429,9 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                               color: AppTheme.textPrimaryOf(context),
                             ),
                             cursorColor: AppColors.selectedBlue,
-                            decoration: const InputDecoration(
-                              hintText: 'Search PDFs',
-                              hintStyle: TextStyle(color: AppColors.mainGrey),
+                            decoration: InputDecoration(
+                              hintText: context.l10n.searchPdfs,
+                              hintStyle: const TextStyle(color: AppColors.mainGrey),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
@@ -438,7 +439,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                             ),
                           )
                         : Text(
-                            'Select a file',
+                            context.l10n.selectAFile,
                             style: TextStyle(
                               color: AppTheme.textPrimaryOf(context),
                               fontSize: 18,
@@ -447,7 +448,9 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                           ),
                   ),
                   IconButton(
-                    tooltip: _searchOpen ? 'Close search' : 'Search',
+                    tooltip: _searchOpen
+                        ? context.l10n.closeSearch
+                        : context.l10n.search,
                     onPressed: () => setState(() {
                       _searchOpen = !_searchOpen;
                       if (!_searchOpen) _searchController.clear();

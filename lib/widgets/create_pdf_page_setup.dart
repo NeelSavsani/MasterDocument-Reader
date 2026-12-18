@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
@@ -28,7 +29,7 @@ class CreatePdfPageColorRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            'Page Color',
+            context.l10n.pageColor,
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontSize: 15,
@@ -118,7 +119,7 @@ class CreatePdfOrientationRow extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'Orientation',
+            context.l10n.orientation,
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontSize: 15,
@@ -127,14 +128,14 @@ class CreatePdfOrientationRow extends StatelessWidget {
           ),
         ),
         _orientationChoice(
-          label: 'Portrait',
+          label: context.l10n.portrait,
           icon: Icons.crop_portrait,
           selected: !landscape,
           onTap: () => onChanged(false),
         ),
         const SizedBox(width: 12),
         _orientationChoice(
-          label: 'Landscape',
+          label: context.l10n.landscape,
           icon: Icons.crop_landscape,
           selected: landscape,
           onTap: () => onChanged(true),
@@ -284,8 +285,8 @@ Future<CreatePdfPaperSize?> showCreatePdfPageSizeSheet(
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => StatefulBuilder(
       builder: (context, setSheetState) => _PageSetupBottomSheetShell(
-        title: 'Page size',
-        confirmLabel: 'Apply',
+        title: context.l10n.pageSize,
+        confirmLabel: context.l10n.apply,
         onConfirm: () => Navigator.pop(sheetContext, selected),
         child: CreatePdfPageSizeGrid(
           selectedSize: selected,
@@ -320,8 +321,8 @@ Future<CreatePdfPageSpec?> showCreatePdfAddPageSheet(
         final selectedColor =
             CreatePdfPageDefaults.pageColors[selectedColorIndex].color;
         return _PageSetupBottomSheetShell(
-          title: 'Page size',
-          confirmLabel: 'Add Page',
+          title: context.l10n.pageSize,
+          confirmLabel: context.l10n.addPage,
           onConfirm: () => Navigator.pop(
             sheetContext,
             CreatePdfPageSpec.fromSelection(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/dashboard_screen.dart';
 import 'package:masterdocumentreader/screens/onboarding/onboard_screen2.dart';
 import 'package:masterdocumentreader/screens/onboarding/onboard_screen3.dart';
@@ -89,7 +90,11 @@ class _OnBoardScreen1State extends State<OnBoardScreen1> {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        child: Text(_currentPage == 2 ? 'Start' : 'Next'),
+                        child: Text(
+                          _currentPage == 2
+                              ? context.l10n.start
+                              : context.l10n.next,
+                        ),
                       ),
                     ),
                   ],

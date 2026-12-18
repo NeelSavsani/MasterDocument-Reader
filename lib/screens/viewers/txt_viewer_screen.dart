@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
@@ -506,21 +507,21 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
                   Expanded(
                     child: _TextActionButton(
                       icon: Icons.grid_view_rounded,
-                      label: 'View Options',
+                      label: context.l10n.viewOptions,
                       onTap: _showViewOptions,
                     ),
                   ),
                   Expanded(
                     child: _TextActionButton(
                       icon: Icons.crop_rotate,
-                      label: 'Rotate',
+                      label: context.l10n.rotate,
                       onTap: _rotate,
                     ),
                   ),
                   Expanded(
                     child: _TextActionButton(
                       icon: Icons.share,
-                      label: 'Share',
+                      label: context.l10n.share,
                       onTap: _share,
                     ),
                   ),

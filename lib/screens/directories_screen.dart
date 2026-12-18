@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/directory_scanner_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_actions_service.dart';
@@ -193,9 +194,9 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                         controller: _searchController,
                         onChanged: _onDirectorySearchChanged,
                         style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-                        decoration: const InputDecoration(
-                          hintText: 'Search folders',
-                          hintStyle: TextStyle(color: AppColors.mainGrey),
+                        decoration: InputDecoration(
+                          hintText: context.l10n.searchFolders,
+                          hintStyle: const TextStyle(color: AppColors.mainGrey),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
@@ -205,7 +206,7 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                   else
                     Expanded(
                       child: Text(
-                        'Directories',
+                        context.l10n.directories,
                         style: TextStyle(
                           color: AppTheme.textPrimaryOf(context),
                           fontSize: 18,
@@ -215,7 +216,7 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                     ),
                   IconButton(
                     onPressed: _toggleSearch,
-                    tooltip: 'Search folders',
+                    tooltip: context.l10n.searchFolders,
                     icon: Icon(
                       _isSearching ? Icons.close : Icons.search,
                       color: AppTheme.textPrimaryOf(context),
@@ -241,7 +242,7 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                       InkWell(
                         onTap: atRoot ? null : _openStorageRoot,
                         child: Text(
-                          'Internal Storage',
+                          context.l10n.internalStorage,
                           style: TextStyle(
                             color: atRoot
                                 ? AppColors.mainGrey
@@ -301,10 +302,10 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: _DirectoryEmptyState(
-                        message: 'Storage access is needed to show directories',
+                        message: context.l10n.storageAccessNeededDirectories,
                         buttonLabel: _isRequestingAccess
-                            ? 'Waiting for access…'
-                            : 'Allow storage access',
+                            ? context.l10n.waitingForAccess
+                            : context.l10n.allowStorageAccess,
                         onPressed: _isRequestingAccess ? null : _requestAccess,
                       ),
                     )
@@ -314,8 +315,8 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                       child: Center(
                         child: Text(
                           _query.isEmpty
-                              ? 'No directories found'
-                              : 'No matching folders or files found',
+                              ? context.l10n.emptyDirectory
+                              : context.l10n.noMatchingFoldersOrFiles,
                           style: const TextStyle(color: AppColors.mainGrey),
                         ),
                       ),

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
@@ -1134,7 +1135,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       appBar: AppBar(
         backgroundColor: AppTheme.cardOf(context),
         leading: IconButton(
-          tooltip: 'Close editor',
+          tooltip: context.l10n.closeEditor,
           onPressed: _saving ? null : _closeEditor,
           icon: const Icon(Icons.close),
         ),
@@ -1159,22 +1160,22 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Help',
+            tooltip: context.l10n.help,
             onPressed: _showHelp,
             icon: const Icon(Icons.help_outline),
           ),
           IconButton(
-            tooltip: 'Undo',
+            tooltip: context.l10n.undo,
             onPressed: _undoHistory.isEmpty || _saving ? null : _undo,
             icon: const Icon(Icons.undo),
           ),
           IconButton(
-            tooltip: 'Redo',
+            tooltip: context.l10n.redo,
             onPressed: _redoHistory.isEmpty || _saving ? null : _redo,
             icon: const Icon(Icons.redo),
           ),
           IconButton(
-            tooltip: 'Create PDF',
+            tooltip: context.l10n.createPdf,
             onPressed: _saving ? null : _confirmDocument,
             color: AppColors.selectedBlue,
             icon: _saving
@@ -1501,25 +1502,25 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         _toolButton(
           _EditorTool.addPage,
           Icons.note_add_outlined,
-          'Add Page',
+          context.l10n.addPage,
           _addPage,
         ),
         _toolButton(
           _EditorTool.addText,
           Icons.text_fields,
-          'Add Text',
+          context.l10n.addText,
           _addText,
         ),
         _toolButton(
           _EditorTool.image,
           Icons.image_outlined,
-          'Add Image',
+          context.l10n.addImage,
           _pickImages,
         ),
         _toolButton(
           _EditorTool.annotate,
           Icons.draw_outlined,
-          'Annotate',
+          context.l10n.annotate,
           () async {
             setState(() {
               _tool = _EditorTool.annotate;
@@ -1530,7 +1531,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         _toolButton(
           _EditorTool.sign,
           Icons.gesture,
-          'Fill & Sign',
+          context.l10n.fillAndSign,
           _fillAndSign,
         ),
       ],

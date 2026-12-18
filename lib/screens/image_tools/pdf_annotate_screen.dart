@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/pdf_annotation_drawing.dart';
@@ -361,12 +362,12 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Undo',
+                  tooltip: context.l10n.undo,
                   onPressed: canUndo ? _undo : null,
                   icon: const Icon(Icons.undo),
                 ),
                 IconButton(
-                  tooltip: 'Redo',
+                  tooltip: context.l10n.redo,
                   onPressed: canRedo ? _redo : null,
                   icon: const Icon(Icons.redo),
                 ),
@@ -508,7 +509,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Done'),
+                        : Text(context.l10n.done),
                   ),
                 ],
               ),

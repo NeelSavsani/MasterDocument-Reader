@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:office_viewer/office_viewer.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart'
     show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
@@ -650,17 +651,17 @@ class _PptMoreSheet extends StatelessWidget {
               children: [
                 _PptMenuAction(
                   icon: Icons.present_to_all,
-                  label: 'Present in fullscreen',
+                  label: context.l10n.presentInFullscreen,
                   onTap: onPresent,
                 ),
                 _PptMenuAction(
                   icon: Icons.share,
-                  label: 'Share',
+                  label: context.l10n.share,
                   onTap: onShare,
                 ),
                 _PptMenuAction(
                   icon: Icons.pageview_outlined,
-                  label: 'Go to Page',
+                  label: context.l10n.goToPage,
                   onTap: onGoToPage,
                 ),
                 _PptMenuAction(
@@ -670,7 +671,7 @@ class _PptMoreSheet extends StatelessWidget {
                 ),
                 _PptMenuAction(
                   icon: Icons.print_outlined,
-                  label: 'Print',
+                  label: context.l10n.printAction,
                   onTap: onPrint,
                 ),
               ],

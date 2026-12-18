@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
@@ -297,15 +298,20 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     return null;
   }
 
-  String _titleForCategory(String categoryKey) => switch (categoryKey) {
-    'all' => 'All Files',
-    'pdf' => 'PDF Files',
-    'word' => 'Word Files',
-    'excel' => 'Excel Files',
-    'ppt' => 'PPT Files',
-    'txt' => 'TXT Files',
-    _ => widget.title,
-  };
+  String _titleForCategory(String categoryKey) {
+    final l10n = context.l10n;
+    return switch (categoryKey) {
+      'all' => l10n.allFiles,
+      'pdf' => l10n.categoryPdf,
+      'word' => l10n.categoryWord,
+      'excel' => l10n.categoryExcel,
+      'ppt' => l10n.categoryPpt,
+      'txt' => l10n.categoryTxt,
+      'bookmarks' => l10n.categoryBookmark,
+      'recent' => l10n.categoryRecent,
+      _ => widget.title,
+    };
+  }
 
   Color _headerColorOf(BuildContext context) => AppTheme.cardOf(context);
 
@@ -382,7 +388,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                                 ),
                               ),
                             ),
-                            tooltip: 'Search',
+                            tooltip: context.l10n.search,
                             icon: Icon(
                               Icons.search,
                               color: headerFg,
@@ -391,7 +397,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
                           ),
                           IconButton(
                             onPressed: _showSortOptions,
-                            tooltip: 'Sort files',
+                            tooltip: context.l10n.sortFiles,
                             icon: Icon(
                               Icons.sort,
                               color: headerFg,
@@ -512,10 +518,10 @@ class _CategoryFilesPageState extends State<_CategoryFilesPage>
             SliverFillRemaining(
               hasScrollBody: false,
               child: _EmptyFileState(
-                message: 'Storage access is needed to show files',
+                message: context.l10n.storageAccessNeededToShowFiles,
                 buttonLabel: widget.isRequestingAccess
-                    ? 'Waiting for access…'
-                    : 'Allow storage access',
+                    ? context.l10n.waitingForAccess
+                    : context.l10n.allowStorageAccess,
                 onPressed: widget.isRequestingAccess
                     ? null
                     : widget.onRequestAccess,
@@ -527,10 +533,10 @@ class _CategoryFilesPageState extends State<_CategoryFilesPage>
               child: Center(
                 child: Text(
                   widget.categoryKey == 'recent'
-                      ? 'No recent files'
+                      ? context.l10n.noRecentFiles
                       : widget.categoryKey == 'bookmarks'
-                      ? 'No bookmarked files'
-                      : 'No ${widget.emptyTitle.toLowerCase()} files found',
+                      ? context.l10n.noBookmarkedFiles
+                      : context.l10n.noCategoryFilesFound(widget.emptyTitle),
                   style: const TextStyle(
                     color: AppColors.mainGrey,
                     fontSize: 14,
@@ -605,7 +611,7 @@ class _SortOptionsSheet extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Filter by',
+                context.l10n.sortBy,
                 style: TextStyle(
                   color: AppTheme.textPrimaryOf(context),
                   fontSize: 16,
@@ -618,14 +624,14 @@ class _SortOptionsSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: _SortChoice(
-                    label: 'Name',
+                    label: context.l10n.sortName,
                     selected: selectedSort == 'name',
                     onTap: () => onSortChanged('name'),
                   ),
                 ),
                 Expanded(
                   child: _SortChoice(
-                    label: 'Date',
+                    label: context.l10n.sortDate,
                     selected: selectedSort == 'date',
                     onTap: () => onSortChanged('date'),
                   ),
@@ -637,7 +643,7 @@ class _SortOptionsSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: _SortChoice(
-                    label: 'File Size',
+                    label: context.l10n.sortFileSize,
                     selected: selectedSort == 'fileSize',
                     onTap: () => onSortChanged('fileSize'),
                   ),
@@ -645,7 +651,7 @@ class _SortOptionsSheet extends StatelessWidget {
                 Expanded(
                   child: showFileType
                       ? _SortChoice(
-                          label: 'File Type',
+                          label: context.l10n.sortFileType,
                           selected: selectedSort == 'fileType',
                           onTap: () => onSortChanged('fileType'),
                         )
@@ -661,14 +667,14 @@ class _SortOptionsSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: _SortChoice(
-                    label: 'Ascending',
+                    label: context.l10n.sortAscending,
                     selected: ascending,
                     onTap: () => onOrderChanged(true),
                   ),
                 ),
                 Expanded(
                   child: _SortChoice(
-                    label: 'Descending',
+                    label: context.l10n.sortDescending,
                     selected: !ascending,
                     onTap: () => onOrderChanged(false),
                   ),
@@ -687,9 +693,9 @@ class _SortOptionsSheet extends StatelessWidget {
                   shape: const StadiumBorder(),
                   elevation: 0,
                 ),
-                child: const Text(
-                  'Apply Filter',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                child: Text(
+                  context.l10n.apply,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ),

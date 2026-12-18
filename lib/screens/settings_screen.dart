@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/app_theme_screen.dart';
 import 'package:masterdocumentreader/screens/more_apps_screen.dart';
 import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
+import 'package:masterdocumentreader/services/locale_controller.dart';
 import 'package:masterdocumentreader/services/theme_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
@@ -50,7 +52,9 @@ class _SettingsScreenState extends State<SettingsScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to open Android file access settings.')),
+        SnackBar(
+          content: Text(context.l10n.unableOpenFileAccessSettings),
+        ),
       );
     }
   }
@@ -64,50 +68,66 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: ThemeController.instance,
-      builder: (context, themeMode, _) {
+    final l10n = context.l10n;
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        ThemeController.instance,
+        LocaleController.instance,
+      ]),
+      builder: (context, _) {
+        final themeMode = ThemeController.instance.value;
+        final appliedLanguage = LocaleController.instance.appliedLanguage;
+        final themeLabel = switch (themeMode) {
+          ThemeMode.system => l10n.themeSystemDefault,
+          ThemeMode.light => l10n.themeLight,
+          ThemeMode.dark => l10n.themeDark,
+        };
+        final languageSubtitle = appliedLanguage.isSystemDefault
+            ? l10n.systemDefault
+            : appliedLanguage.nativeName != appliedLanguage.displayName
+            ? '${appliedLanguage.displayName} (${appliedLanguage.nativeName})'
+            : appliedLanguage.displayName;
         final textPrimary = AppTheme.textPrimaryOf(context);
         final generalItems = <_SettingsEntry>[
           _SettingsEntry(
             icon: Icons.settings_suggest_outlined,
-            title: 'App Theme',
-            subtitle: ThemeController.labelFor(themeMode),
+            title: l10n.appTheme,
+            subtitle: themeLabel,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const AppThemeScreen()),
             ),
           ),
-      _SettingsEntry(
-        icon: Icons.language,
-        title: 'App Language',
-        subtitle: 'English',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const LanguageScreen(openedFromSettings: true),
+          _SettingsEntry(
+            icon: Icons.language,
+            title: l10n.appLanguage,
+            subtitle: languageSubtitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LanguageScreen(openedFromSettings: true),
+              ),
+            ),
           ),
-        ),
-      ),
-      const _SettingsEntry(icon: Icons.star_border, title: 'Rate Us'),
-      _SettingsEntry(
-        icon: Icons.feedback_outlined,
-        title: 'Feedback or Suggestions',
-        onTap: () => _openFeedbackEmail(context),
-      ),
-    ];
-    final otherItems = <_SettingsEntry>[
-      _SettingsEntry(
-        icon: Icons.explore_outlined,
-        title: 'More Apps',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MoreAppsScreen()),
-        ),
-      ),
-      const _SettingsEntry(
-        icon: Icons.policy_outlined,
-        title: 'Privacy and Policy',
-      ),
-      const _SettingsEntry(icon: Icons.share_outlined, title: 'Share App'),
-    ];
+          _SettingsEntry(icon: Icons.star_border, title: l10n.rateUs),
+          _SettingsEntry(
+            icon: Icons.feedback_outlined,
+            title: l10n.feedbackOrSuggestions,
+            onTap: () => _openFeedbackEmail(context),
+          ),
+        ];
+        final otherItems = <_SettingsEntry>[
+          _SettingsEntry(
+            icon: Icons.explore_outlined,
+            title: l10n.moreApps,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const MoreAppsScreen()),
+            ),
+          ),
+          _SettingsEntry(
+            icon: Icons.policy_outlined,
+            title: l10n.privacyAndPolicy,
+          ),
+          _SettingsEntry(icon: Icons.share_outlined, title: l10n.shareApp),
+        ];
     final query = _query.trim().toLowerCase();
     bool matches(_SettingsEntry item) =>
         query.isEmpty ||
@@ -135,9 +155,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                         textAlignVertical: TextAlignVertical.center,
                         style: TextStyle(color: textPrimary),
                         cursorColor: AppColors.selectedBlue,
-                        decoration: const InputDecoration(
-                          hintText: 'Search settings...',
-                          hintStyle: TextStyle(color: AppColors.mainGrey),
+                        decoration: InputDecoration(
+                          hintText: l10n.searchSettings,
+                          hintStyle: const TextStyle(color: AppColors.mainGrey),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
@@ -147,7 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   else
                     Expanded(
                       child: Text(
-                        'Settings',
+                        l10n.settings,
                         style: TextStyle(
                           color: textPrimary,
                           fontSize: 19,
@@ -167,7 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                         setState(() => _isSearching = true);
                       }
                     },
-                    tooltip: _isSearching ? 'Close search' : 'Search settings',
+                    tooltip: _isSearching ? l10n.closeSearch : l10n.searchSettings,
                     icon: Icon(
                       _isSearching ? Icons.close : Icons.search,
                       color: textPrimary,
@@ -178,36 +198,46 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ),
           ),
-          if (visibleGeneral.isNotEmpty) ...[
-            const Padding(
-              padding: EdgeInsets.fromLTRB(14, 10, 14, 12),
-              child: _SettingsSectionLabel('General'),
-            ),
-            for (final item in visibleGeneral) _SettingsItem.fromEntry(item),
-          ],
-          if (visibleOthers.isNotEmpty) ...[
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                14,
-                visibleGeneral.isEmpty ? 10 : 20,
-                14,
-                12,
-              ),
-              child: const _SettingsSectionLabel('Others'),
-            ),
-            for (final item in visibleOthers) _SettingsItem.fromEntry(item),
-          ],
           if (query.isNotEmpty && visibleGeneral.isEmpty && visibleOthers.isEmpty)
-            const Expanded(
+            Expanded(
               child: Center(
                 child: Text(
-                  'No matching settings',
-                  style: TextStyle(color: AppColors.mainGrey),
+                  l10n.noMatchingSettings,
+                  style: const TextStyle(color: AppColors.mainGrey),
                 ),
               ),
             )
           else
-            const Expanded(child: SizedBox()),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (visibleGeneral.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                        child: _SettingsSectionLabel(l10n.generalSection),
+                      ),
+                      for (final item in visibleGeneral)
+                        _SettingsItem.fromEntry(item),
+                    ],
+                    if (visibleOthers.isNotEmpty) ...[
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          14,
+                          visibleGeneral.isEmpty ? 10 : 20,
+                          14,
+                          12,
+                        ),
+                        child: _SettingsSectionLabel(l10n.othersSection),
+                      ),
+                      for (final item in visibleOthers)
+                        _SettingsItem.fromEntry(item),
+                    ],
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -248,16 +278,16 @@ Future<void> _openFeedbackEmail(BuildContext context) async {
 
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No email app is available on this device.'),
+        SnackBar(
+          content: Text(context.l10n.noEmailAppAvailable),
         ),
       );
     }
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to open email application.'),
+        SnackBar(
+          content: Text(context.l10n.unableOpenEmailApp),
         ),
       );
     }

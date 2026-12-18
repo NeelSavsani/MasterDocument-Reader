@@ -1,0 +1,747 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Hindi (`hi`).
+class AppLocalizationsHi extends AppLocalizations {
+  AppLocalizationsHi([String locale = 'hi']) : super(locale);
+
+  @override
+  String get appName => 'Master Document Reader';
+
+  @override
+  String get ok => 'ठीक है';
+
+  @override
+  String get yes => 'हाँ';
+
+  @override
+  String get no => 'नहीं';
+
+  @override
+  String get cancel => 'रद्द करें';
+
+  @override
+  String get apply => 'लागू करें';
+
+  @override
+  String get save => 'सहेजें';
+
+  @override
+  String get done => 'पूर्ण';
+
+  @override
+  String get create => 'बनाएँ';
+
+  @override
+  String get next => 'आगे';
+
+  @override
+  String get start => 'शुरू करें';
+
+  @override
+  String get back => 'पीछे';
+
+  @override
+  String get close => 'बंद करें';
+
+  @override
+  String get clear => 'साफ़ करें';
+
+  @override
+  String get retry => 'पुनः प्रयास करें';
+
+  @override
+  String get tryAgain => 'फिर प्रयास करें';
+
+  @override
+  String get open => 'खोलें';
+
+  @override
+  String get share => 'साझा करें';
+
+  @override
+  String get details => 'विवरण';
+
+  @override
+  String get search => 'खोजें';
+
+  @override
+  String get undo => 'पूर्ववत करें';
+
+  @override
+  String get redo => 'दोहराएँ';
+
+  @override
+  String get delete => 'हटाएँ';
+
+  @override
+  String get duplicate => 'डुप्लिकेट';
+
+  @override
+  String get edit => 'संपादित करें';
+
+  @override
+  String get copy => 'कॉपी करें';
+
+  @override
+  String get rotate => 'घुमाएँ';
+
+  @override
+  String get confirm => 'पुष्टि करें';
+
+  @override
+  String get discard => 'छोड़ें';
+
+  @override
+  String get keepEditing => 'संपादन जारी रखें';
+
+  @override
+  String get gotIt => 'समझ गया';
+
+  @override
+  String get allow => 'अनुमति दें';
+
+  @override
+  String get openSettings => 'सेटिंग्स खोलें';
+
+  @override
+  String get moreOptions => 'अधिक विकल्प';
+
+  @override
+  String get exitPrompt => 'क्या आप वाकई बाहर निकलना चाहते हैं?';
+
+  @override
+  String get permissionRequiredTitle => 'अनुमति आवश्यक है';
+
+  @override
+  String get permissionRequiredBodyBefore =>
+      'अपने डिवाइस पर दस्तावेज़ पढ़ने और संपादित करने के लिए, कृपया ';
+
+  @override
+  String get permissionRequiredBodyAfter =>
+      ' को अपनी सभी फ़ाइलों तक पहुँचने की अनुमति दें';
+
+  @override
+  String get couldNotOpenPermissionSettings =>
+      'Android अनुमति सेटिंग्स खोली नहीं जा सकीं';
+
+  @override
+  String get languageTitle => 'भाषा';
+
+  @override
+  String get searchLanguages => 'भाषाएँ खोजें';
+
+  @override
+  String get confirmLanguage => 'भाषा की पुष्टि करें';
+
+  @override
+  String get applyLanguage => 'लागू करें';
+
+  @override
+  String get systemDefault => 'डिफ़ॉल्ट';
+
+  @override
+  String get systemDefaultSubtitle => 'सिस्टम भाषा का उपयोग करें';
+
+  @override
+  String get currentlyApplied => 'वर्तमान';
+
+  @override
+  String get noMatchingLanguages => 'कोई मेल खाने वाली भाषा नहीं मिली';
+
+  @override
+  String get translationComplete => 'पूर्ण अनुवाद';
+
+  @override
+  String get translationPartial => 'आंशिक अनुवाद (अंग्रेज़ी फ़ॉलबैक)';
+
+  @override
+  String get translationAwaiting => 'अंग्रेज़ी फ़ॉलबैक (अनुवाद लंबित)';
+
+  @override
+  String translationAwaitingNotice(String language) {
+    return '$language के लिए पूर्ण अनुवाद अभी उपलब्ध नहीं है। अनुवाद संसाधन जुड़ने तक ऐप इंटरफ़ेस अंग्रेज़ी में रहेगा।';
+  }
+
+  @override
+  String get allFiles => 'सभी फ़ाइलें';
+
+  @override
+  String get directories => 'फ़ोल्डर';
+
+  @override
+  String get settings => 'सेटिंग्स';
+
+  @override
+  String get toolsSection => 'टूल्स';
+
+  @override
+  String filesCount(String count) {
+    return '$count फ़ाइलें';
+  }
+
+  @override
+  String get accessNeeded => 'अनुमति आवश्यक';
+
+  @override
+  String get waitingForStorageAccess => 'स्टोरेज अनुमति की प्रतीक्षा…';
+
+  @override
+  String get allowStorageAccessToCount =>
+      'फ़ाइलें गिनने के लिए स्टोरेज अनुमति दें';
+
+  @override
+  String get cameraPermissionRequired => 'कैमरा अनुमति आवश्यक है';
+
+  @override
+  String get cameraPermissionMessage =>
+      'दस्तावेज़ स्कैन करने के लिए सेटिंग्स में कैमरा अनुमति दें।';
+
+  @override
+  String get cameraAccessNeeded =>
+      'दस्तावेज़ स्कैन करने के लिए कैमरा पहुँच आवश्यक है।';
+
+  @override
+  String get couldNotOpenCamera => 'कैमरा खोला नहीं जा सका। पुनः प्रयास करें।';
+
+  @override
+  String get categoryAll => 'सभी';
+
+  @override
+  String get categoryPdf => 'PDF';
+
+  @override
+  String get categoryWord => 'Word';
+
+  @override
+  String get categoryExcel => 'Excel';
+
+  @override
+  String get categoryPpt => 'PPT';
+
+  @override
+  String get categoryTxt => 'TXT';
+
+  @override
+  String get categoryBookmark => 'बुकमार्क';
+
+  @override
+  String get categoryRecent => 'हालिया';
+
+  @override
+  String get toolImageToPdf => 'छवि से PDF';
+
+  @override
+  String get toolScanToPdf => 'स्कैन से PDF';
+
+  @override
+  String get toolCreatePdf => 'PDF बनाएँ';
+
+  @override
+  String get toolPdfToWord => 'PDF से Word';
+
+  @override
+  String get toolWordToPdf => 'Word से PDF';
+
+  @override
+  String get toolPdfToImage => 'PDF से छवि';
+
+  @override
+  String get toolPptToPdf => 'PPT से PDF';
+
+  @override
+  String get toolEditText => 'टेक्स्ट संपादित करें';
+
+  @override
+  String get toolAnnotatePdf => 'PDF एनोटेट करें';
+
+  @override
+  String get toolAddText => 'टेक्स्ट जोड़ें';
+
+  @override
+  String get toolFillSignPdf => 'PDF भरें और हस्ताक्षर करें';
+
+  @override
+  String get toolMergePdf => 'PDF मर्ज करें';
+
+  @override
+  String get toolSplitPdf => 'PDF विभाजित करें';
+
+  @override
+  String get toolManagePages => 'पेज प्रबंधित करें';
+
+  @override
+  String get toolCompressPdf => 'PDF संपीड़ित करें';
+
+  @override
+  String get sortFiles => 'फ़ाइलें क्रमबद्ध करें';
+
+  @override
+  String get sortBy => 'क्रमबद्ध करें';
+
+  @override
+  String get sortOrder => 'क्रम';
+
+  @override
+  String get sortName => 'नाम';
+
+  @override
+  String get sortDate => 'दिनांक';
+
+  @override
+  String get sortFileSize => 'फ़ाइल आकार';
+
+  @override
+  String get sortFileType => 'फ़ाइल प्रकार';
+
+  @override
+  String get sortAscending => 'आरोही';
+
+  @override
+  String get sortDescending => 'अवरोही';
+
+  @override
+  String get storageAccessNeededToShowFiles =>
+      'फ़ाइलें दिखाने के लिए स्टोरेज अनुमति आवश्यक है';
+
+  @override
+  String get waitingForAccess => 'अनुमति की प्रतीक्षा…';
+
+  @override
+  String get allowStorageAccess => 'स्टोरेज अनुमति दें';
+
+  @override
+  String get noRecentFiles => 'कोई हालिया फ़ाइल नहीं है';
+
+  @override
+  String get noBookmarkedFiles => 'कोई बुकमार्क फ़ाइल नहीं है';
+
+  @override
+  String noCategoryFilesFound(String category) {
+    return 'कोई $category फ़ाइल नहीं मिली';
+  }
+
+  @override
+  String get searchForFiles => 'फ़ाइलें खोजें...';
+
+  @override
+  String get clearSearch => 'खोज साफ़ करें';
+
+  @override
+  String get storageAccessNeededToSearch =>
+      'फ़ाइलें खोजने के लिए स्टोरेज अनुमति आवश्यक है';
+
+  @override
+  String get noFilesFound => 'कोई फ़ाइल नहीं मिली';
+
+  @override
+  String get noMatchingFiles => 'कोई मेल खाने वाली फ़ाइल नहीं मिली';
+
+  @override
+  String get searchFolders => 'फ़ोल्डर खोजें';
+
+  @override
+  String get internalStorage => 'आंतरिक स्टोरेज';
+
+  @override
+  String get storageAccessNeededDirectories =>
+      'फ़ोल्डर दिखाने के लिए स्टोरेज अनुमति आवश्यक है';
+
+  @override
+  String get noMatchingFoldersOrFiles =>
+      'कोई मेल खाने वाला फ़ोल्डर या फ़ाइल नहीं मिली';
+
+  @override
+  String get emptyDirectory => 'यहाँ कोई फ़ोल्डर या दस्तावेज़ नहीं है';
+
+  @override
+  String get generalSection => 'सामान्य';
+
+  @override
+  String get othersSection => 'अन्य';
+
+  @override
+  String get appTheme => 'ऐप थीम';
+
+  @override
+  String get appLanguage => 'ऐप की भाषा';
+
+  @override
+  String get rateUs => 'हमें रेट करें';
+
+  @override
+  String get feedbackOrSuggestions => 'प्रतिक्रिया या सुझाव';
+
+  @override
+  String get moreApps => 'अन्य ऐप्स';
+
+  @override
+  String get privacyAndPolicy => 'गोपनीयता नीति';
+
+  @override
+  String get shareApp => 'ऐप साझा करें';
+
+  @override
+  String get searchSettings => 'सेटिंग्स खोजें...';
+
+  @override
+  String get closeSearch => 'खोज बंद करें';
+
+  @override
+  String get noMatchingSettings => 'कोई मेल खाने वाली सेटिंग नहीं मिली';
+
+  @override
+  String get themeSystemDefault => 'सिस्टम डिफ़ॉल्ट';
+
+  @override
+  String get themeLight => 'लाइट';
+
+  @override
+  String get themeDark => 'डार्क';
+
+  @override
+  String get applyTheme => 'थीम लागू करें';
+
+  @override
+  String get unableOpenFileAccessSettings =>
+      'Android फ़ाइल पहुँच सेटिंग्स खोली नहीं जा सकीं।';
+
+  @override
+  String get noEmailAppAvailable => 'इस डिवाइस पर कोई ईमेल ऐप उपलब्ध नहीं है।';
+
+  @override
+  String get unableOpenEmailApp => 'ईमेल ऐप खोला नहीं जा सका।';
+
+  @override
+  String get selectAFile => 'एक फ़ाइल चुनें';
+
+  @override
+  String get searchPdfs => 'PDF खोजें';
+
+  @override
+  String get searchWordDocuments => 'Word दस्तावेज़ खोजें';
+
+  @override
+  String get searchPowerPointFiles => 'PowerPoint फ़ाइलें खोजें';
+
+  @override
+  String get couldNotAccessDeviceFiles =>
+      'डिवाइस की फ़ाइलों तक पहुँच नहीं हो सकी।';
+
+  @override
+  String get couldNotScanEditableText =>
+      'संपादन योग्य टेक्स्ट के लिए इस PDF को स्कैन नहीं किया जा सका।';
+
+  @override
+  String get noEditingTextFound =>
+      'कोई संपादन योग्य टेक्स्ट नहीं मिला। कृपया दूसरी फ़ाइल चुनें';
+
+  @override
+  String get couldNotOpenManagePages =>
+      'पेज प्रबंधन के लिए यह PDF खोला नहीं जा सका।';
+
+  @override
+  String get couldNotOpenAnnotate => 'एनोटेशन के लिए यह PDF खोला नहीं जा सका।';
+
+  @override
+  String get couldNotOpenFillSign =>
+      'भरने और हस्ताक्षर के लिए यह PDF खोला नहीं जा सका।';
+
+  @override
+  String get couldNotOpenAddText => 'संपादन के लिए यह PDF खोला नहीं जा सका।';
+
+  @override
+  String get pdfPagesUpdatedNotice =>
+      'PDF पेज अपडेट हो गए और Downloads में सहेजे गए।';
+
+  @override
+  String get fileName => 'फ़ाइल का नाम';
+
+  @override
+  String get enterFileName => 'फ़ाइल का नाम दर्ज करें';
+
+  @override
+  String get validPdfFilename => 'मान्य PDF फ़ाइल नाम दर्ज करें।';
+
+  @override
+  String get clearFilename => 'फ़ाइल नाम साफ़ करें';
+
+  @override
+  String get pageSize => 'पेज आकार';
+
+  @override
+  String get pageColor => 'पेज रंग';
+
+  @override
+  String get orientation => 'दिशा';
+
+  @override
+  String get pageCount => 'पेज संख्या';
+
+  @override
+  String get portrait => 'पोर्ट्रेट';
+
+  @override
+  String get landscape => 'लैंडस्केप';
+
+  @override
+  String get addPage => 'पेज जोड़ें';
+
+  @override
+  String get addText => 'टेक्स्ट जोड़ें';
+
+  @override
+  String get addImage => 'छवि जोड़ें';
+
+  @override
+  String get annotate => 'एनोटेट करें';
+
+  @override
+  String get fillAndSign => 'भरें और हस्ताक्षर करें';
+
+  @override
+  String get closeEditor => 'संपादक बंद करें';
+
+  @override
+  String get help => 'सहायता';
+
+  @override
+  String get createPdf => 'PDF बनाएँ';
+
+  @override
+  String get addSelectedImages => 'चयनित छवियाँ जोड़ें';
+
+  @override
+  String get useSignature => 'हस्ताक्षर उपयोग करें';
+
+  @override
+  String get tapToAddSymbol => 'चिह्न जोड़ने के लिए कहीं भी टैप करें';
+
+  @override
+  String get textCopied => 'टेक्स्ट क्लिपबोर्ड पर कॉपी हो गया';
+
+  @override
+  String get pdfEditedSuccessfully => 'PDF सफलतापूर्वक संपादित हो गया';
+
+  @override
+  String get pdfFilledSignedSuccessfully =>
+      'PDF सफलतापूर्वक भरा और हस्ताक्षरित हुआ';
+
+  @override
+  String get enterText => 'टेक्स्ट दर्ज करें';
+
+  @override
+  String get autoFit => 'ऑटो फ़िट';
+
+  @override
+  String get bold => 'बोल्ड';
+
+  @override
+  String get italic => 'इटैलिक';
+
+  @override
+  String get underline => 'अंडरलाइन';
+
+  @override
+  String get strikethrough => 'स्ट्राइकथ्रू';
+
+  @override
+  String get chooseColor => 'रंग चुनें';
+
+  @override
+  String get useColor => 'रंग उपयोग करें';
+
+  @override
+  String get customColor => 'कस्टम रंग';
+
+  @override
+  String get eraser => 'इरेज़र';
+
+  @override
+  String get clearAnnotationsOnPage => 'इस पेज के सभी एनोटेशन हटाएँ';
+
+  @override
+  String get smallSize => 'छोटा आकार';
+
+  @override
+  String get mediumSize => 'मध्यम आकार';
+
+  @override
+  String get largeSize => 'बड़ा आकार';
+
+  @override
+  String get lowQuality => 'कम गुणवत्ता';
+
+  @override
+  String get goodQuality => 'अच्छी गुणवत्ता';
+
+  @override
+  String get bestQuality => 'सर्वोत्तम गुणवत्ता';
+
+  @override
+  String get customRange => 'कस्टम रेंज';
+
+  @override
+  String get customRangeSubtitle => 'कस्टम रेंज के अनुसार विभाजित करें';
+
+  @override
+  String get fixedRange => 'निश्चित रेंज';
+
+  @override
+  String get fixedRangeSubtitle => 'निश्चित पेज अंतराल से विभाजित करें';
+
+  @override
+  String get addPdfs => 'PDF जोड़ें';
+
+  @override
+  String removeItem(String name) {
+    return '$name हटाएँ';
+  }
+
+  @override
+  String get removeOutput => 'आउटपुट हटाएँ';
+
+  @override
+  String get editFilename => 'फ़ाइल नाम संपादित करें';
+
+  @override
+  String renameType(String fileType) {
+    return '$fileType का नाम बदलें';
+  }
+
+  @override
+  String get backToDashboard => 'डैशबोर्ड पर वापस जाएँ';
+
+  @override
+  String get viewLocally => 'स्थानीय रूप से देखें';
+
+  @override
+  String get compress => 'संपीड़ित करें';
+
+  @override
+  String get compressingPdf => 'PDF संपीड़ित हो रहा है...';
+
+  @override
+  String get convertToWord => 'Word में बदलें';
+
+  @override
+  String get convertToPdf => 'PDF में बदलें';
+
+  @override
+  String get viewOptions => 'देखने के विकल्प';
+
+  @override
+  String get goToPage => 'पेज पर जाएँ';
+
+  @override
+  String get printAction => 'प्रिंट करें';
+
+  @override
+  String get presentInFullscreen => 'फ़ुलस्क्रीन में प्रस्तुत करें';
+
+  @override
+  String get exitPresentation => 'प्रस्तुति से बाहर निकलें';
+
+  @override
+  String get searchInDocument => 'दस्तावेज़ में खोजें';
+
+  @override
+  String get searchInPdf => 'PDF में खोजें';
+
+  @override
+  String get searchInPresentation => 'प्रस्तुति में खोजें';
+
+  @override
+  String get storagePath => 'स्टोरेज पथ';
+
+  @override
+  String get lastModified => 'अंतिम संशोधन';
+
+  @override
+  String get lastViewed => 'अंतिम बार देखा गया';
+
+  @override
+  String get unableToOpenFile => 'यह फ़ाइल खोली नहीं जा सकी।';
+
+  @override
+  String get unableToShareFile => 'यह फ़ाइल साझा नहीं की जा सकी।';
+
+  @override
+  String get unableToUpdateBookmark => 'बुकमार्क अपडेट नहीं हो सका।';
+
+  @override
+  String get sharingNotAvailable => 'इस डिवाइस पर साझा करना उपलब्ध नहीं है।';
+
+  @override
+  String get printingNotAvailablePdf =>
+      'PDF प्रिंटिंग केवल Android पर उपलब्ध है।';
+
+  @override
+  String get sharingNotAvailablePdf =>
+      'PDF साझा करना केवल Android पर उपलब्ध है।';
+
+  @override
+  String get printingNotAvailableExcel =>
+      'Excel फ़ाइल प्रिंटिंग अभी उपलब्ध नहीं है।';
+
+  @override
+  String get printingNotAvailablePpt =>
+      'PowerPoint फ़ाइल प्रिंटिंग अभी उपलब्ध नहीं है।';
+
+  @override
+  String get printingNotAvailableTxt =>
+      'टेक्स्ट फ़ाइल प्रिंटिंग अभी उपलब्ध नहीं है।';
+
+  @override
+  String get printingNotAvailableWord =>
+      'Word दस्तावेज़ प्रिंटिंग अभी उपलब्ध नहीं है।';
+
+  @override
+  String get couldNotSaveConvertedPdf => 'परिवर्तित PDF सहेजा नहीं जा सका।';
+
+  @override
+  String get crop => 'क्रॉप करें';
+
+  @override
+  String get doodle => 'डूडल';
+
+  @override
+  String get textTool => 'टेक्स्ट';
+
+  @override
+  String get leftLabel => 'बायाँ';
+
+  @override
+  String get rightLabel => 'दायाँ';
+
+  @override
+  String get removePage => 'पेज हटाएँ';
+
+  @override
+  String addPagesCount(int count) {
+    return '$count पेज जोड़ें';
+  }
+
+  @override
+  String get couldNotLoadImage => 'यह छवि लोड नहीं की जा सकी।';
+
+  @override
+  String get couldNotCropImages => 'चयनित छवियाँ क्रॉप नहीं की जा सकीं।';
+
+  @override
+  String get couldNotExportDoodle => 'डूडल एक्सपोर्ट नहीं किया जा सका।';
+
+  @override
+  String get couldNotFinishProcessingImages =>
+      'छवियों की प्रोसेसिंग पूरी नहीं हो सकी।';
+
+  @override
+  String get couldNotOpenDoodleEditor => 'डूडल संपादक खोला नहीं जा सका।';
+
+  @override
+  String get couldNotOpenTextEditor => 'टेक्स्ट संपादक खोला नहीं जा सका।';
+}

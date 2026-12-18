@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 
@@ -27,7 +28,7 @@ class MoreAppsScreen extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'More Apps',
+                        context.l10n.moreApps,
                         style: TextStyle(
                           color: textPrimary,
                           fontSize: 18,
@@ -37,7 +38,7 @@ class MoreAppsScreen extends StatelessWidget {
                     ),
                     IconButton(
                       onPressed: () {},
-                      tooltip: 'Search',
+                      tooltip: context.l10n.search,
                       icon: Icon(
                         Icons.search,
                         color: textPrimary,

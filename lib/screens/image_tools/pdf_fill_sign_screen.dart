@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/models/pdf_fill_sign_item.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
@@ -794,7 +795,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                   ),
                   if (_undoHistory.isNotEmpty || _redoHistory.isNotEmpty) ...[
                     IconButton(
-                      tooltip: 'Undo',
+                      tooltip: context.l10n.undo,
                       onPressed: _undoHistory.isEmpty || _saving ? null : _undo,
                       icon: Icon(
                         Icons.undo,
@@ -805,7 +806,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Redo',
+                      tooltip: context.l10n.redo,
                       onPressed: _redoHistory.isEmpty || _saving ? null : _redo,
                       icon: Icon(
                         Icons.redo,
@@ -827,7 +828,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Done'),
+                        : Text(context.l10n.done),
                   ),
                 ],
               ),

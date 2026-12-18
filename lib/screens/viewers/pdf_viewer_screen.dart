@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
@@ -1131,7 +1132,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Convert to Word'),
+                        : Text(context.l10n.convertToWord),
                   ),
                 ),
               )
@@ -1148,21 +1149,21 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                         Expanded(
                           child: _PdfActionButton(
                             icon: Icons.grid_view_rounded,
-                            label: 'View Options',
+                            label: context.l10n.viewOptions,
                             onTap: _showViewOptions,
                           ),
                         ),
                         Expanded(
                           child: _PdfActionButton(
                             icon: Icons.crop_rotate,
-                            label: 'Rotate',
+                            label: context.l10n.rotate,
                             onTap: _toggleScreenOrientation,
                           ),
                         ),
                         Expanded(
                           child: _PdfActionButton(
                             icon: Icons.share,
-                            label: 'Share',
+                            label: context.l10n.share,
                             onTap: _sharePdf,
                           ),
                         ),
@@ -1454,12 +1455,12 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                 children: [
                   _PdfMoreOption(
                     icon: Icons.share,
-                    label: 'Share',
+                    label: context.l10n.share,
                     onTap: onShare,
                   ),
                   _PdfMoreOption(
                     icon: Icons.pageview_outlined,
-                    label: 'Go to Page',
+                    label: context.l10n.goToPage,
                     onTap: onGoToPage,
                   ),
                   _PdfMoreOption(
@@ -1469,7 +1470,7 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                   ),
                   _PdfMoreOption(
                     icon: Icons.print_outlined,
-                    label: 'Print',
+                    label: context.l10n.printAction,
                     onTap: onPrint,
                   ),
                 ],
@@ -1749,17 +1750,20 @@ class _PdfFileInfoSheetState extends State<_PdfFileInfoSheet> {
                   padding: EdgeInsets.symmetric(vertical: 14),
                   child: Divider(color: AppColors.mainGrey, height: 1),
                 ),
-                _FileInfoField(label: 'Storage path', value: widget.filePath),
+                _FileInfoField(
+                  label: context.l10n.storagePath,
+                  value: widget.filePath,
+                ),
                 const SizedBox(height: 10),
                 _FileInfoField(
-                  label: 'Last Modified',
+                  label: context.l10n.lastModified,
                   value: _modifiedAt == null
                       ? '—'
                       : _formatFileDate(_modifiedAt!),
                 ),
                 const SizedBox(height: 10),
                 _FileInfoField(
-                  label: 'Last Viewed',
+                  label: context.l10n.lastViewed,
                   value: _lastViewedAt == null
                       ? '—'
                       : _formatFileDate(_lastViewedAt!),

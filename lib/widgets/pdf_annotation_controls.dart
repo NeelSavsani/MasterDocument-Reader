@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
@@ -93,13 +94,13 @@ class PdfAnnotationControls extends StatelessWidget {
               children: [
                 if (onUndo != null)
                   IconButton(
-                    tooltip: 'Undo',
+                    tooltip: context.l10n.undo,
                     onPressed: canUndo ? onUndo : null,
                     icon: Icon(Icons.undo, color: muted),
                   ),
                 if (onRedo != null)
                   IconButton(
-                    tooltip: 'Redo',
+                    tooltip: context.l10n.redo,
                     onPressed: canRedo ? onRedo : null,
                     icon: Icon(Icons.redo, color: muted),
                   ),
@@ -142,7 +143,7 @@ class PdfAnnotationControls extends StatelessWidget {
                         AppColorPickerButton(
                           size: 26,
                           margin: const EdgeInsets.symmetric(horizontal: 4),
-                          tooltip: 'Custom color',
+                          tooltip: context.l10n.customColor,
                           onTap: () => _chooseCustomColor(context),
                           isCustomSelected:
                               !eraseMode &&
@@ -155,7 +156,7 @@ class PdfAnnotationControls extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Eraser',
+                  tooltip: context.l10n.eraser,
                   onPressed: () {
                     onEraseModeChanged(true);
                     _activateDrawingMode();
@@ -178,7 +179,7 @@ class PdfAnnotationControls extends StatelessWidget {
                 ),
                 if (onClear != null)
                   IconButton(
-                    tooltip: 'Clear annotations on this page',
+                    tooltip: context.l10n.clearAnnotationsOnPage,
                     onPressed: onClear,
                     icon: Icon(Icons.delete_outline, color: muted),
                   ),

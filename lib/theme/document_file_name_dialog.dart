@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'app_colors.dart';
 import 'app_theme.dart';
 
@@ -95,12 +96,13 @@ class _DocumentFileNameDialogState extends State<DocumentFileNameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final textPrimary = AppTheme.textPrimaryOf(context);
     return AlertDialog(
       backgroundColor: AppTheme.cardOf(context),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text('File Name', style: TextStyle(color: textPrimary)),
+      title: Text(l10n.fileName, style: TextStyle(color: textPrimary)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +118,7 @@ class _DocumentFileNameDialogState extends State<DocumentFileNameDialog> {
             },
             onSubmitted: (_) => _create(),
             decoration: InputDecoration(
-              hintText: 'Enter file name',
+              hintText: l10n.enterFileName,
               hintStyle: const TextStyle(color: AppColors.mainGrey),
               filled: true,
               fillColor: AppTheme.backgroundOf(context),
@@ -137,7 +139,7 @@ class _DocumentFileNameDialogState extends State<DocumentFileNameDialog> {
                 builder: (_, value, _) => value.text.isEmpty
                     ? const SizedBox.shrink()
                     : IconButton(
-                        tooltip: 'Clear filename',
+                        tooltip: l10n.clearFilename,
                         onPressed: _creating
                             ? null
                             : () {
@@ -165,7 +167,7 @@ class _DocumentFileNameDialogState extends State<DocumentFileNameDialog> {
             foregroundColor: textPrimary,
             side: const BorderSide(color: AppColors.mainGrey),
           ),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: _creating ? null : _create,
@@ -182,7 +184,7 @@ class _DocumentFileNameDialogState extends State<DocumentFileNameDialog> {
                     color: AppColors.textWhite,
                   ),
                 )
-              : const Text('Create'),
+              : Text(l10n.create),
         ),
       ],
     );

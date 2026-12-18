@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:office_viewer/office_viewer.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart'
     show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
@@ -645,7 +646,7 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
                       backgroundColor: AppColors.selectedBlue,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text('Convert to PDF'),
+                    child: Text(context.l10n.convertToPdf),
                   ),
                 ),
               ),
@@ -664,21 +665,21 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
                         Expanded(
                           child: _WordActionButton(
                             icon: Icons.grid_view_rounded,
-                            label: 'View Options',
+                            label: context.l10n.viewOptions,
                             onTap: _showViewOptions,
                           ),
                         ),
                         Expanded(
                           child: _WordActionButton(
                             icon: Icons.crop_rotate,
-                            label: 'Rotate',
+                            label: context.l10n.rotate,
                             onTap: _rotate,
                           ),
                         ),
                         Expanded(
                           child: _WordActionButton(
                             icon: Icons.share,
-                            label: 'Share',
+                            label: context.l10n.share,
                             onTap: _shareFile,
                           ),
                         ),

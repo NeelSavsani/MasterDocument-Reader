@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'app_colors.dart';
 import 'app_theme.dart';
 
@@ -26,9 +27,13 @@ class BottomMenuBar extends StatelessWidget {
           height: 60,
           child: Row(
             children: [
-              Expanded(child: _item(0, Icons.file_copy_rounded, 'All Files')),
-              Expanded(child: _item(1, Icons.folder, 'Directories')),
-              Expanded(child: _item(2, Icons.tune, 'Settings')),
+              Expanded(
+                child: _item(0, Icons.file_copy_rounded, context.l10n.allFiles),
+              ),
+              Expanded(
+                child: _item(1, Icons.folder, context.l10n.directories),
+              ),
+              Expanded(child: _item(2, Icons.tune, context.l10n.settings)),
             ],
           ),
         ),

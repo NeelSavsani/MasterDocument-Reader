@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:masterdocumentreader/l10n/app_localizations.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/theme/exit_dialog.dart';
 import 'package:masterdocumentreader/screens/all_files_screen.dart';
 import 'package:masterdocumentreader/screens/directories_screen.dart';
@@ -303,21 +305,21 @@ class _DashboardScreenState extends State<DashboardScreen>
           builder: (dialogContext) => AlertDialog(
             backgroundColor: AppTheme.cardOf(context),
             title: Text(
-              'Camera permission required',
+              context.l10n.cameraPermissionRequired,
               style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             ),
             content: Text(
-              'Allow camera access in Settings to scan documents.',
+              context.l10n.cameraPermissionMessage,
               style: TextStyle(color: AppTheme.textMutedOf(context)),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel'),
+                child: Text(context.l10n.cancel),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Open Settings'),
+                child: Text(context.l10n.openSettings),
               ),
             ],
           ),
@@ -325,8 +327,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         if (openSettings == true) await openAppSettings();
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Camera access is needed to scan documents.'),
+          SnackBar(
+            content: Text(context.l10n.cameraAccessNeeded),
           ),
         );
       }
@@ -334,8 +336,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       debugPrint('Could not request camera access: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open the camera. Try again.'),
+          SnackBar(
+            content: Text(context.l10n.couldNotOpenCamera),
           ),
         );
       }
@@ -376,7 +378,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           children: [
                             Expanded(
                               child: Text(
-                                'Master Document Reader',
+                                context.l10n.appName,
                                 style: TextStyle(
                                   color: AppTheme.textPrimaryOf(context),
                                   fontSize: 19,
@@ -390,7 +392,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   builder: (_) => const SearchScreen(),
                                 ),
                               ),
-                              tooltip: 'Search',
+                              tooltip: context.l10n.search,
                               icon: Icon(
                                 Icons.search,
                                 color: AppTheme.textPrimaryOf(context),
@@ -429,9 +431,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                               : _isLoadingCounts,
                           hasStorageAccess: isSavedList || _hasStorageAccess,
                           onTap: () => _openAllFiles(
-                            title: category.countKey == 'all'
-                                ? 'All Files'
-                                : category.label,
+                            title: _localizedCategoryLabel(
+                              context.l10n,
+                              category,
+                            ),
                             categoryKey: category.countKey,
                           ),
                         );
@@ -447,8 +450,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           icon: const Icon(Icons.folder_open, size: 18),
                           label: Text(
                             _isRequestingAccess
-                                ? 'Waiting for storage access…'
-                                : 'Allow storage access to count files',
+                                ? context.l10n.waitingForStorageAccess
+                                : context.l10n.allowStorageAccessToCount,
                           ),
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.selectedBlue,
@@ -466,11 +469,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Padding(
-                              padding: EdgeInsets.only(left: 11, bottom: 8),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 11, bottom: 8),
                               child: Text(
-                                'Tools',
-                                style: TextStyle(
+                                context.l10n.toolsSection,
+                                style: const TextStyle(
                                   color: AppColors.mainGrey,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
@@ -497,7 +500,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
-        mainAxisExtent: 88,
+        mainAxisExtent: 92,
       ),
       itemCount: tools.length,
       itemBuilder: (context, index) => _ToolTile(
@@ -599,7 +602,7 @@ class _CategoryTile extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            category.label,
+            _localizedCategoryLabel(context.l10n, category),
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontSize: 14,
@@ -612,8 +615,8 @@ class _CategoryTile extends StatelessWidget {
             isLoading
                 ? ''
                 : !hasStorageAccess
-                ? 'Access needed'
-                : '${_formatCount(fileCount)} files',
+                ? context.l10n.accessNeeded
+                : context.l10n.filesCount(_formatCount(fileCount)),
             style: const TextStyle(
               color: AppColors.mainGrey,
               fontSize: 8,
@@ -666,15 +669,17 @@ class _ToolTile extends StatelessWidget {
             child: Stack(alignment: Alignment.center, children: [_leading()]),
           ),
           const SizedBox(height: 4),
-          Text(
-            tool.label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppTheme.textPrimaryOf(context),
-              fontSize: 12,
-              height: 1.1,
+          Flexible(
+            child: Text(
+              _localizedToolLabel(context.l10n, tool.label),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppTheme.textPrimaryOf(context),
+                fontSize: 12,
+                height: 1.1,
+              ),
             ),
           ),
         ],
@@ -682,6 +687,40 @@ class _ToolTile extends StatelessWidget {
     );
   }
 }
+
+String _localizedCategoryLabel(
+  AppLocalizations l10n,
+  _DocumentCategory category,
+) => switch (category.countKey) {
+  'all' => l10n.categoryAll,
+  'pdf' => l10n.categoryPdf,
+  'word' => l10n.categoryWord,
+  'excel' => l10n.categoryExcel,
+  'ppt' => l10n.categoryPpt,
+  'txt' => l10n.categoryTxt,
+  'bookmarks' => l10n.categoryBookmark,
+  'recent' => l10n.categoryRecent,
+  _ => category.label,
+};
+
+String _localizedToolLabel(AppLocalizations l10n, String id) => switch (id) {
+  'Image to PDF' => l10n.toolImageToPdf,
+  'Scan to PDF' => l10n.toolScanToPdf,
+  'Create PDF' => l10n.toolCreatePdf,
+  'PDF to Word' => l10n.toolPdfToWord,
+  'Word to PDF' => l10n.toolWordToPdf,
+  'PDF to Image' => l10n.toolPdfToImage,
+  'PPT to PDF' => l10n.toolPptToPdf,
+  'Edit Text' => l10n.toolEditText,
+  'Annotate PDF' => l10n.toolAnnotatePdf,
+  'Add Text' => l10n.toolAddText,
+  'Fill & Sign PDF' => l10n.toolFillSignPdf,
+  'Merge PDF' => l10n.toolMergePdf,
+  'Split PDF' => l10n.toolSplitPdf,
+  'Manage Pages' => l10n.toolManagePages,
+  'Compress PDF' => l10n.toolCompressPdf,
+  _ => id,
+};
 
 String _formatCount(int count) {
   return count.toString().replaceAllMapped(

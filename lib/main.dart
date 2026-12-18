@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'package:masterdocumentreader/l10n/app_localizations.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/onboarding/splash_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
+import 'package:masterdocumentreader/services/locale_controller.dart';
 import 'package:masterdocumentreader/services/onboarding_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/services/theme_controller.dart';
@@ -48,6 +51,7 @@ Future<void> _startApplication() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   DocumentScannerService.startWatchingForStorageChanges();
   await ThemeController.instance.load();
+  await LocaleController.instance.load();
   Map<String, String>? initialPdf;
   try {
     initialPdf = await _incomingPdfMethodChannel
@@ -167,16 +171,22 @@ class _MasterDocumentReaderAppState extends State<MasterDocumentReaderApp> {
   @override
   Widget build(BuildContext context) {
     final initialPdf = widget.initialPdf;
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: ThemeController.instance,
-      builder: (context, themeMode, _) => MaterialApp(
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        ThemeController.instance,
+        LocaleController.instance,
+      ]),
+      builder: (context, _) => MaterialApp(
         navigatorKey: _appNavigatorKey,
         navigatorObservers: [DebugRouteObserver()],
-        title: 'Master Document Reader',
+        onGenerateTitle: (context) => context.l10n.appName,
         debugShowCheckedModeBanner: false,
+        locale: LocaleController.instance.effectiveUiLocale,
+        supportedLocales: LocaleController.instance.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
-        themeMode: themeMode,
+        themeMode: ThemeController.instance.value,
         builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppTheme.overlayStyleOf(context),
           child: child ?? const SizedBox.shrink(),
