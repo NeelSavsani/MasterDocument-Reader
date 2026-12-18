@@ -283,7 +283,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
   }
 
   Widget _buildColorButton(Color color) {
-    final selected = !_eraseMode && _hasSelectedColor && _brushColor == color;
+    final selected = _hasSelectedColor && _brushColor == color;
     return GestureDetector(
       onTap: () {
         setState(() {
@@ -370,7 +370,6 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                             tooltip: 'Custom color',
                             onTap: _pickCustomColor,
                             isCustomSelected:
-                                !_eraseMode &&
                                 _hasSelectedColor &&
                                 !_palette.any(
                                   (c) => c.toARGB32() == _brushColor.toARGB32(),
