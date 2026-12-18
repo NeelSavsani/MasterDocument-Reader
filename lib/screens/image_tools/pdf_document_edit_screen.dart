@@ -11,8 +11,6 @@ import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_fill_sign_screen.dart'
     show PdfSignatureDialog, PdfSignatureResult;
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
-import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
-    show ImageEditorTextInputDialog;
 import 'package:masterdocumentreader/services/create_pdf_image_layout.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
@@ -23,6 +21,7 @@ import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dar
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/editor_text_input_dialog.dart';
 import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
@@ -323,7 +322,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   Future<void> _addText() async {
     final text = await showDialog<String>(
       context: context,
-      builder: (_) => const ImageEditorTextInputDialog(initial: ''),
+      builder: (_) => const EditorTextInputDialog(initial: ''),
     );
     if (!mounted || text == null || text.trim().isEmpty) return;
     final pageIndex = _currentPageIndex.clamp(
@@ -374,7 +373,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         : await showDialog<String>(
             context: context,
             builder: (_) =>
-                ImageEditorTextInputDialog(initial: selected.object.text),
+                EditorTextInputDialog(initial: selected.object.text),
           );
     if (!mounted || edited == null || edited.trim().isEmpty) return;
     final current = _selectedTextObject;

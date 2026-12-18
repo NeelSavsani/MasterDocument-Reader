@@ -23,6 +23,7 @@ class PdfTextFormatPanel extends StatelessWidget {
     required this.onChanged,
     this.onCommitChangeStart,
     this.onChangeEnd,
+    this.compact = false,
   });
 
   final DocumentEditorObject object;
@@ -31,6 +32,7 @@ class PdfTextFormatPanel extends StatelessWidget {
   final ValueChanged<DocumentEditorObject> onChanged;
   final VoidCallback? onCommitChangeStart;
   final VoidCallback? onChangeEnd;
+  final bool compact;
 
   DocumentEditorObject _resolve(DocumentEditorObject next) =>
       CreatePdfTextLayout.resolveTextBox(
@@ -46,13 +48,13 @@ class PdfTextFormatPanel extends StatelessWidget {
         ? object.fontFamily
         : 'Roboto';
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: EdgeInsets.fromLTRB(12, compact ? 2 : 8, 12, compact ? 2 : 10),
       color: AppTheme.cardOf(context),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 36,
+            height: compact ? 32 : 36,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: PdfAnnotationControls.palette.length + 1,
@@ -140,7 +142,7 @@ class PdfTextFormatPanel extends StatelessWidget {
           ),
           Wrap(
             alignment: WrapAlignment.center,
-            spacing: 4,
+            spacing: compact ? 0 : 4,
             children: [
               _formatToggle(
                 context,
@@ -238,6 +240,7 @@ class PdfTextFormatPanel extends StatelessWidget {
 class PdfTextObjectActionsBar extends StatelessWidget {
   const PdfTextObjectActionsBar({
     super.key,
+    this.compact = false,
     this.onEdit,
     this.onCopy,
     this.onRotate,
@@ -246,6 +249,7 @@ class PdfTextObjectActionsBar extends StatelessWidget {
   });
 
   final VoidCallback? onEdit;
+  final bool compact;
   final VoidCallback? onCopy;
   final VoidCallback? onRotate;
   final VoidCallback? onDuplicate;
@@ -253,34 +257,37 @@ class PdfTextObjectActionsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 46,
+    width: double.infinity,
+    height: compact ? 38 : 46,
     color: AppTheme.cardOf(context),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (onEdit != null)
-            _action(context, Icons.edit_outlined, context.l10n.edit, onEdit!),
-          if (onCopy != null)
-            _action(context, Icons.copy, context.l10n.copy, onCopy!),
-          if (onRotate != null)
-            _action(context, Icons.rotate_right, context.l10n.rotate, onRotate!),
-          if (onDuplicate != null)
-            _action(
-              context,
-              Icons.copy_outlined,
-              context.l10n.duplicate,
-              onDuplicate!,
-            ),
-          if (onDelete != null)
-            _action(
-              context,
-              Icons.delete_outline,
-              context.l10n.delete,
-              onDelete!,
-            ),
-        ],
+    child: Center(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (onEdit != null)
+              _action(context, Icons.edit_outlined, context.l10n.edit, onEdit!),
+            if (onCopy != null)
+              _action(context, Icons.copy, context.l10n.copy, onCopy!),
+            if (onRotate != null)
+              _action(context, Icons.rotate_right, context.l10n.rotate, onRotate!),
+            if (onDuplicate != null)
+              _action(
+                context,
+                Icons.copy_outlined,
+                context.l10n.duplicate,
+                onDuplicate!,
+              ),
+            if (onDelete != null)
+              _action(
+                context,
+                Icons.delete_outline,
+                context.l10n.delete,
+                onDelete!,
+              ),
+          ],
+        ),
       ),
     ),
   );

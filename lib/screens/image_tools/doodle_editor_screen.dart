@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
@@ -11,7 +11,7 @@ import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 enum _DoodleTool {
-  eraser('Eraser', Icons.auto_fix_normal_outlined),
+  eraser('Eraser', Symbols.ink_eraser),
   brush('Brush', Icons.brush_outlined),
   line('Line', Icons.show_chart),
   arrow('Arrow', Icons.arrow_outward),

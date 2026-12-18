@@ -8,8 +8,6 @@ import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
-import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
-    show ImageEditorTextInputDialog;
 import 'package:masterdocumentreader/services/create_pdf_image_layout.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
@@ -21,6 +19,7 @@ import 'package:masterdocumentreader/services/pdf_live_annotation_controller.dar
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/editor_text_input_dialog.dart';
 import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 import 'package:masterdocumentreader/widgets/document_template_page.dart';
@@ -341,7 +340,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   Future<String?> _requestText({required String initialText}) =>
       showDialog<String>(
         context: context,
-        builder: (_) => ImageEditorTextInputDialog(initial: initialText),
+        builder: (_) => EditorTextInputDialog(initial: initialText),
       );
 
   Future<void> _addText() async {
@@ -1421,6 +1420,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   }
 
   Widget _buildObjectActions() => PdfTextObjectActionsBar(
+    compact: true,
     onEdit: _selectedObject?.type == DocumentObjectType.text
         ? _editSelectedText
         : null,
@@ -1469,6 +1469,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
   Widget _buildTextFormatPanel(DocumentEditorObject selected) =>
       PdfTextFormatPanel(
         object: selected,
+        compact: true,
         pageWidthPoints: _currentPage.widthPoints,
         pageHeightPoints: _currentPage.heightPoints,
         onCommitChangeStart: _recordChange,

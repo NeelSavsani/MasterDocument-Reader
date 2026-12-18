@@ -5,14 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/pdf_editable_text_block.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
-import 'package:masterdocumentreader/screens/image_tools/text_editor_screen.dart'
-    show ImageEditorTextInputDialog;
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/pdf_interaction_controller.dart';
 import 'package:masterdocumentreader/services/pdf_text_edit_export_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/editor_text_input_dialog.dart';
 import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
@@ -164,7 +163,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     if (selected == null) return;
     final edited = await showDialog<String>(
       context: context,
-      builder: (_) => ImageEditorTextInputDialog(initial: selected.text),
+      builder: (_) => EditorTextInputDialog(initial: selected.text),
     );
     if (!mounted || edited == null) return;
     final trimmed = edited.trim();
