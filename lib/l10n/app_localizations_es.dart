@@ -1000,4 +1000,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get noMatchingPdfsFound =>
       'No se encontraron archivos PDF coincidentes';
+
+  @override
+  String get addedToBookmark => 'Añadido a marcadores';
+
+  @override
+  String get removedFromBookmark => 'Eliminado de marcadores';
+
+  @override
+  String get removeBookmark => 'Quitar de marcadores';
 }

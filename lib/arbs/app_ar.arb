@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "تعذر فتح ملف PDF هذا.",
   "storageAccessNeededToShowPdfs": "يلزم الوصول إلى مساحة التخزين لعرض ملفات PDF",
   "noPdfFilesFound": "لم يتم العثور على ملفات PDF",
-  "noMatchingPdfsFound": "لم يتم العثور على ملفات PDF مطابقة"
+  "noMatchingPdfsFound": "لم يتم العثور على ملفات PDF مطابقة",
+  "addedToBookmark": "أُضيف إلى المفضلة",
+  "removedFromBookmark": "أُزيل من المفضلة",
+  "removeBookmark": "إزالة من المفضلة"
 }

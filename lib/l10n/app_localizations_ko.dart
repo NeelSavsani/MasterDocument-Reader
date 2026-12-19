@@ -957,4 +957,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => '일치하는 PDF 파일을 찾을 수 없습니다';
+
+  @override
+  String get addedToBookmark => '북마크에 추가됨';
+
+  @override
+  String get removedFromBookmark => '북마크에서 삭제됨';
+
+  @override
+  String get removeBookmark => '북마크 삭제';
 }

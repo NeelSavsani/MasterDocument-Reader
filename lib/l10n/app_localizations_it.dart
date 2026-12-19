@@ -997,4 +997,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'Nessun file PDF corrispondente trovato';
+
+  @override
+  String get addedToBookmark => 'Aggiunto ai preferiti';
+
+  @override
+  String get removedFromBookmark => 'Rimosso dai preferiti';
+
+  @override
+  String get removeBookmark => 'Rimuovi dai preferiti';
 }

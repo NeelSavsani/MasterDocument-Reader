@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "Unable to open this PDF.",
   "storageAccessNeededToShowPdfs": "Storage access is needed to show PDFs",
   "noPdfFilesFound": "No PDF files found",
-  "noMatchingPdfsFound": "No matching PDFs found"
+  "noMatchingPdfsFound": "No matching PDFs found",
+  "addedToBookmark": "Added to Bookmark",
+  "removedFromBookmark": "Removed from bookmark",
+  "removeBookmark": "Remove Bookmark"
 }

@@ -973,4 +973,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'لم يتم العثور على ملفات PDF مطابقة';
+
+  @override
+  String get addedToBookmark => 'أُضيف إلى المفضلة';
+
+  @override
+  String get removedFromBookmark => 'أُزيل من المفضلة';
+
+  @override
+  String get removeBookmark => 'إزالة من المفضلة';
 }

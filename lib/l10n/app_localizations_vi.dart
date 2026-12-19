@@ -975,4 +975,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'Không tìm thấy tệp PDF phù hợp';
+
+  @override
+  String get addedToBookmark => 'Đã thêm vào dấu trang';
+
+  @override
+  String get removedFromBookmark => 'Đã xóa khỏi dấu trang';
+
+  @override
+  String get removeBookmark => 'Xóa dấu trang';
 }

@@ -979,4 +979,13 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'કોઈ મેળ ખાતી PDF ફાઇલ મળી નથી';
+
+  @override
+  String get addedToBookmark => 'બુકમાર્કમાં ઉમેર્યું';
+
+  @override
+  String get removedFromBookmark => 'બુકમાર્કમાંથી દૂર કર્યું';
+
+  @override
+  String get removeBookmark => 'બુકમાર્ક દૂર કરો';
 }

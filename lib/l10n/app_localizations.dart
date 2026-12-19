@@ -1951,6 +1951,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No matching PDFs found'**
   String get noMatchingPdfsFound;
+
+  /// No description provided for @addedToBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to Bookmark'**
+  String get addedToBookmark;
+
+  /// No description provided for @removedFromBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from bookmark'**
+  String get removedFromBookmark;
+
+  /// No description provided for @removeBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Bookmark'**
+  String get removeBookmark;
 }
 
 class _AppLocalizationsDelegate

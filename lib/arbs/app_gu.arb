@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "આ PDF ખોલી શકાયું નથી.",
   "storageAccessNeededToShowPdfs": "PDF બતાવવા માટે સ્ટોરેજ ઍક્સેસ જરૂરી છે",
   "noPdfFilesFound": "કોઈ PDF ફાઇલ મળી નથી",
-  "noMatchingPdfsFound": "કોઈ મેળ ખાતી PDF ફાઇલ મળી નથી"
+  "noMatchingPdfsFound": "કોઈ મેળ ખાતી PDF ફાઇલ મળી નથી",
+  "addedToBookmark": "બુકમાર્કમાં ઉમેર્યું",
+  "removedFromBookmark": "બુકમાર્કમાંથી દૂર કર્યું",
+  "removeBookmark": "બુકમાર્ક દૂર કરો"
 }

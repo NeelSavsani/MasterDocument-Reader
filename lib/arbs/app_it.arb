@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "Impossibile aprire questo PDF.",
   "storageAccessNeededToShowPdfs": "È necessario accedere allo spazio di archiviazione per mostrare i PDF",
   "noPdfFilesFound": "Nessun file PDF trovato",
-  "noMatchingPdfsFound": "Nessun file PDF corrispondente trovato"
+  "noMatchingPdfsFound": "Nessun file PDF corrispondente trovato",
+  "addedToBookmark": "Aggiunto ai preferiti",
+  "removedFromBookmark": "Rimosso dai preferiti",
+  "removeBookmark": "Rimuovi dai preferiti"
 }

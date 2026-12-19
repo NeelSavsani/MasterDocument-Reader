@@ -998,4 +998,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'Aucun fichier PDF correspondant trouvé';
+
+  @override
+  String get addedToBookmark => 'Ajouté aux favoris';
+
+  @override
+  String get removedFromBookmark => 'Retiré des favoris';
+
+  @override
+  String get removeBookmark => 'Retirer des favoris';
 }

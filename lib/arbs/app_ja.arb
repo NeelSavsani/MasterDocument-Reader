@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "このPDFを開けませんでした。",
   "storageAccessNeededToShowPdfs": "PDFを表示するにはストレージへのアクセスが必要です",
   "noPdfFilesFound": "PDFファイルが見つかりません",
-  "noMatchingPdfsFound": "一致するPDFファイルが見つかりません"
+  "noMatchingPdfsFound": "一致するPDFファイルが見つかりません",
+  "addedToBookmark": "ブックマークに追加しました",
+  "removedFromBookmark": "ブックマークから削除しました",
+  "removeBookmark": "ブックマークを削除"
 }

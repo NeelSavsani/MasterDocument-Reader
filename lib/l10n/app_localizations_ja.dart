@@ -958,4 +958,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => '一致するPDFファイルが見つかりません';
+
+  @override
+  String get addedToBookmark => 'ブックマークに追加しました';
+
+  @override
+  String get removedFromBookmark => 'ブックマークから削除しました';
+
+  @override
+  String get removeBookmark => 'ブックマークを削除';
 }

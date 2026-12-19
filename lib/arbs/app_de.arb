@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "Diese PDF-Datei konnte nicht geöffnet werden.",
   "storageAccessNeededToShowPdfs": "Zum Anzeigen von PDFs ist Speicherzugriff erforderlich",
   "noPdfFilesFound": "Keine PDF-Dateien gefunden",
-  "noMatchingPdfsFound": "Keine passenden PDF-Dateien gefunden"
+  "noMatchingPdfsFound": "Keine passenden PDF-Dateien gefunden",
+  "addedToBookmark": "Zu den Lesezeichen hinzugefügt",
+  "removedFromBookmark": "Aus den Lesezeichen entfernt",
+  "removeBookmark": "Lesezeichen entfernen"
 }

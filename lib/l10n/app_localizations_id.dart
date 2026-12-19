@@ -990,4 +990,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'File PDF yang cocok tidak ditemukan';
+
+  @override
+  String get addedToBookmark => 'Ditambahkan ke bookmark';
+
+  @override
+  String get removedFromBookmark => 'Dihapus dari bookmark';
+
+  @override
+  String get removeBookmark => 'Hapus bookmark';
 }

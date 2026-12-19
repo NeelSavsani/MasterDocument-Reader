@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "یہ PDF نہیں کھل سکی۔",
   "storageAccessNeededToShowPdfs": "PDF دکھانے کے لیے اسٹوریج تک رسائی ضروری ہے",
   "noPdfFilesFound": "کوئی PDF فائل نہیں ملی",
-  "noMatchingPdfsFound": "کوئی مماثل PDF فائل نہیں ملی"
+  "noMatchingPdfsFound": "کوئی مماثل PDF فائل نہیں ملی",
+  "addedToBookmark": "بک مارک میں شامل کیا گیا",
+  "removedFromBookmark": "بک مارک سے ہٹا دیا گیا",
+  "removeBookmark": "بک مارک ہٹائیں"
 }

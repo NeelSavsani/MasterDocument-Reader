@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "Không thể mở PDF này.",
   "storageAccessNeededToShowPdfs": "Cần quyền truy cập bộ nhớ để hiển thị PDF",
   "noPdfFilesFound": "Không tìm thấy tệp PDF nào",
-  "noMatchingPdfsFound": "Không tìm thấy tệp PDF phù hợp"
+  "noMatchingPdfsFound": "Không tìm thấy tệp PDF phù hợp",
+  "addedToBookmark": "Đã thêm vào dấu trang",
+  "removedFromBookmark": "Đã xóa khỏi dấu trang",
+  "removeBookmark": "Xóa dấu trang"
 }

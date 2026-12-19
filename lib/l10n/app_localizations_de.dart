@@ -1007,4 +1007,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'Keine passenden PDF-Dateien gefunden';
+
+  @override
+  String get addedToBookmark => 'Zu den Lesezeichen hinzugefügt';
+
+  @override
+  String get removedFromBookmark => 'Aus den Lesezeichen entfernt';
+
+  @override
+  String get removeBookmark => 'Lesezeichen entfernen';
 }

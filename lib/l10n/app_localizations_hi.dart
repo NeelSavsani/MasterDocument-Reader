@@ -987,4 +987,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'कोई मिलती-जुलती PDF फ़ाइल नहीं मिली';
+
+  @override
+  String get addedToBookmark => 'बुकमार्क में जोड़ा गया';
+
+  @override
+  String get removedFromBookmark => 'बुकमार्क से हटाया गया';
+
+  @override
+  String get removeBookmark => 'बुकमार्क हटाएँ';
 }

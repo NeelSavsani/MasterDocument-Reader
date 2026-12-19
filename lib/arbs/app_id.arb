@@ -407,5 +407,8 @@
   "unableToOpenThisPdf": "Tidak dapat membuka PDF ini.",
   "storageAccessNeededToShowPdfs": "Akses penyimpanan diperlukan untuk menampilkan PDF",
   "noPdfFilesFound": "File PDF tidak ditemukan",
-  "noMatchingPdfsFound": "File PDF yang cocok tidak ditemukan"
+  "noMatchingPdfsFound": "File PDF yang cocok tidak ditemukan",
+  "addedToBookmark": "Ditambahkan ke bookmark",
+  "removedFromBookmark": "Dihapus dari bookmark",
+  "removeBookmark": "Hapus bookmark"
 }

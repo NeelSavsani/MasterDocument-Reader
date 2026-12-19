@@ -983,4 +983,13 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'کوئی مماثل PDF فائل نہیں ملی';
+
+  @override
+  String get addedToBookmark => 'بک مارک میں شامل کیا گیا';
+
+  @override
+  String get removedFromBookmark => 'بک مارک سے ہٹا دیا گیا';
+
+  @override
+  String get removeBookmark => 'بک مارک ہٹائیں';
 }

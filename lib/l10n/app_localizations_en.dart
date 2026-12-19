@@ -977,4 +977,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMatchingPdfsFound => 'No matching PDFs found';
+
+  @override
+  String get addedToBookmark => 'Added to Bookmark';
+
+  @override
+  String get removedFromBookmark => 'Removed from bookmark';
+
+  @override
+  String get removeBookmark => 'Remove Bookmark';
 }

@@ -5,7 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:office_viewer/office_viewer.dart';
 
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
-import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' show showDocumentDetailsSheet;
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart'
+    show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -74,7 +75,9 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            next ? 'Added to Bookmark' : 'Removed from bookmark',
+            next
+                ? context.l10n.addedToBookmark
+                : context.l10n.removedFromBookmark,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
@@ -95,18 +98,16 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
         'path': widget.document.path,
         'fileName': widget.document.name,
       });
-    } on PlatformException catch (error) {
+    } on PlatformException catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message ?? 'Unable to share this file.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.unableToShareFile)));
     } on MissingPluginException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sharing is not available on this device.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.sharingNotAvailable)));
     }
   }
 
@@ -142,9 +143,7 @@ class _ExcelViewerScreenState extends State<ExcelViewerScreen> {
         onPrint: () {
           Navigator.pop(sheetContext);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Printing Excel files is not available yet.'),
-            ),
+            SnackBar(content: Text(context.l10n.printingNotAvailableExcel)),
           );
         },
       ),
@@ -462,17 +461,19 @@ class _ExcelMoreSheet extends StatelessWidget {
               children: [
                 _ExcelMoreOption(
                   icon: Icons.share,
-                  label: 'Share',
+                  label: context.l10n.share,
                   onTap: onShare,
                 ),
                 _ExcelMoreOption(
                   icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                  label: isBookmarked
+                      ? context.l10n.removeBookmark
+                      : context.l10n.categoryBookmark,
                   onTap: onBookmark,
                 ),
                 _ExcelMoreOption(
                   icon: Icons.print,
-                  label: 'Print',
+                  label: context.l10n.printAction,
                   onTap: onPrint,
                 ),
               ],
