@@ -232,7 +232,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   Future<void> _startCompressPdf() async {
     final document = await Navigator.of(context).push<SupportedDocument>(
       MaterialPageRoute<SupportedDocument>(
-        builder: (_) => const PdfMergeSelectionScreen(singleSelection: true),
+        builder: (_) => const PdfMergeSelectionScreen(
+          singleSelection: true,
+          compressPdfMode: true,
+        ),
       ),
     );
     if (!mounted || document == null) return;

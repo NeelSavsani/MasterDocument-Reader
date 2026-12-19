@@ -29,6 +29,7 @@ class PdfMergeSelectionScreen extends StatefulWidget {
     this.fillSignPdfMode = false,
     this.documentEditPdfMode = false,
     this.editTextPdfMode = false,
+    this.compressPdfMode = false,
   });
 
   final List<SupportedDocument> initialSelection;
@@ -38,6 +39,7 @@ class PdfMergeSelectionScreen extends StatefulWidget {
   final bool fillSignPdfMode;
   final bool documentEditPdfMode;
   final bool editTextPdfMode;
+  final bool compressPdfMode;
 
   @override
   State<PdfMergeSelectionScreen> createState() =>
@@ -62,7 +64,8 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
     if (widget.documentEditPdfMode) return 'Add Text';
     if (widget.editTextPdfMode) return 'Edit Text';
     if (widget.managePagesMode) return 'Manage Pages';
-    return widget.singleSelection ? 'Select PDF' : 'Merge PDF';
+    if (widget.compressPdfMode) return 'Compress PDF';
+    return widget.singleSelection ? 'Split PDF' : 'Merge PDF';
   }
 
   bool get _hasSelectionChanges {
