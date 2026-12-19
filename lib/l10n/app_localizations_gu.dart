@@ -988,4 +988,105 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get removeBookmark => 'બુકમાર્ક દૂર કરો';
+
+  @override
+  String get pageByPageHorizontal => 'પૃષ્ઠ પ્રમાણે - આડું';
+
+  @override
+  String get pageByPageVertical => 'પૃષ્ઠ પ્રમાણે - ઊભું';
+
+  @override
+  String get continuousHorizontal => 'સતત - આડું';
+
+  @override
+  String get continuousVerticalDefault => 'સતત - ઊભું (ડિફૉલ્ટ)';
+
+  @override
+  String get unableToSharePdf => 'આ PDF શેર કરી શકાયું નથી.';
+
+  @override
+  String get unableToPrintPdf => 'આ PDF છાપી શકાયું નથી.';
+
+  @override
+  String get pdfCompressedSavedDownloads =>
+      'PDF સફળતાપૂર્વક સંકુચિત કરીને Downloadsમાં સાચવ્યું.';
+
+  @override
+  String get couldNotSaveCompressedPdf => 'સંકુચિત PDF સાચવી શકાયું નથી.';
+
+  @override
+  String get couldNotChooseUnusedFilename =>
+      'ઉપયોગમાં ન હોય એવું ફાઇલ નામ પસંદ કરી શકાયું નથી.';
+
+  @override
+  String get couldNotSafelyCompressPdf =>
+      'આ PDF સુરક્ષિત રીતે સંકુચિત કરી શકાયું નથી. મૂળ ફાઇલ બદલાઈ નથી.';
+
+  @override
+  String get wordFileAlreadyExists =>
+      'આ નામની Word ફાઇલ પહેલેથી છે. બીજું નામ પસંદ કરો.';
+
+  @override
+  String get couldNotSaveWordFile =>
+      'Word ફાઇલ સાચવી શકાઈ નથી. ફરી પ્રયાસ કરો.';
+
+  @override
+  String get savedDocxCouldNotBeVerified =>
+      'સાચવેલી DOCX ફાઇલની ચકાસણી થઈ શકી નથી.';
+
+  @override
+  String get notEnoughStorageForWord =>
+      'Word દસ્તાવેજ બનાવવા માટે પૂરતી સ્ટોરેજ જગ્યા નથી.';
+
+  @override
+  String get pdfToWordConversionFailed => 'PDF થી Word રૂપાંતર નિષ્ફળ ગયું.';
+
+  @override
+  String get couldNotReadPdfForWord =>
+      'આ PDF વાંચી શકાઈ નથી. કદાચ તે ક્ષતિગ્રસ્ત છે અથવા પાસવર્ડથી સુરક્ષિત છે.';
+
+  @override
+  String get convertingToWord => 'Wordમાં રૂપાંતર થઈ રહ્યું છે...';
+
+  @override
+  String get enterPageNumberToJump => 'જવા માટે પૃષ્ઠ નંબર દાખલ કરો';
+
+  @override
+  String pageNumberRange(int count) {
+    return 'પૃષ્ઠ નંબર દાખલ કરો (1 થી $count):';
+  }
+
+  @override
+  String get readingLayoutAndAppearance => 'વાંચન લેઆઉટ અને દેખાવ';
+
+  @override
+  String get compressionNoReduction =>
+      'ફાઇલના કદમાં નોંધપાત્ર ઘટાડો થયો નથી. કદાચ PDF પહેલેથી ઑપ્ટિમાઇઝ છે અથવા તેમાં અસર્થિત સુવિધાઓ છે. મૂળ ફાઇલ બદલાઈ નથી.';
+
+  @override
+  String get pptSlidesExportNotice =>
+      'સ્લાઇડ્સ રેન્ડર કરેલી છબીઓ તરીકે નિકાસ થાય છે. PDFમાંનો ટેક્સ્ટ પસંદ કરી શકાતો નથી.';
+
+  @override
+  String get couldNotReadPresentation =>
+      'પસંદ કરેલી પ્રેઝન્ટેશન વાંચી શકાતી નથી.';
+
+  @override
+  String get passwordProtectedPresentationCannotConvert =>
+      'પાસવર્ડથી સુરક્ષિત પ્રેઝન્ટેશન રૂપાંતરિત કરી શકાતી નથી.';
+
+  @override
+  String get couldNotConvertPresentation =>
+      'આ પ્રેઝન્ટેશન રૂપાંતરિત થઈ શકી નથી. ફરી પ્રયાસ કરો.';
+
+  @override
+  String get convertingToPdf => 'PDFમાં રૂપાંતર થઈ રહ્યું છે...';
+
+  @override
+  String get enterSlideNumberToJump => 'જવા માટે સ્લાઇડ નંબર દાખલ કરો';
+
+  @override
+  String slideNumberRange(int count) {
+    return 'સ્લાઇડ નંબર દાખલ કરો (1 થી $count):';
+  }
 }

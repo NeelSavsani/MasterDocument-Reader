@@ -1969,6 +1969,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove Bookmark'**
   String get removeBookmark;
+
+  /// No description provided for @pageByPageHorizontal.
+  ///
+  /// In en, this message translates to:
+  /// **'Page By Page - Horizontal'**
+  String get pageByPageHorizontal;
+
+  /// No description provided for @pageByPageVertical.
+  ///
+  /// In en, this message translates to:
+  /// **'Page By Page - Vertical'**
+  String get pageByPageVertical;
+
+  /// No description provided for @continuousHorizontal.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous - Horizontal'**
+  String get continuousHorizontal;
+
+  /// No description provided for @continuousVerticalDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous - Vertical (default)'**
+  String get continuousVerticalDefault;
+
+  /// No description provided for @unableToSharePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to share this PDF.'**
+  String get unableToSharePdf;
+
+  /// No description provided for @unableToPrintPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to print this PDF.'**
+  String get unableToPrintPdf;
+
+  /// No description provided for @pdfCompressedSavedDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF compressed successfully and saved in Downloads.'**
+  String get pdfCompressedSavedDownloads;
+
+  /// No description provided for @couldNotSaveCompressedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the compressed PDF.'**
+  String get couldNotSaveCompressedPdf;
+
+  /// No description provided for @couldNotChooseUnusedFilename.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not choose an unused output filename.'**
+  String get couldNotChooseUnusedFilename;
+
+  /// No description provided for @couldNotSafelyCompressPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not safely compress this PDF. The original file was not changed.'**
+  String get couldNotSafelyCompressPdf;
+
+  /// No description provided for @wordFileAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A Word file with this name already exists. Choose another name.'**
+  String get wordFileAlreadyExists;
+
+  /// No description provided for @couldNotSaveWordFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the Word file. Please try again.'**
+  String get couldNotSaveWordFile;
+
+  /// No description provided for @savedDocxCouldNotBeVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved DOCX could not be verified.'**
+  String get savedDocxCouldNotBeVerified;
+
+  /// No description provided for @notEnoughStorageForWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough storage to create the Word document.'**
+  String get notEnoughStorageForWord;
+
+  /// No description provided for @pdfToWordConversionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF to Word conversion failed.'**
+  String get pdfToWordConversionFailed;
+
+  /// No description provided for @couldNotReadPdfForWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this PDF. It may be damaged or password protected.'**
+  String get couldNotReadPdfForWord;
+
+  /// No description provided for @convertingToWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting to Word...'**
+  String get convertingToWord;
+
+  /// No description provided for @enterPageNumberToJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Page Number to Jump'**
+  String get enterPageNumberToJump;
+
+  /// No description provided for @pageNumberRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the page number (1 to {count}):'**
+  String pageNumberRange(int count);
+
+  /// No description provided for @readingLayoutAndAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading layout and Appearance'**
+  String get readingLayoutAndAppearance;
+
+  /// No description provided for @compressionNoReduction.
+  ///
+  /// In en, this message translates to:
+  /// **'No meaningful file-size reduction was achieved. The PDF may already be optimized or contain unsupported features. The original file was not changed.'**
+  String get compressionNoReduction;
+
+  /// No description provided for @pptSlidesExportNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Slides are exported as rendered images. Text in the PDF is not selectable.'**
+  String get pptSlidesExportNotice;
+
+  /// No description provided for @couldNotReadPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected presentation cannot be read.'**
+  String get couldNotReadPresentation;
+
+  /// No description provided for @passwordProtectedPresentationCannotConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Password-protected presentations cannot be converted.'**
+  String get passwordProtectedPresentationCannotConvert;
+
+  /// No description provided for @couldNotConvertPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not convert this presentation. Please try again.'**
+  String get couldNotConvertPresentation;
+
+  /// No description provided for @convertingToPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting to PDF...'**
+  String get convertingToPdf;
+
+  /// No description provided for @enterSlideNumberToJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Slide Number to Jump'**
+  String get enterSlideNumberToJump;
+
+  /// No description provided for @slideNumberRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the slide number (1 to {count}):'**
+  String slideNumberRange(int count);
 }
 
 class _AppLocalizationsDelegate

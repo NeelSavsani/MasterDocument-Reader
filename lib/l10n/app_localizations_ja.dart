@@ -967,4 +967,98 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get removeBookmark => 'ブックマークを削除';
+
+  @override
+  String get pageByPageHorizontal => 'ページごと - 横';
+
+  @override
+  String get pageByPageVertical => 'ページごと - 縦';
+
+  @override
+  String get continuousHorizontal => '連続 - 横';
+
+  @override
+  String get continuousVerticalDefault => '連続 - 縦（デフォルト）';
+
+  @override
+  String get unableToSharePdf => 'このPDFを共有できませんでした。';
+
+  @override
+  String get unableToPrintPdf => 'このPDFを印刷できませんでした。';
+
+  @override
+  String get pdfCompressedSavedDownloads => 'PDFを圧縮してDownloadsに保存しました。';
+
+  @override
+  String get couldNotSaveCompressedPdf => '圧縮したPDFを保存できませんでした。';
+
+  @override
+  String get couldNotChooseUnusedFilename => '未使用の出力ファイル名を選択できませんでした。';
+
+  @override
+  String get couldNotSafelyCompressPdf =>
+      'このPDFを安全に圧縮できませんでした。元のファイルは変更されていません。';
+
+  @override
+  String get wordFileAlreadyExists => '同じ名前のWordファイルが既にあります。別の名前を選択してください。';
+
+  @override
+  String get couldNotSaveWordFile => 'Wordファイルを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get savedDocxCouldNotBeVerified => '保存したDOCXを検証できませんでした。';
+
+  @override
+  String get notEnoughStorageForWord => 'Word文書を作成するためのストレージ容量が不足しています。';
+
+  @override
+  String get pdfToWordConversionFailed => 'PDFからWordへの変換に失敗しました。';
+
+  @override
+  String get couldNotReadPdfForWord =>
+      'このPDFを読み取れませんでした。破損しているか、パスワードで保護されている可能性があります。';
+
+  @override
+  String get convertingToWord => 'Wordに変換中...';
+
+  @override
+  String get enterPageNumberToJump => '移動するページ番号を入力';
+
+  @override
+  String pageNumberRange(int count) {
+    return 'ページ番号を入力（1～$count）：';
+  }
+
+  @override
+  String get readingLayoutAndAppearance => '閲覧レイアウトと表示';
+
+  @override
+  String get compressionNoReduction =>
+      'ファイルサイズを十分に削減できませんでした。PDFは既に最適化されているか、未対応の機能を含んでいる可能性があります。元のファイルは変更されていません。';
+
+  @override
+  String get pptSlidesExportNotice =>
+      'スライドはレンダリング画像として書き出されます。PDF内のテキストは選択できません。';
+
+  @override
+  String get couldNotReadPresentation => '選択したプレゼンテーションを読み取れません。';
+
+  @override
+  String get passwordProtectedPresentationCannotConvert =>
+      'パスワードで保護されたプレゼンテーションは変換できません。';
+
+  @override
+  String get couldNotConvertPresentation =>
+      'このプレゼンテーションを変換できませんでした。もう一度お試しください。';
+
+  @override
+  String get convertingToPdf => 'PDFに変換中...';
+
+  @override
+  String get enterSlideNumberToJump => '移動するスライド番号を入力';
+
+  @override
+  String slideNumberRange(int count) {
+    return 'スライド番号を入力（1～$count）：';
+  }
 }

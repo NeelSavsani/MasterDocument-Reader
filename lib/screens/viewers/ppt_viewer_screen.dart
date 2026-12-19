@@ -76,7 +76,9 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            next ? 'Added to Bookmark' : 'Removed from bookmark',
+            next
+                ? context.l10n.addedToBookmark
+                : context.l10n.removedFromBookmark,
             textAlign: TextAlign.center,
           ),
           width: 210,
@@ -96,27 +98,23 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
         'path': widget.document.path,
         'fileName': widget.document.name,
       });
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message ?? 'Unable to share this file.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.unableToShareFile)));
     } on MissingPluginException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sharing is not available on this device.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.sharingNotAvailable)));
     }
   }
 
   Future<void> _printFile() async {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Printing PowerPoint files is not available yet.'),
-      ),
+      SnackBar(content: Text(context.l10n.printingNotAvailablePpt)),
     );
   }
 
@@ -135,7 +133,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
         expectedPartKind: PartKind.slide,
       );
     } catch (error) {
-      debugPrint('PowerPoint to PDF conversion failed: $error');
+      debugPrint('PPT_TO_PDF_CONVERSION_FAILED: $error');
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -162,9 +160,9 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
           ),
           onError: (error) {
             if (error is PlatformException && error.code == 'FILE_EXISTS') {
-              return 'A PDF with this name already exists. Choose another name.';
+              return context.l10n.pdfNameAlreadyExists;
             }
-            return 'Could not save the PDF. Please try again.';
+            return context.l10n.couldNotSaveConvertedPdf;
           },
         ),
       );
@@ -174,15 +172,15 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
           builder: (_) => PdfSuccessScreen(
             filePath: savedPdf,
             fileName: savedPdf.split(Platform.pathSeparator).last,
-            conversionNotice: 'Slides are exported as rendered images. Text in the PDF is not selectable.',
+            conversionNotice: context.l10n.pptSlidesExportNotice,
           ),
         ),
       );
     } catch (error) {
-      debugPrint('Could not save converted PowerPoint PDF: $error');
+      debugPrint('PPT_TO_PDF_SAVE_FAILED: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save the converted PDF.')),
+          SnackBar(content: Text(context.l10n.couldNotSaveConvertedPdf)),
         );
       }
     } finally {
@@ -197,13 +195,15 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
 
   String _conversionErrorMessage(Object error) {
     if (error is FileSystemException) {
-      return 'The selected presentation cannot be read.';
+      return context.l10n.couldNotReadPresentation;
     }
-    if (error is FormatException) return error.message.toString();
+    if (error is FormatException) {
+      return context.l10n.couldNotConvertPresentation;
+    }
     if (error.toString().toLowerCase().contains('password')) {
-      return 'Password-protected presentations cannot be converted.';
+      return context.l10n.passwordProtectedPresentationCannotConvert;
     }
-    return 'Could not convert this presentation. Please try again.';
+    return context.l10n.couldNotConvertPresentation;
   }
 
   Future<void> _showMoreMenu() async {
@@ -331,8 +331,8 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        'Converting to PDF...',
+                      Text(
+                        context.l10n.convertingToPdf,
                         style: TextStyle(color: Colors.white),
                       ),
                     ],
@@ -355,7 +355,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
                       backgroundColor: AppColors.selectedBlue,
                       foregroundColor: Colors.white,
                     ),
-                    child: const Text('Convert to PDF'),
+                    child: Text(context.l10n.convertToPdf),
                   ),
                 ),
               ),
@@ -399,7 +399,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
                         setState(() => _searchOpen = !_searchOpen);
                         if (!_searchOpen) _controller.search.clear();
                       },
-                      tooltip: 'Search in presentation',
+                      tooltip: context.l10n.searchInPresentation,
                       icon: Icon(
                         _searchOpen ? Icons.close : Icons.search,
                         color: AppTheme.textPrimaryOf(context),
@@ -408,7 +408,7 @@ class _PptViewerScreenState extends State<PptViewerScreen> {
                     if (!_searchOpen)
                       IconButton(
                         onPressed: _showMoreMenu,
-                        tooltip: 'More options',
+                        tooltip: context.l10n.moreOptions,
                         icon: Icon(
                           Icons.more_vert,
                           color: AppTheme.textPrimaryOf(context),
@@ -666,7 +666,9 @@ class _PptMoreSheet extends StatelessWidget {
                 ),
                 _PptMenuAction(
                   icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                  label: isBookmarked
+                      ? context.l10n.removeBookmark
+                      : context.l10n.categoryBookmark,
                   onTap: onBookmark,
                 ),
                 _PptMenuAction(
@@ -747,7 +749,7 @@ class _GoToSlideDialogState extends State<_GoToSlideDialog> {
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: AppTheme.cardOf(context),
     title: Text(
-      'Enter Slide Number to Jump',
+      context.l10n.enterSlideNumberToJump,
       style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 16),
     ),
     content: Column(
@@ -755,7 +757,7 @@ class _GoToSlideDialogState extends State<_GoToSlideDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Enter the slide number (1 to ${widget.slideCount}):',
+          context.l10n.slideNumberRange(widget.slideCount),
           style: TextStyle(color: AppTheme.textPrimaryOf(context)),
         ),
         const SizedBox(height: 16),
@@ -779,11 +781,11 @@ class _GoToSlideDialogState extends State<_GoToSlideDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _isValid ? () => widget.onConfirm(_slide!) : null,
-        child: const Text('Ok'),
+        child: Text(context.l10n.ok),
       ),
     ],
   );

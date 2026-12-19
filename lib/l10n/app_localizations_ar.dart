@@ -982,4 +982,101 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get removeBookmark => 'إزالة من المفضلة';
+
+  @override
+  String get pageByPageHorizontal => 'صفحة تلو صفحة - أفقي';
+
+  @override
+  String get pageByPageVertical => 'صفحة تلو صفحة - عمودي';
+
+  @override
+  String get continuousHorizontal => 'مستمر - أفقي';
+
+  @override
+  String get continuousVerticalDefault => 'مستمر - عمودي (افتراضي)';
+
+  @override
+  String get unableToSharePdf => 'تعذر مشاركة ملف PDF هذا.';
+
+  @override
+  String get unableToPrintPdf => 'تعذر طباعة ملف PDF هذا.';
+
+  @override
+  String get pdfCompressedSavedDownloads =>
+      'تم ضغط ملف PDF وحفظه في التنزيلات.';
+
+  @override
+  String get couldNotSaveCompressedPdf => 'تعذر حفظ ملف PDF المضغوط.';
+
+  @override
+  String get couldNotChooseUnusedFilename => 'تعذر اختيار اسم ملف غير مستخدم.';
+
+  @override
+  String get couldNotSafelyCompressPdf =>
+      'تعذر ضغط ملف PDF هذا بأمان. لم يتم تغيير الملف الأصلي.';
+
+  @override
+  String get wordFileAlreadyExists =>
+      'يوجد ملف Word بهذا الاسم بالفعل. اختر اسمًا آخر.';
+
+  @override
+  String get couldNotSaveWordFile => 'تعذر حفظ ملف Word. حاول مرة أخرى.';
+
+  @override
+  String get savedDocxCouldNotBeVerified => 'تعذر التحقق من ملف DOCX المحفوظ.';
+
+  @override
+  String get notEnoughStorageForWord =>
+      'لا توجد مساحة تخزين كافية لإنشاء مستند Word.';
+
+  @override
+  String get pdfToWordConversionFailed => 'فشل تحويل PDF إلى Word.';
+
+  @override
+  String get couldNotReadPdfForWord =>
+      'تعذرت قراءة ملف PDF هذا. قد يكون تالفًا أو محميًا بكلمة مرور.';
+
+  @override
+  String get convertingToWord => 'جارٍ التحويل إلى Word...';
+
+  @override
+  String get enterPageNumberToJump => 'أدخل رقم الصفحة للانتقال إليها';
+
+  @override
+  String pageNumberRange(int count) {
+    return 'أدخل رقم الصفحة (من 1 إلى $count):';
+  }
+
+  @override
+  String get readingLayoutAndAppearance => 'تخطيط القراءة والمظهر';
+
+  @override
+  String get compressionNoReduction =>
+      'لم يتحقق تقليل ملحوظ لحجم الملف. قد يكون PDF محسّنًا بالفعل أو يحتوي على ميزات غير مدعومة. لم يتم تغيير الملف الأصلي.';
+
+  @override
+  String get pptSlidesExportNotice =>
+      'يتم تصدير الشرائح كصور معروضة. لا يمكن تحديد النص في ملف PDF.';
+
+  @override
+  String get couldNotReadPresentation => 'تعذرت قراءة العرض التقديمي المحدد.';
+
+  @override
+  String get passwordProtectedPresentationCannotConvert =>
+      'لا يمكن تحويل العروض التقديمية المحمية بكلمة مرور.';
+
+  @override
+  String get couldNotConvertPresentation =>
+      'تعذر تحويل هذا العرض التقديمي. حاول مرة أخرى.';
+
+  @override
+  String get convertingToPdf => 'جارٍ التحويل إلى PDF...';
+
+  @override
+  String get enterSlideNumberToJump => 'أدخل رقم الشريحة للانتقال إليها';
+
+  @override
+  String slideNumberRange(int count) {
+    return 'أدخل رقم الشريحة (من 1 إلى $count):';
+  }
 }

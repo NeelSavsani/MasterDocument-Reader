@@ -1012,4 +1012,108 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get removeBookmark => 'Remover dos favoritos';
+
+  @override
+  String get pageByPageHorizontal => 'Página a página - horizontal';
+
+  @override
+  String get pageByPageVertical => 'Página a página - vertical';
+
+  @override
+  String get continuousHorizontal => 'Contínuo - horizontal';
+
+  @override
+  String get continuousVerticalDefault => 'Contínuo - vertical (padrão)';
+
+  @override
+  String get unableToSharePdf => 'Não foi possível compartilhar este PDF.';
+
+  @override
+  String get unableToPrintPdf => 'Não foi possível imprimir este PDF.';
+
+  @override
+  String get pdfCompressedSavedDownloads =>
+      'PDF compactado e salvo em Downloads com sucesso.';
+
+  @override
+  String get couldNotSaveCompressedPdf =>
+      'Não foi possível salvar o PDF compactado.';
+
+  @override
+  String get couldNotChooseUnusedFilename =>
+      'Não foi possível escolher um nome de arquivo disponível.';
+
+  @override
+  String get couldNotSafelyCompressPdf =>
+      'Não foi possível compactar este PDF com segurança. O arquivo original não foi alterado.';
+
+  @override
+  String get wordFileAlreadyExists =>
+      'Já existe um arquivo Word com este nome. Escolha outro nome.';
+
+  @override
+  String get couldNotSaveWordFile =>
+      'Não foi possível salvar o arquivo Word. Tente novamente.';
+
+  @override
+  String get savedDocxCouldNotBeVerified =>
+      'Não foi possível verificar o DOCX salvo.';
+
+  @override
+  String get notEnoughStorageForWord =>
+      'Não há espaço de armazenamento suficiente para criar o documento Word.';
+
+  @override
+  String get pdfToWordConversionFailed => 'Falha ao converter PDF para Word.';
+
+  @override
+  String get couldNotReadPdfForWord =>
+      'Não foi possível ler este PDF. Ele pode estar danificado ou protegido por senha.';
+
+  @override
+  String get convertingToWord => 'Convertendo para Word...';
+
+  @override
+  String get enterPageNumberToJump =>
+      'Digite o número da página para ir até ela';
+
+  @override
+  String pageNumberRange(int count) {
+    return 'Digite o número da página (de 1 a $count):';
+  }
+
+  @override
+  String get readingLayoutAndAppearance => 'Layout de leitura e aparência';
+
+  @override
+  String get compressionNoReduction =>
+      'Não houve redução significativa no tamanho do arquivo. O PDF pode já estar otimizado ou conter recursos incompatíveis. O arquivo original não foi alterado.';
+
+  @override
+  String get pptSlidesExportNotice =>
+      'Os slides são exportados como imagens renderizadas. O texto no PDF não pode ser selecionado.';
+
+  @override
+  String get couldNotReadPresentation =>
+      'Não foi possível ler a apresentação selecionada.';
+
+  @override
+  String get passwordProtectedPresentationCannotConvert =>
+      'Apresentações protegidas por senha não podem ser convertidas.';
+
+  @override
+  String get couldNotConvertPresentation =>
+      'Não foi possível converter esta apresentação. Tente novamente.';
+
+  @override
+  String get convertingToPdf => 'Convertendo para PDF...';
+
+  @override
+  String get enterSlideNumberToJump =>
+      'Digite o número do slide para ir até ele';
+
+  @override
+  String slideNumberRange(int count) {
+    return 'Digite o número do slide (de 1 a $count):';
+  }
 }

@@ -992,4 +992,106 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get removeBookmark => 'بک مارک ہٹائیں';
+
+  @override
+  String get pageByPageHorizontal => 'صفحہ بہ صفحہ - افقی';
+
+  @override
+  String get pageByPageVertical => 'صفحہ بہ صفحہ - عمودی';
+
+  @override
+  String get continuousHorizontal => 'مسلسل - افقی';
+
+  @override
+  String get continuousVerticalDefault => 'مسلسل - عمودی (طے شدہ)';
+
+  @override
+  String get unableToSharePdf => 'یہ PDF شیئر نہیں ہو سکی۔';
+
+  @override
+  String get unableToPrintPdf => 'یہ PDF پرنٹ نہیں ہو سکی۔';
+
+  @override
+  String get pdfCompressedSavedDownloads =>
+      'PDF کامیابی سے کمپریس کرکے Downloads میں محفوظ ہوگئی۔';
+
+  @override
+  String get couldNotSaveCompressedPdf => 'کمپریس شدہ PDF محفوظ نہیں ہو سکی۔';
+
+  @override
+  String get couldNotChooseUnusedFilename =>
+      'غیر استعمال شدہ فائل نام منتخب نہیں کیا جا سکا۔';
+
+  @override
+  String get couldNotSafelyCompressPdf =>
+      'اس PDF کو محفوظ طریقے سے کمپریس نہیں کیا جا سکا۔ اصل فائل تبدیل نہیں ہوئی۔';
+
+  @override
+  String get wordFileAlreadyExists =>
+      'اس نام کی Word فائل پہلے سے موجود ہے۔ دوسرا نام منتخب کریں۔';
+
+  @override
+  String get couldNotSaveWordFile =>
+      'Word فائل محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get savedDocxCouldNotBeVerified =>
+      'محفوظ شدہ DOCX کی تصدیق نہیں ہو سکی۔';
+
+  @override
+  String get notEnoughStorageForWord =>
+      'Word دستاویز بنانے کے لیے کافی اسٹوریج نہیں ہے۔';
+
+  @override
+  String get pdfToWordConversionFailed => 'PDF سے Word میں تبدیلی ناکام ہوگئی۔';
+
+  @override
+  String get couldNotReadPdfForWord =>
+      'یہ PDF پڑھی نہیں جا سکی۔ یہ خراب یا پاس ورڈ سے محفوظ ہو سکتی ہے۔';
+
+  @override
+  String get convertingToWord => 'Word میں تبدیل کیا جا رہا ہے...';
+
+  @override
+  String get enterPageNumberToJump => 'منتخب صفحے پر جانے کے لیے نمبر درج کریں';
+
+  @override
+  String pageNumberRange(int count) {
+    return 'صفحے کا نمبر درج کریں (1 سے $count تک):';
+  }
+
+  @override
+  String get readingLayoutAndAppearance => 'مطالعے کی ترتیب اور ظاہری شکل';
+
+  @override
+  String get compressionNoReduction =>
+      'فائل کے سائز میں قابلِ ذکر کمی نہیں ہوئی۔ PDF پہلے ہی بہتر بنائی گئی ہو سکتی ہے یا اس میں غیر معاون خصوصیات ہو سکتی ہیں۔ اصل فائل تبدیل نہیں ہوئی۔';
+
+  @override
+  String get pptSlidesExportNotice =>
+      'سلائیڈز کو رینڈر شدہ تصاویر کے طور پر برآمد کیا جاتا ہے۔ PDF میں متن منتخب نہیں کیا جا سکتا۔';
+
+  @override
+  String get couldNotReadPresentation =>
+      'منتخب کردہ پریزنٹیشن پڑھی نہیں جا سکتی۔';
+
+  @override
+  String get passwordProtectedPresentationCannotConvert =>
+      'پاس ورڈ سے محفوظ پریزنٹیشنز تبدیل نہیں کی جا سکتیں۔';
+
+  @override
+  String get couldNotConvertPresentation =>
+      'یہ پریزنٹیشن تبدیل نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get convertingToPdf => 'PDF میں تبدیل کیا جا رہا ہے...';
+
+  @override
+  String get enterSlideNumberToJump =>
+      'منتخب سلائیڈ پر جانے کے لیے نمبر درج کریں';
+
+  @override
+  String slideNumberRange(int count) {
+    return 'سلائیڈ نمبر درج کریں (1 سے $count تک):';
+  }
 }

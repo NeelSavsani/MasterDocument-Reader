@@ -999,4 +999,106 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get removeBookmark => 'Hapus bookmark';
+
+  @override
+  String get pageByPageHorizontal => 'Halaman demi halaman - horizontal';
+
+  @override
+  String get pageByPageVertical => 'Halaman demi halaman - vertikal';
+
+  @override
+  String get continuousHorizontal => 'Berkelanjutan - horizontal';
+
+  @override
+  String get continuousVerticalDefault => 'Berkelanjutan - vertikal (default)';
+
+  @override
+  String get unableToSharePdf => 'Tidak dapat membagikan PDF ini.';
+
+  @override
+  String get unableToPrintPdf => 'Tidak dapat mencetak PDF ini.';
+
+  @override
+  String get pdfCompressedSavedDownloads =>
+      'PDF berhasil dikompresi dan disimpan di Downloads.';
+
+  @override
+  String get couldNotSaveCompressedPdf =>
+      'Tidak dapat menyimpan PDF yang dikompresi.';
+
+  @override
+  String get couldNotChooseUnusedFilename =>
+      'Tidak dapat memilih nama file yang belum digunakan.';
+
+  @override
+  String get couldNotSafelyCompressPdf =>
+      'PDF ini tidak dapat dikompresi dengan aman. File asli tidak diubah.';
+
+  @override
+  String get wordFileAlreadyExists =>
+      'File Word dengan nama ini sudah ada. Pilih nama lain.';
+
+  @override
+  String get couldNotSaveWordFile =>
+      'Tidak dapat menyimpan file Word. Coba lagi.';
+
+  @override
+  String get savedDocxCouldNotBeVerified =>
+      'DOCX yang disimpan tidak dapat diverifikasi.';
+
+  @override
+  String get notEnoughStorageForWord =>
+      'Ruang penyimpanan tidak cukup untuk membuat dokumen Word.';
+
+  @override
+  String get pdfToWordConversionFailed => 'Konversi PDF ke Word gagal.';
+
+  @override
+  String get couldNotReadPdfForWord =>
+      'PDF ini tidak dapat dibaca. Mungkin rusak atau dilindungi kata sandi.';
+
+  @override
+  String get convertingToWord => 'Mengonversi ke Word...';
+
+  @override
+  String get enterPageNumberToJump => 'Masukkan nomor halaman tujuan';
+
+  @override
+  String pageNumberRange(int count) {
+    return 'Masukkan nomor halaman (1 sampai $count):';
+  }
+
+  @override
+  String get readingLayoutAndAppearance => 'Tata letak baca dan tampilan';
+
+  @override
+  String get compressionNoReduction =>
+      'Ukuran file tidak berkurang secara berarti. PDF mungkin sudah dioptimalkan atau berisi fitur yang tidak didukung. File asli tidak diubah.';
+
+  @override
+  String get pptSlidesExportNotice =>
+      'Slide diekspor sebagai gambar hasil render. Teks dalam PDF tidak dapat dipilih.';
+
+  @override
+  String get couldNotReadPresentation =>
+      'Presentasi yang dipilih tidak dapat dibaca.';
+
+  @override
+  String get passwordProtectedPresentationCannotConvert =>
+      'Presentasi yang dilindungi kata sandi tidak dapat dikonversi.';
+
+  @override
+  String get couldNotConvertPresentation =>
+      'Presentasi ini tidak dapat dikonversi. Coba lagi.';
+
+  @override
+  String get convertingToPdf => 'Mengonversi ke PDF...';
+
+  @override
+  String get enterSlideNumberToJump => 'Masukkan nomor slide tujuan';
+
+  @override
+  String slideNumberRange(int count) {
+    return 'Masukkan nomor slide (1 sampai $count):';
+  }
 }

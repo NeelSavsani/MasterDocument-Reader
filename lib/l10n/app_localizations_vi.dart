@@ -984,4 +984,102 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get removeBookmark => 'Xóa dấu trang';
+
+  @override
+  String get pageByPageHorizontal => 'Từng trang - ngang';
+
+  @override
+  String get pageByPageVertical => 'Từng trang - dọc';
+
+  @override
+  String get continuousHorizontal => 'Liên tục - ngang';
+
+  @override
+  String get continuousVerticalDefault => 'Liên tục - dọc (mặc định)';
+
+  @override
+  String get unableToSharePdf => 'Không thể chia sẻ PDF này.';
+
+  @override
+  String get unableToPrintPdf => 'Không thể in PDF này.';
+
+  @override
+  String get pdfCompressedSavedDownloads => 'Đã nén PDF và lưu vào Tải xuống.';
+
+  @override
+  String get couldNotSaveCompressedPdf => 'Không thể lưu PDF đã nén.';
+
+  @override
+  String get couldNotChooseUnusedFilename =>
+      'Không thể chọn tên tệp đầu ra chưa được sử dụng.';
+
+  @override
+  String get couldNotSafelyCompressPdf =>
+      'Không thể nén PDF này một cách an toàn. Tệp gốc không bị thay đổi.';
+
+  @override
+  String get wordFileAlreadyExists =>
+      'Đã có tệp Word với tên này. Hãy chọn tên khác.';
+
+  @override
+  String get couldNotSaveWordFile =>
+      'Không thể lưu tệp Word. Vui lòng thử lại.';
+
+  @override
+  String get savedDocxCouldNotBeVerified => 'Không thể xác minh DOCX đã lưu.';
+
+  @override
+  String get notEnoughStorageForWord =>
+      'Không đủ dung lượng để tạo tài liệu Word.';
+
+  @override
+  String get pdfToWordConversionFailed => 'Không thể chuyển đổi PDF sang Word.';
+
+  @override
+  String get couldNotReadPdfForWord =>
+      'Không thể đọc PDF này. Tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.';
+
+  @override
+  String get convertingToWord => 'Đang chuyển đổi sang Word...';
+
+  @override
+  String get enterPageNumberToJump => 'Nhập số trang cần chuyển đến';
+
+  @override
+  String pageNumberRange(int count) {
+    return 'Nhập số trang (từ 1 đến $count):';
+  }
+
+  @override
+  String get readingLayoutAndAppearance => 'Bố cục đọc và giao diện';
+
+  @override
+  String get compressionNoReduction =>
+      'Không đạt được mức giảm kích thước đáng kể. PDF có thể đã được tối ưu hóa hoặc chứa tính năng không được hỗ trợ. Tệp gốc không bị thay đổi.';
+
+  @override
+  String get pptSlidesExportNotice =>
+      'Các trang chiếu được xuất thành hình ảnh đã kết xuất. Không thể chọn văn bản trong PDF.';
+
+  @override
+  String get couldNotReadPresentation => 'Không thể đọc bản trình bày đã chọn.';
+
+  @override
+  String get passwordProtectedPresentationCannotConvert =>
+      'Không thể chuyển đổi bản trình bày được bảo vệ bằng mật khẩu.';
+
+  @override
+  String get couldNotConvertPresentation =>
+      'Không thể chuyển đổi bản trình bày này. Vui lòng thử lại.';
+
+  @override
+  String get convertingToPdf => 'Đang chuyển đổi sang PDF...';
+
+  @override
+  String get enterSlideNumberToJump => 'Nhập số trang chiếu cần chuyển đến';
+
+  @override
+  String slideNumberRange(int count) {
+    return 'Nhập số trang chiếu (từ 1 đến $count):';
+  }
 }

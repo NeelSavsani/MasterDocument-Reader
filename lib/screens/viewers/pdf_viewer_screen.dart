@@ -66,12 +66,16 @@ enum _PdfReadingLayout {
   bool get isPageByPage =>
       this == pageByPageHorizontal || this == pageByPageVertical;
 
-  String get label => switch (this) {
-    pageByPageHorizontal => 'Page By Page - Horizontal',
-    pageByPageVertical => 'Page By Page - Vertical',
-    continuousHorizontal => 'Continuous - Horizontal',
-    continuousVertical => 'Continuous - Vertical (default)',
+  String label(BuildContext context) => switch (this) {
+    pageByPageHorizontal => context.l10n.pageByPageHorizontal,
+    pageByPageVertical => context.l10n.pageByPageVertical,
+    continuousHorizontal => context.l10n.continuousHorizontal,
+    continuousVertical => context.l10n.continuousVerticalDefault,
   };
+}
+
+class _SavedDocxVerificationException implements Exception {
+  const _SavedDocxVerificationException();
 }
 
 class _PdfViewerScreenState extends State<PdfViewerScreen> {
@@ -265,7 +269,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              nextValue ? 'Added to Bookmark' : 'Removed from bookmark',
+              nextValue
+                  ? context.l10n.addedToBookmark
+                  : context.l10n.removedFromBookmark,
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             ),
@@ -278,20 +284,18 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             ),
           ),
         );
-    } on FileSystemException catch (error) {
+    } on FileSystemException {
       if (mounted) {
         setState(() => _isBookmarked = !nextValue);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Unable to update bookmark: ${error.message}'),
-          ),
+          SnackBar(content: Text(context.l10n.unableToUpdateBookmark)),
         );
       }
     } catch (error) {
       if (!mounted) return;
       setState(() => _isBookmarked = !nextValue);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to update this bookmark.')),
+        SnackBar(content: Text(context.l10n.unableToUpdateBookmark)),
       );
     }
   }
@@ -445,7 +449,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   ),
                   cursorColor: AppColors.selectedBlue,
                   decoration: InputDecoration(
-                    hintText: 'Search in document',
+                    hintText: context.l10n.searchInDocument,
                     hintStyle: const TextStyle(color: AppColors.mainGrey),
                     filled: true,
                     fillColor: AppTheme.cardOf(context),
@@ -502,15 +506,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         'path': widget.filePath,
         'fileName': widget.fileName,
       });
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message ?? 'Unable to share this PDF.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.unableToSharePdf)));
     } on MissingPluginException {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('PDF sharing is available on Android.')),
+        SnackBar(content: Text(context.l10n.sharingNotAvailablePdf)),
       );
     }
   }
@@ -521,15 +524,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         'path': widget.filePath,
         'fileName': widget.fileName,
       });
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message ?? 'Unable to print this PDF.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.unableToPrintPdf)));
     } on MissingPluginException {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('PDF printing is available on Android.')),
+        SnackBar(content: Text(context.l10n.printingNotAvailablePdf)),
       );
     }
   }
@@ -680,7 +682,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         image.dispose();
       }
     } catch (error) {
-      debugPrint('Could not render compression thumbnail: $error');
+      debugPrint('PDF_COMPRESSION_THUMBNAIL_RENDER_FAILED: $error');
       return null;
     } finally {
       if (document != null) await document.dispose();
@@ -697,7 +699,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         profile: profile,
       );
       if (!mounted) return;
-      final notice = 'PDF compressed successfully and saved in Downloads.';
+      final notice = context.l10n.pdfCompressedSavedDownloads;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
@@ -708,26 +710,30 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ),
         ),
       );
-    } on PdfCompressionException catch (error) {
-      if (mounted) _showCompressionError(error.message);
-    } on FileSystemException catch (error) {
-      if (mounted) _showCompressionError(error.message);
-    } on FormatException catch (error) {
-      if (mounted) _showCompressionError(error.message);
+    } on PdfCompressionException {
+      if (mounted) {
+        _showCompressionError(context.l10n.compressionNoReduction);
+      }
+    } on FileSystemException {
+      if (mounted) {
+        _showCompressionError(context.l10n.couldNotSaveCompressedPdf);
+      }
+    } on FormatException {
+      if (mounted) {
+        _showCompressionError(context.l10n.couldNotSaveCompressedPdf);
+      }
     } on PlatformException catch (error) {
       if (mounted) {
         _showCompressionError(
           error.code == 'FILE_EXISTS'
-              ? 'Could not choose an unused output filename.'
-              : error.message ?? 'Could not save the compressed PDF.',
+              ? context.l10n.couldNotChooseUnusedFilename
+              : context.l10n.couldNotSaveCompressedPdf,
         );
       }
     } catch (error) {
-      debugPrint('PDF compression failed: $error');
+      debugPrint('PDF_COMPRESSION_FAILED: $error');
       if (mounted) {
-        _showCompressionError(
-          'Could not safely compress this PDF. The original file was not changed.',
-        );
+        _showCompressionError(context.l10n.couldNotSafelyCompressPdf);
       }
     } finally {
       if (mounted) setState(() => _isCompressingPdf = false);
@@ -765,12 +771,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ),
           onError: (error) {
             if (error is PlatformException && error.code == 'FILE_EXISTS') {
-              return 'A Word file with this name already exists. Choose another name.';
+              return context.l10n.wordFileAlreadyExists;
             }
-            if (error is PlatformException && error.message != null) {
-              return error.message!;
-            }
-            return 'Could not save the Word file. Please try again.';
+            return context.l10n.couldNotSaveWordFile;
           },
         ),
       );
@@ -778,9 +781,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       final savedFile = File(savedPath);
       if (!await savedFile.exists() ||
           !await PdfToWordConversionService.isValidDocx(savedPath)) {
-        throw const FileSystemException(
-          'The saved DOCX could not be verified.',
-        );
+        throw const _SavedDocxVerificationException();
       }
       if (!mounted) return;
       await Navigator.of(context).push<void>(
@@ -794,33 +795,36 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ),
         ),
       );
-    } on PdfToWordConversionException catch (error) {
-      if (mounted) _showConversionError(error.message);
-    } on PlatformException catch (error) {
+    } on _SavedDocxVerificationException {
       if (mounted) {
-        _showConversionError(error.message ?? 'Could not save the Word file.');
+        _showConversionError(context.l10n.savedDocxCouldNotBeVerified);
+      }
+    } on PdfToWordConversionException {
+      if (mounted) _showConversionError(context.l10n.pdfToWordConversionFailed);
+    } on PlatformException {
+      if (mounted) {
+        _showConversionError(context.l10n.couldNotSaveWordFile);
       }
     } on FileSystemException catch (error) {
       if (mounted) {
+        final errorCode = error.osError?.errorCode;
         _showConversionError(
-          error.message.isEmpty
-              ? 'Not enough storage to create the Word document.'
-              : error.message,
+          error.message.isEmpty || errorCode == 28 || errorCode == 112
+              ? context.l10n.notEnoughStorageForWord
+              : context.l10n.couldNotSaveWordFile,
         );
       }
     } catch (error, stackTrace) {
-      debugPrint('PDF to Word conversion failed: $error\n$stackTrace');
+      debugPrint('PDF_TO_WORD_CONVERSION_FAILED: $error\n$stackTrace');
       if (mounted) {
-        _showConversionError(
-          'Could not read this PDF. It may be damaged or password protected.',
-        );
+        _showConversionError(context.l10n.couldNotReadPdfForWord);
       }
     } finally {
       if (temporaryDocx != null) {
         try {
           if (await temporaryDocx.exists()) await temporaryDocx.delete();
         } on FileSystemException catch (error) {
-          debugPrint('Could not remove temporary Word file: $error');
+          debugPrint('PDF_TO_WORD_TEMP_CLEANUP_FAILED: $error');
         }
       }
       if (mounted && _isConvertingToWord) {
@@ -1044,8 +1048,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        const Text(
-                          'Converting to Word...',
+                        Text(
+                          context.l10n.convertingToWord,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 14,
@@ -1085,7 +1089,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                       ),
                     ),
                     child: _isCompressingPdf
-                        ? const Row(
+                        ? Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               SizedBox(
@@ -1097,10 +1101,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                                 ),
                               ),
                               SizedBox(width: 10),
-                              Text('Compressing PDF...'),
+                              Text(context.l10n.compressingPdf),
                             ],
                           )
-                        : const Text('Compress'),
+                        : Text(context.l10n.compress),
                   ),
                 ),
               )
@@ -1252,7 +1256,7 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
             titlePadding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
             contentPadding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
             title: Text(
-              'Enter Page Number to Jump',
+              context.l10n.enterPageNumberToJump,
               style: TextStyle(
                 color: AppTheme.textPrimaryOf(context),
                 fontSize: 15,
@@ -1264,7 +1268,7 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Enter the page number (1 to ${widget.pageCount}):',
+                  context.l10n.pageNumberRange(widget.pageCount),
                   style: TextStyle(
                     color: AppTheme.textPrimaryOf(context),
                     fontSize: 14,
@@ -1316,7 +1320,7 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
                             shape: const StadiumBorder(),
                           ),
                           onPressed: widget.onCancel,
-                          child: const Text('Cancel'),
+                          child: Text(context.l10n.cancel),
                         ),
                       ),
                     ),
@@ -1336,7 +1340,7 @@ class _GoToPageDialogOverlayState extends State<_GoToPageDialogOverlay> {
                           onPressed: isValid
                               ? () => widget.onGoToPage(_pageNumber!)
                               : null,
-                          child: const Text('Ok'),
+                          child: Text(context.l10n.ok),
                         ),
                       ),
                     ),
@@ -1465,7 +1469,9 @@ class _PdfMoreOptionsSheet extends StatelessWidget {
                   ),
                   _PdfMoreOption(
                     icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                    label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                    label: isBookmarked
+                        ? context.l10n.removeBookmark
+                        : context.l10n.categoryBookmark,
                     onTap: onToggleBookmark,
                   ),
                   _PdfMoreOption(
@@ -1524,7 +1530,7 @@ class _PdfViewOptionsSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'View Options',
+                        context.l10n.viewOptions,
                         style: TextStyle(
                           color: AppTheme.textPrimaryOf(context),
                           fontSize: 14,
@@ -1532,8 +1538,8 @@ class _PdfViewOptionsSheet extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'Reading layout and Appearance',
+                      Text(
+                        context.l10n.readingLayoutAndAppearance,
                         style: TextStyle(
                           color: AppColors.mainGrey,
                           fontSize: 12,
@@ -1544,7 +1550,7 @@ class _PdfViewOptionsSheet extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: onConfirm,
-                  tooltip: 'Confirm',
+                  tooltip: context.l10n.confirm,
                   icon: Icon(
                     Icons.check,
                     color: AppTheme.textPrimaryOf(context),
@@ -1600,7 +1606,7 @@ class _PdfViewOptionRow extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                layout.label,
+                layout.label(context),
                 style: TextStyle(
                   color: AppTheme.textPrimaryOf(context),
                   fontSize: 14,
@@ -1988,7 +1994,7 @@ class _PdfCompressionOptionsSheetState
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Compress PDF',
+              context.l10n.toolCompressPdf,
               style: TextStyle(
                 color: AppTheme.textPrimaryOf(context),
                 fontSize: 18,
@@ -2041,7 +2047,7 @@ class _PdfCompressionOptionsSheetState
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Original size · ${_formatCompressionSize(widget.fileSizeBytes)}',
+                        '${context.l10n.originalSizeLabel} · ${_formatCompressionSize(widget.fileSizeBytes)}',
                         style: const TextStyle(
                           color: AppColors.mainGrey,
                           fontSize: 12,
