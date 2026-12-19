@@ -274,5 +274,138 @@
   "couldNotExportDoodle": "डूडल एक्सपोर्ट नहीं किया जा सका।",
   "couldNotFinishProcessingImages": "छवियों की प्रोसेसिंग पूरी नहीं हो सकी।",
   "couldNotOpenDoodleEditor": "डूडल संपादक खोला नहीं जा सका।",
-  "couldNotOpenTextEditor": "टेक्स्ट संपादक खोला नहीं जा सका।"
+  "couldNotOpenTextEditor": "टेक्स्ट संपादक खोला नहीं जा सका।",
+  "brushSize": "ब्रश का आकार",
+  "createSignature": "हस्ताक्षर बनाएँ",
+  "discardChangesTitle": "परिवर्तन छोड़ें?",
+  "unsavedEditsMessage": "आपके दस्तावेज़ के बदलाव सहेजे नहीं गए हैं।",
+  "splitMethod": "विभाजन विधि",
+  "intervalSettings": "अंतराल सेटिंग",
+  "convertedSuccessfully": "सफलतापूर्वक परिवर्तित",
+  "continueAction": "जारी रखें",
+  "selectPages": "पृष्ठ चुनें",
+  "applyToAll": "सभी पर लागू करें",
+  "tapToEnter": "दर्ज करने के लिए टैप करें",
+  "opacity": "अपारदर्शिता",
+  "fontSize": "फ़ॉन्ट आकार",
+  "selectedImagesLabel": "चयनित छवियाँ:",
+  "brushTool": "ब्रश",
+  "lineTool": "रेखा",
+  "arrowTool": "तीर",
+  "rectangleTool": "आयत",
+  "roundedRectangleTool": "गोल कोनों वाला आयत",
+  "circleTool": "वृत्त",
+  "starTool": "तारा",
+  "triangleTool": "त्रिभुज",
+  "sizeLabel": "आकार",
+  "pdfNameAlreadyExists": "इस नाम की PDF पहले से मौजूद है। दूसरा नाम चुनें।",
+  "longPressToSort": "मैन्युअल रूप से क्रमबद्ध करने के लिए देर तक दबाएँ",
+  "keepOnePage": "PDF सहेजने के लिए कम से कम एक पृष्ठ रखें।",
+  "addOneImage": "PDF बनाने के लिए कम से कम एक छवि जोड़ें।",
+  "chooseAlbum": "एल्बम चुनें",
+  "editorTips": "एडिटर सुझाव",
+  "editorTipsDescription": "टेक्स्ट, चित्र, मुक्तहस्त टिप्पणियाँ या हस्ताक्षर जोड़ने के लिए टूलबार का उपयोग करें। किसी ऑब्जेक्ट को चुनने के लिए टैप करें, उसे खिसकाने के लिए खींचें और आकार बदलने के लिए कोने के हैंडल का उपयोग करें। पूर्ववत और फिर से करें ऊपर की पट्टी में हैं। PDF बनाने के लिए पुष्टि करें।",
+  "pageOfTotal": "पृष्ठ {current} / {total}",
+  "@pageOfTotal": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToEdit": "संपादित करने के लिए टैप करें",
+  "imagesGenerated": "{count} छवियाँ बनाई गईं",
+  "wordConversionDisclaimer": "टेक्स्ट और पैराग्राफ इस डिवाइस पर बदले गए। चित्र और जटिल लेआउट अलग हो सकते हैं।",
+  "renameFileType": "{fileType} का नाम बदलें",
+  "savedBytes": "{size} बचाए",
+  "noSpaceSaved": "कोई जगह नहीं बची",
+  "reductionPercent": "{percent}% कमी",
+  "outputLargerThanOriginal": "आउटपुट मूल से बड़ा है",
+  "outputUnchanged": "आउटपुट का आकार नहीं बदला",
+  "originalPdfLabel": "मूल PDF",
+  "originalSizeLabel": "मूल आकार",
+  "compressedSizeLabel": "संपीड़ित आकार",
+  "spaceSavedLabel": "बचाई गई जगह",
+  "reductionLabel": "कमी",
+  "@imagesGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@renameFileType": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@savedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@reductionPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "convertedImagePreview": "रूपांतरित छवि का पूर्वावलोकन",
+  "sourcePdfPreview": "स्रोत PDF का पूर्वावलोकन",
+  "fileTypeRenamed": "{fileType} का नाम सफलतापूर्वक बदला गया",
+  "fileTypeAlreadyExists": "इस नाम की {fileType} पहले से मौजूद है",
+  "@fileTypeRenamed": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileTypeAlreadyExists": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "generatedFileMissing": "बनाई गई {fileType} नहीं मिली",
+  "pdfHasNoPages": "PDF में कोई पृष्ठ नहीं है",
+  "pdfPreviewRenderFailed": "PDF पूर्वावलोकन रेंडर नहीं हो सका",
+  "pdfPreviewEncodeFailed": "PDF पूर्वावलोकन एन्कोड नहीं हो सका",
+  "invalidFileNameCharacters": "फ़ाइल नाम में अमान्य अक्षर हैं",
+  "renameUnavailable": "इस डिवाइस पर नाम बदलना उपलब्ध नहीं है",
+  "pdfUnavailable": "PDF फ़ाइल उपलब्ध नहीं है",
+  "downloadsUnavailable": "डाउनलोड नहीं खुल सके",
+  "fileManagerUnavailable": "इस डिवाइस पर फ़ाइल मैनेजर उपलब्ध नहीं है",
+  "openFileInAppFailed": "इस ऐप में फ़ाइल नहीं खुल सकी",
+  "@generatedFileMissing": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "compressionLabel": "संपीड़न",
+  "compressedSuccessfully": "सफलतापूर्वक संपीड़ित",
+  "imagesConvertedSuccessfully": "छवियाँ सफलतापूर्वक परिवर्तित हुईं",
+  "couldNotRenameFileType": "{fileType} का नाम नहीं बदला जा सका",
+  "@couldNotRenameFileType": {"placeholders": {"fileType": {"type": "String"}}},
+  "saveChanges": "बदलाव सहेजें",
+  "addPages": "पेज जोड़ें",
+  "pageNumber": "पृष्ठ {number}",
+  "@pageNumber": {"placeholders": {"number": {"type": "int"}}},
+  "couldNotAccessStorage": "स्टोरेज तक पहुँच नहीं हो सकी।",
+  "pdfNoLongerAvailable": "यह PDF अब उपलब्ध नहीं है।",
+  "unableToOpenThisPdf": "यह PDF नहीं खुल सकी।",
+  "storageAccessNeededToShowPdfs": "PDF दिखाने के लिए स्टोरेज की अनुमति आवश्यक है",
+  "noPdfFilesFound": "कोई PDF फ़ाइल नहीं मिली",
+  "noMatchingPdfsFound": "कोई मिलती-जुलती PDF फ़ाइल नहीं मिली"
 }

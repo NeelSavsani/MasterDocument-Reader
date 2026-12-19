@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_edit_screen.dart';
@@ -509,8 +510,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                               mainAxisSpacing: 8,
                             ),
                         itemBuilder: (context, index) {
-                          if (index == 0)
+                          if (index == 0) {
                             return _CameraTile(onTap: _openCamera);
+                          }
                           final image = visibleImages[index - 1];
                           final selected = _selectedImageIds.contains(image.id);
                           final selectionOrder = selected
@@ -540,7 +542,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                   child: Row(
                     children: [
                       Text(
-                        'Selected Images: ',
+                        context.l10n.selectedImagesLabel,
                         style: TextStyle(
                           color: AppTheme.textPrimaryOf(context),
                           fontSize: 16,
@@ -581,7 +583,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          child: const Text('Next'),
+                          child: Text(context.l10n.next),
                         ),
                       ),
                     ],

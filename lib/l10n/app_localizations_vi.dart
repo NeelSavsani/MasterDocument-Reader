@@ -734,4 +734,245 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get couldNotOpenTextEditor => 'Không thể mở trình chỉnh sửa văn bản.';
+
+  @override
+  String get brushSize => 'Kích thước cọ';
+
+  @override
+  String get createSignature => 'Tạo chữ ký';
+
+  @override
+  String get discardChangesTitle => 'Hủy thay đổi?';
+
+  @override
+  String get unsavedEditsMessage => 'Các chỉnh sửa tài liệu chưa được lưu.';
+
+  @override
+  String get splitMethod => 'Phương thức tách';
+
+  @override
+  String get intervalSettings => 'Cài đặt khoảng';
+
+  @override
+  String get convertedSuccessfully => 'Đã chuyển đổi thành công';
+
+  @override
+  String get continueAction => 'Tiếp tục';
+
+  @override
+  String get selectPages => 'Chọn trang';
+
+  @override
+  String get applyToAll => 'Áp dụng cho tất cả';
+
+  @override
+  String get tapToEnter => 'Chạm để nhập';
+
+  @override
+  String get opacity => 'Độ mờ';
+
+  @override
+  String get fontSize => 'Cỡ chữ';
+
+  @override
+  String get selectedImagesLabel => 'Ảnh đã chọn:';
+
+  @override
+  String get brushTool => 'Cọ vẽ';
+
+  @override
+  String get lineTool => 'Đường thẳng';
+
+  @override
+  String get arrowTool => 'Mũi tên';
+
+  @override
+  String get rectangleTool => 'Hình chữ nhật';
+
+  @override
+  String get roundedRectangleTool => 'Hình chữ nhật bo góc';
+
+  @override
+  String get circleTool => 'Hình tròn';
+
+  @override
+  String get starTool => 'Ngôi sao';
+
+  @override
+  String get triangleTool => 'Hình tam giác';
+
+  @override
+  String get sizeLabel => 'Kích thước';
+
+  @override
+  String get pdfNameAlreadyExists =>
+      'Đã có PDF với tên này. Hãy chọn tên khác.';
+
+  @override
+  String get longPressToSort => 'Nhấn giữ để sắp xếp thủ công';
+
+  @override
+  String get keepOnePage => 'Giữ lại ít nhất một trang để lưu PDF.';
+
+  @override
+  String get addOneImage => 'Thêm ít nhất một ảnh để tạo PDF.';
+
+  @override
+  String get chooseAlbum => 'Chọn album';
+
+  @override
+  String get editorTips => 'Mẹo sử dụng trình chỉnh sửa';
+
+  @override
+  String get editorTipsDescription =>
+      'Dùng thanh công cụ để thêm văn bản, hình ảnh, chú thích tự do hoặc chữ ký. Chạm vào đối tượng để chọn, kéo để di chuyển và dùng tay nắm ở góc để đổi kích thước. Hoàn tác và làm lại nằm trên thanh trên cùng. Xác nhận để tạo PDF.';
+
+  @override
+  String pageOfTotal(int current, int total) {
+    return 'Trang $current/$total';
+  }
+
+  @override
+  String get tapToEdit => 'Chạm để chỉnh sửa';
+
+  @override
+  String imagesGenerated(int count) {
+    return 'Đã tạo $count ảnh';
+  }
+
+  @override
+  String get wordConversionDisclaimer =>
+      'Văn bản và đoạn văn đã được chuyển đổi trên thiết bị này. Hình ảnh và bố cục phức tạp có thể khác.';
+
+  @override
+  String renameFileType(String fileType) {
+    return 'Đổi tên $fileType';
+  }
+
+  @override
+  String savedBytes(String size) {
+    return 'Đã tiết kiệm $size';
+  }
+
+  @override
+  String get noSpaceSaved => 'Không tiết kiệm dung lượng';
+
+  @override
+  String reductionPercent(String percent) {
+    return 'Giảm $percent%';
+  }
+
+  @override
+  String get outputLargerThanOriginal => 'Tệp đầu ra lớn hơn bản gốc';
+
+  @override
+  String get outputUnchanged => 'Kích thước đầu ra không đổi';
+
+  @override
+  String get originalPdfLabel => 'PDF gốc';
+
+  @override
+  String get originalSizeLabel => 'Kích thước gốc';
+
+  @override
+  String get compressedSizeLabel => 'Kích thước đã nén';
+
+  @override
+  String get spaceSavedLabel => 'Dung lượng đã tiết kiệm';
+
+  @override
+  String get reductionLabel => 'Mức giảm';
+
+  @override
+  String get convertedImagePreview => 'Xem trước ảnh đã chuyển đổi';
+
+  @override
+  String get sourcePdfPreview => 'Xem trước PDF nguồn';
+
+  @override
+  String fileTypeRenamed(String fileType) {
+    return 'Đã đổi tên $fileType thành công';
+  }
+
+  @override
+  String fileTypeAlreadyExists(String fileType) {
+    return 'Đã có $fileType với tên này';
+  }
+
+  @override
+  String generatedFileMissing(String fileType) {
+    return 'Không tìm thấy $fileType đã tạo';
+  }
+
+  @override
+  String get pdfHasNoPages => 'PDF không có trang nào';
+
+  @override
+  String get pdfPreviewRenderFailed => 'Không thể hiển thị bản xem trước PDF';
+
+  @override
+  String get pdfPreviewEncodeFailed => 'Không thể mã hóa bản xem trước PDF';
+
+  @override
+  String get invalidFileNameCharacters => 'Tên tệp chứa ký tự không hợp lệ';
+
+  @override
+  String get renameUnavailable => 'Không thể đổi tên trên thiết bị này';
+
+  @override
+  String get pdfUnavailable => 'Không có tệp PDF';
+
+  @override
+  String get downloadsUnavailable => 'Không thể mở Tải xuống';
+
+  @override
+  String get fileManagerUnavailable =>
+      'Trình quản lý tệp không khả dụng trên thiết bị này';
+
+  @override
+  String get openFileInAppFailed => 'Không thể mở tệp trong ứng dụng này';
+
+  @override
+  String get compressionLabel => 'Nén';
+
+  @override
+  String get compressedSuccessfully => 'Đã nén thành công';
+
+  @override
+  String get imagesConvertedSuccessfully => 'Đã chuyển đổi ảnh thành công';
+
+  @override
+  String couldNotRenameFileType(String fileType) {
+    return 'Không thể đổi tên $fileType';
+  }
+
+  @override
+  String get saveChanges => 'Lưu thay đổi';
+
+  @override
+  String get addPages => 'Thêm trang';
+
+  @override
+  String pageNumber(int number) {
+    return 'Trang $number';
+  }
+
+  @override
+  String get couldNotAccessStorage => 'Không thể truy cập bộ nhớ.';
+
+  @override
+  String get pdfNoLongerAvailable => 'PDF này không còn khả dụng.';
+
+  @override
+  String get unableToOpenThisPdf => 'Không thể mở PDF này.';
+
+  @override
+  String get storageAccessNeededToShowPdfs =>
+      'Cần quyền truy cập bộ nhớ để hiển thị PDF';
+
+  @override
+  String get noPdfFilesFound => 'Không tìm thấy tệp PDF nào';
+
+  @override
+  String get noMatchingPdfsFound => 'Không tìm thấy tệp PDF phù hợp';
 }

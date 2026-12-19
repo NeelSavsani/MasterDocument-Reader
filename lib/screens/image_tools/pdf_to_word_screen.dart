@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/all_files_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
@@ -92,7 +93,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
         pdfs = _pdfsFrom(documents);
       }
     } catch (error) {
-      debugPrint('Could not load PDFs for conversion: $error');
+      debugPrint('PDF_TO_WORD_DOCUMENT_LOAD_FAILED: $error');
     }
     if (!mounted) return;
     setState(() {
@@ -111,7 +112,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
             _bookmarkedPaths.addAll(bookmarks.map((document) => document.path)),
       );
     } catch (error) {
-      debugPrint('Could not load PDF bookmarks: $error');
+      debugPrint('PDF_TO_WORD_BOOKMARKS_LOAD_FAILED: $error');
     }
   }
 
@@ -122,10 +123,10 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
       if (!mounted) return;
       await _loadDocuments();
     } catch (error) {
-      debugPrint('Could not request PDF access: $error');
+      debugPrint('PDF_TO_WORD_ACCESS_REQUEST_FAILED: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not access storage.')),
+          SnackBar(content: Text(context.l10n.couldNotAccessStorage)),
         );
       }
     } finally {
@@ -154,7 +155,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to update bookmark.')),
+        SnackBar(content: Text(context.l10n.unableToUpdateBookmark)),
       );
     }
   }
@@ -164,7 +165,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
       if (!await File(document.path).exists()) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This PDF is no longer available.')),
+          SnackBar(content: Text(context.l10n.pdfNoLongerAvailable)),
         );
         await _loadDocuments(forceRefresh: true);
         return;
@@ -181,11 +182,11 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
         ),
       );
     } catch (error) {
-      debugPrint('Could not open selected PDF: $error');
+      debugPrint('PDF_TO_WORD_OPEN_FAILED: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Unable to open this PDF.')));
+      ).showSnackBar(SnackBar(content: Text(context.l10n.unableToOpenThisPdf)));
     }
   }
 
@@ -233,8 +234,8 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
                                 color: AppTheme.textPrimaryOf(context),
                               ),
                               cursorColor: AppColors.selectedBlue,
-                              decoration: const InputDecoration(
-                                hintText: 'Search PDFs',
+                              decoration: InputDecoration(
+                                hintText: context.l10n.searchPdfs,
                                 hintStyle: TextStyle(color: AppColors.mainGrey),
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
@@ -243,7 +244,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
                               ),
                             )
                           : Text(
-                              'PDF To Word',
+                              context.l10n.toolPdfToWord,
                               style: TextStyle(
                                 color: AppTheme.textPrimaryOf(context),
                                 fontSize: 18,
@@ -253,7 +254,9 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
                     ),
                     IconButton(
                       onPressed: _toggleSearch,
-                      tooltip: _isSearchOpen ? 'Close search' : 'Search',
+                      tooltip: _isSearchOpen
+                          ? context.l10n.closeSearch
+                          : context.l10n.search,
                       icon: Icon(
                         _isSearchOpen ? Icons.close : Icons.search,
                         color: AppTheme.textPrimaryOf(context),
@@ -286,10 +289,10 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
     }
     if (!_hasAccess) {
       return _PdfSelectionEmptyState(
-        message: 'Storage access is needed to show PDFs',
+        message: context.l10n.storageAccessNeededToShowPdfs,
         buttonLabel: _isRequestingAccess
-            ? 'Waiting for access…'
-            : 'Allow storage access',
+            ? context.l10n.waitingForAccess
+            : context.l10n.allowStorageAccess,
         onPressed: _isRequestingAccess ? null : _requestAccess,
       );
     }
@@ -303,8 +306,8 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
             child: Center(
               child: Text(
                 _searchController.text.trim().isEmpty
-                    ? 'No PDF files found'
-                    : 'No matching PDFs found',
+                    ? context.l10n.noPdfFilesFound
+                    : context.l10n.noMatchingPdfsFound,
                 style: const TextStyle(color: AppColors.mainGrey, fontSize: 14),
               ),
             ),

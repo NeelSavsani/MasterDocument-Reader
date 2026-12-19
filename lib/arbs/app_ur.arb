@@ -274,5 +274,138 @@
   "couldNotExportDoodle": "ڈوڈل برآمد نہیں ہو سکا۔",
   "couldNotFinishProcessingImages": "تصاویر کی پروسیسنگ مکمل نہیں ہو سکی۔",
   "couldNotOpenDoodleEditor": "ڈوڈل ایڈیٹر نہیں کھل سکا۔",
-  "couldNotOpenTextEditor": "ٹیکسٹ ایڈیٹر نہیں کھل سکا۔"
+  "couldNotOpenTextEditor": "ٹیکسٹ ایڈیٹر نہیں کھل سکا۔",
+  "brushSize": "برش کا سائز",
+  "createSignature": "دستخط بنائیں",
+  "discardChangesTitle": "تبدیلیاں مسترد کریں؟",
+  "unsavedEditsMessage": "آپ کی دستاویز کی تبدیلیاں محفوظ نہیں ہوئیں۔",
+  "splitMethod": "تقسیم کا طریقہ",
+  "intervalSettings": "وقفے کی ترتیبات",
+  "convertedSuccessfully": "کامیابی سے تبدیل ہوگیا",
+  "continueAction": "جاری رکھیں",
+  "selectPages": "صفحات منتخب کریں",
+  "applyToAll": "سب پر لاگو کریں",
+  "tapToEnter": "درج کرنے کے لیے ٹیپ کریں",
+  "opacity": "دھندلاپن",
+  "fontSize": "فونٹ کا سائز",
+  "selectedImagesLabel": "منتخب کردہ تصاویر:",
+  "brushTool": "برش",
+  "lineTool": "لکیر",
+  "arrowTool": "تیر",
+  "rectangleTool": "مستطیل",
+  "roundedRectangleTool": "گول کونوں والا مستطیل",
+  "circleTool": "دائرہ",
+  "starTool": "ستارہ",
+  "triangleTool": "مثلث",
+  "sizeLabel": "سائز",
+  "pdfNameAlreadyExists": "اس نام کی PDF پہلے سے موجود ہے۔ دوسرا نام منتخب کریں۔",
+  "longPressToSort": "دستی ترتیب کے لیے دیر تک دبائیں",
+  "keepOnePage": "PDF محفوظ کرنے کے لیے کم از کم ایک صفحہ رکھیں۔",
+  "addOneImage": "PDF بنانے کے لیے کم از کم ایک تصویر شامل کریں۔",
+  "chooseAlbum": "البم منتخب کریں",
+  "editorTips": "ایڈیٹر کی تجاویز",
+  "editorTipsDescription": "متن، تصاویر، آزادانہ تشریحات یا دستخط شامل کرنے کے لیے ٹول بار استعمال کریں۔ کسی شے کو منتخب کرنے کے لیے اسے ٹیپ کریں، منتقل کرنے کے لیے کھینچیں، اور سائز بدلنے کے لیے کونے کا ہینڈل استعمال کریں۔ واپس اور دوبارہ کے اختیارات اوپر ہیں۔ PDF بنانے کے لیے تصدیق کریں۔",
+  "pageOfTotal": "صفحہ {current} از {total}",
+  "@pageOfTotal": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToEdit": "ترمیم کرنے کے لیے ٹیپ کریں",
+  "imagesGenerated": "{count} تصاویر بنائی گئیں",
+  "wordConversionDisclaimer": "متن اور پیراگراف اس آلے پر تبدیل کیے گئے۔ تصاویر اور پیچیدہ لے آؤٹ مختلف ہو سکتے ہیں۔",
+  "renameFileType": "{fileType} کا نام تبدیل کریں",
+  "savedBytes": "{size} محفوظ ہوئے",
+  "noSpaceSaved": "کوئی جگہ محفوظ نہیں ہوئی",
+  "reductionPercent": "{percent}% کمی",
+  "outputLargerThanOriginal": "نتیجہ اصل سے بڑا ہے",
+  "outputUnchanged": "نتیجے کا سائز تبدیل نہیں ہوا",
+  "originalPdfLabel": "اصل PDF",
+  "originalSizeLabel": "اصل سائز",
+  "compressedSizeLabel": "کمپریسڈ سائز",
+  "spaceSavedLabel": "محفوظ جگہ",
+  "reductionLabel": "کمی",
+  "@imagesGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@renameFileType": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@savedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@reductionPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "convertedImagePreview": "تبدیل شدہ تصویر کا پیش منظر",
+  "sourcePdfPreview": "ماخذ PDF کا پیش منظر",
+  "fileTypeRenamed": "{fileType} کا نام کامیابی سے تبدیل ہوگیا",
+  "fileTypeAlreadyExists": "اس نام کی {fileType} پہلے سے موجود ہے",
+  "@fileTypeRenamed": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileTypeAlreadyExists": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "generatedFileMissing": "بنائی گئی {fileType} نہیں ملی",
+  "pdfHasNoPages": "PDF میں صفحات نہیں ہیں",
+  "pdfPreviewRenderFailed": "PDF کا پیش منظر نہیں دکھایا جا سکا",
+  "pdfPreviewEncodeFailed": "PDF کے پیش منظر کو انکوڈ نہیں کیا جا سکا",
+  "invalidFileNameCharacters": "فائل کے نام میں نامعتبر حروف ہیں",
+  "renameUnavailable": "اس آلے پر نام تبدیل کرنا دستیاب نہیں",
+  "pdfUnavailable": "PDF فائل دستیاب نہیں",
+  "downloadsUnavailable": "ڈاؤن لوڈز نہیں کھل سکے",
+  "fileManagerUnavailable": "اس آلے پر فائل مینیجر دستیاب نہیں",
+  "openFileInAppFailed": "اس ایپ میں فائل نہیں کھل سکی",
+  "@generatedFileMissing": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "compressionLabel": "کمپریشن",
+  "compressedSuccessfully": "کامیابی سے کمپریس ہوگیا",
+  "imagesConvertedSuccessfully": "تصاویر کامیابی سے تبدیل ہوگئیں",
+  "couldNotRenameFileType": "{fileType} کا نام تبدیل نہیں کیا جا سکا",
+  "@couldNotRenameFileType": {"placeholders": {"fileType": {"type": "String"}}},
+  "saveChanges": "تبدیلیاں محفوظ کریں",
+  "addPages": "صفحات شامل کریں",
+  "pageNumber": "صفحہ {number}",
+  "@pageNumber": {"placeholders": {"number": {"type": "int"}}},
+  "couldNotAccessStorage": "اسٹوریج تک رسائی حاصل نہیں ہو سکی۔",
+  "pdfNoLongerAvailable": "یہ PDF اب دستیاب نہیں ہے۔",
+  "unableToOpenThisPdf": "یہ PDF نہیں کھل سکی۔",
+  "storageAccessNeededToShowPdfs": "PDF دکھانے کے لیے اسٹوریج تک رسائی ضروری ہے",
+  "noPdfFilesFound": "کوئی PDF فائل نہیں ملی",
+  "noMatchingPdfsFound": "کوئی مماثل PDF فائل نہیں ملی"
 }

@@ -109,64 +109,58 @@ class PdfAnnotationControls extends StatelessWidget {
                     icon: Icon(Icons.redo, color: muted),
                   ),
                 Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Row(
-                        children: [
-                          for (final swatch in palette)
-                            GestureDetector(
-                              onTap: () {
-                                onColorChanged(swatch);
-                                onEraseModeChanged(false);
-                                _activateDrawingMode();
-                              },
-                              child: Container(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 4,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      children: [
+                        for (final swatch in palette)
+                          GestureDetector(
+                            onTap: () {
+                              onColorChanged(swatch);
+                              onEraseModeChanged(false);
+                              _activateDrawingMode();
+                            },
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: 23,
+                              height: 23,
+                              decoration: BoxDecoration(
+                                color: swatch,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppTheme.outlineOf(context),
+                                  width: hasSelectedColor && swatch == color
+                                      ? 1.5
+                                      : 1,
                                 ),
-                                width: 23,
-                                height: 23,
-                                decoration: BoxDecoration(
-                                  color: swatch,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppTheme.outlineOf(context),
-                                    width:
-                                        hasSelectedColor &&
-                                            swatch == color
-                                        ? 1.5
-                                        : 1,
-                                  ),
-                                ),
-                                child:
-                                    hasSelectedColor &&
-                                        swatch == color
-                                    ? Icon(
-                                        Icons.check,
-                                        size: 14,
-                                        color: swatch.computeLuminance() > .5
-                                            ? Colors.black
-                                            : Colors.white,
-                                      )
-                                    : null,
                               ),
+                              child: hasSelectedColor && swatch == color
+                                  ? Icon(
+                                      Icons.check,
+                                      size: 14,
+                                      color: swatch.computeLuminance() > .5
+                                          ? Colors.black
+                                          : Colors.white,
+                                    )
+                                  : null,
                             ),
-                          AppColorPickerButton(
-                            size: 26,
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            tooltip: context.l10n.customColor,
-                            onTap: () => _chooseCustomColor(context),
-                            isCustomSelected:
-                                hasSelectedColor &&
-                                !palette.any(
-                                  (c) => c.toARGB32() == color.toARGB32(),
-                                ),
                           ),
-                        ],
-                      ),
+                        AppColorPickerButton(
+                          size: 26,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          tooltip: context.l10n.customColor,
+                          onTap: () => _chooseCustomColor(context),
+                          isCustomSelected:
+                              hasSelectedColor &&
+                              !palette.any(
+                                (c) => c.toARGB32() == color.toARGB32(),
+                              ),
+                        ),
+                      ],
                     ),
                   ),
+                ),
                 IconButton(
                   tooltip: context.l10n.eraser,
                   onPressed: () {
@@ -197,7 +191,7 @@ class PdfAnnotationControls extends StatelessWidget {
             ),
           ),
           EditorValueSliderRow(
-            label: eraseMode ? 'Eraser size' : 'Brush size',
+            label: eraseMode ? context.l10n.eraser : context.l10n.brushSize,
             value: eraseMode ? eraserSize : brushSize,
             min: 2,
             max: 20,

@@ -735,4 +735,246 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotOpenTextEditor => 'Could not open the text editor.';
+
+  @override
+  String get brushSize => 'Brush size';
+
+  @override
+  String get createSignature => 'Create signature';
+
+  @override
+  String get discardChangesTitle => 'Discard changes?';
+
+  @override
+  String get unsavedEditsMessage => 'Your document edits have not been saved.';
+
+  @override
+  String get splitMethod => 'Split method';
+
+  @override
+  String get intervalSettings => 'Interval settings';
+
+  @override
+  String get convertedSuccessfully => 'Converted Successfully';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get selectPages => 'Select pages';
+
+  @override
+  String get applyToAll => 'Apply to all';
+
+  @override
+  String get tapToEnter => 'Tap to enter';
+
+  @override
+  String get opacity => 'Opacity';
+
+  @override
+  String get fontSize => 'Font size';
+
+  @override
+  String get selectedImagesLabel => 'Selected Images:';
+
+  @override
+  String get brushTool => 'Brush';
+
+  @override
+  String get lineTool => 'Line';
+
+  @override
+  String get arrowTool => 'Arrow';
+
+  @override
+  String get rectangleTool => 'Rectangle';
+
+  @override
+  String get roundedRectangleTool => 'Rounded Rectangle';
+
+  @override
+  String get circleTool => 'Circle';
+
+  @override
+  String get starTool => 'Star';
+
+  @override
+  String get triangleTool => 'Triangle';
+
+  @override
+  String get sizeLabel => 'Size';
+
+  @override
+  String get pdfNameAlreadyExists =>
+      'A PDF with this name already exists. Choose another name.';
+
+  @override
+  String get longPressToSort => 'Long press to sort manually';
+
+  @override
+  String get keepOnePage => 'Keep at least one page to save the PDF.';
+
+  @override
+  String get addOneImage => 'Add at least one image to create a PDF.';
+
+  @override
+  String get chooseAlbum => 'Choose an album';
+
+  @override
+  String get editorTips => 'Editor tips';
+
+  @override
+  String get editorTipsDescription =>
+      'Use the toolbar to add text, images, freehand annotations, or a signature. Tap an object to select it, drag it to move it, and use its corner handle to resize it. Undo and redo are in the top bar. Confirm to create your PDF.';
+
+  @override
+  String pageOfTotal(int current, int total) {
+    return 'Page $current of $total';
+  }
+
+  @override
+  String get tapToEdit => 'Tap to edit';
+
+  @override
+  String imagesGenerated(int count) {
+    return '$count images generated';
+  }
+
+  @override
+  String get wordConversionDisclaimer =>
+      'Text and paragraphs were converted on this device. Images and complex layouts may differ.';
+
+  @override
+  String renameFileType(String fileType) {
+    return 'Rename $fileType';
+  }
+
+  @override
+  String savedBytes(String size) {
+    return 'Saved $size';
+  }
+
+  @override
+  String get noSpaceSaved => 'No space saved';
+
+  @override
+  String reductionPercent(String percent) {
+    return '$percent% reduction';
+  }
+
+  @override
+  String get outputLargerThanOriginal => 'Output is larger than the original';
+
+  @override
+  String get outputUnchanged => 'Output size is unchanged';
+
+  @override
+  String get originalPdfLabel => 'Original PDF';
+
+  @override
+  String get originalSizeLabel => 'Original size';
+
+  @override
+  String get compressedSizeLabel => 'Compressed size';
+
+  @override
+  String get spaceSavedLabel => 'Space saved';
+
+  @override
+  String get reductionLabel => 'Reduction';
+
+  @override
+  String get convertedImagePreview => 'Converted image preview';
+
+  @override
+  String get sourcePdfPreview => 'Source PDF preview';
+
+  @override
+  String fileTypeRenamed(String fileType) {
+    return '$fileType renamed successfully';
+  }
+
+  @override
+  String fileTypeAlreadyExists(String fileType) {
+    return 'A $fileType with that name already exists';
+  }
+
+  @override
+  String generatedFileMissing(String fileType) {
+    return 'Generated $fileType not found';
+  }
+
+  @override
+  String get pdfHasNoPages => 'The PDF has no pages';
+
+  @override
+  String get pdfPreviewRenderFailed => 'Could not render PDF preview';
+
+  @override
+  String get pdfPreviewEncodeFailed => 'Could not encode PDF preview';
+
+  @override
+  String get invalidFileNameCharacters =>
+      'The file name contains invalid characters';
+
+  @override
+  String get renameUnavailable => 'Renaming is unavailable on this device';
+
+  @override
+  String get pdfUnavailable => 'PDF file is unavailable';
+
+  @override
+  String get downloadsUnavailable => 'Could not open Downloads';
+
+  @override
+  String get fileManagerUnavailable =>
+      'File manager is unavailable on this device';
+
+  @override
+  String get openFileInAppFailed => 'Could not open the file in this app';
+
+  @override
+  String get compressionLabel => 'Compression';
+
+  @override
+  String get compressedSuccessfully => 'Compressed Successfully';
+
+  @override
+  String get imagesConvertedSuccessfully => 'Images Converted Successfully';
+
+  @override
+  String couldNotRenameFileType(String fileType) {
+    return 'Could not rename the $fileType';
+  }
+
+  @override
+  String get saveChanges => 'Save Changes';
+
+  @override
+  String get addPages => 'Add Pages';
+
+  @override
+  String pageNumber(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String get couldNotAccessStorage => 'Could not access storage.';
+
+  @override
+  String get pdfNoLongerAvailable => 'This PDF is no longer available.';
+
+  @override
+  String get unableToOpenThisPdf => 'Unable to open this PDF.';
+
+  @override
+  String get storageAccessNeededToShowPdfs =>
+      'Storage access is needed to show PDFs';
+
+  @override
+  String get noPdfFilesFound => 'No PDF files found';
+
+  @override
+  String get noMatchingPdfsFound => 'No matching PDFs found';
 }

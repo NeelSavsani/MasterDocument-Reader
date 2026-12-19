@@ -1519,6 +1519,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the text editor.'**
   String get couldNotOpenTextEditor;
+
+  /// No description provided for @brushSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush size'**
+  String get brushSize;
+
+  /// No description provided for @createSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Create signature'**
+  String get createSignature;
+
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @unsavedEditsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your document edits have not been saved.'**
+  String get unsavedEditsMessage;
+
+  /// No description provided for @splitMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Split method'**
+  String get splitMethod;
+
+  /// No description provided for @intervalSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval settings'**
+  String get intervalSettings;
+
+  /// No description provided for @convertedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Converted Successfully'**
+  String get convertedSuccessfully;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// No description provided for @selectPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Select pages'**
+  String get selectPages;
+
+  /// No description provided for @applyToAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all'**
+  String get applyToAll;
+
+  /// No description provided for @tapToEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to enter'**
+  String get tapToEnter;
+
+  /// No description provided for @opacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity'**
+  String get opacity;
+
+  /// No description provided for @fontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get fontSize;
+
+  /// No description provided for @selectedImagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected Images:'**
+  String get selectedImagesLabel;
+
+  /// No description provided for @brushTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush'**
+  String get brushTool;
+
+  /// No description provided for @lineTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get lineTool;
+
+  /// No description provided for @arrowTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get arrowTool;
+
+  /// No description provided for @rectangleTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle'**
+  String get rectangleTool;
+
+  /// No description provided for @roundedRectangleTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded Rectangle'**
+  String get roundedRectangleTool;
+
+  /// No description provided for @circleTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get circleTool;
+
+  /// No description provided for @starTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get starTool;
+
+  /// No description provided for @triangleTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get triangleTool;
+
+  /// No description provided for @sizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get sizeLabel;
+
+  /// No description provided for @pdfNameAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF with this name already exists. Choose another name.'**
+  String get pdfNameAlreadyExists;
+
+  /// No description provided for @longPressToSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Long press to sort manually'**
+  String get longPressToSort;
+
+  /// No description provided for @keepOnePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least one page to save the PDF.'**
+  String get keepOnePage;
+
+  /// No description provided for @addOneImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one image to create a PDF.'**
+  String get addOneImage;
+
+  /// No description provided for @chooseAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an album'**
+  String get chooseAlbum;
+
+  /// No description provided for @editorTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor tips'**
+  String get editorTips;
+
+  /// No description provided for @editorTipsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the toolbar to add text, images, freehand annotations, or a signature. Tap an object to select it, drag it to move it, and use its corner handle to resize it. Undo and redo are in the top bar. Confirm to create your PDF.'**
+  String get editorTipsDescription;
+
+  /// No description provided for @pageOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {current} of {total}'**
+  String pageOfTotal(int current, int total);
+
+  /// No description provided for @tapToEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to edit'**
+  String get tapToEdit;
+
+  /// No description provided for @imagesGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} images generated'**
+  String imagesGenerated(int count);
+
+  /// No description provided for @wordConversionDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Text and paragraphs were converted on this device. Images and complex layouts may differ.'**
+  String get wordConversionDisclaimer;
+
+  /// No description provided for @renameFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename {fileType}'**
+  String renameFileType(String fileType);
+
+  /// No description provided for @savedBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {size}'**
+  String savedBytes(String size);
+
+  /// No description provided for @noSpaceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No space saved'**
+  String get noSpaceSaved;
+
+  /// No description provided for @reductionPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% reduction'**
+  String reductionPercent(String percent);
+
+  /// No description provided for @outputLargerThanOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Output is larger than the original'**
+  String get outputLargerThanOriginal;
+
+  /// No description provided for @outputUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Output size is unchanged'**
+  String get outputUnchanged;
+
+  /// No description provided for @originalPdfLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Original PDF'**
+  String get originalPdfLabel;
+
+  /// No description provided for @originalSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Original size'**
+  String get originalSizeLabel;
+
+  /// No description provided for @compressedSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Compressed size'**
+  String get compressedSizeLabel;
+
+  /// No description provided for @spaceSavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Space saved'**
+  String get spaceSavedLabel;
+
+  /// No description provided for @reductionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduction'**
+  String get reductionLabel;
+
+  /// No description provided for @convertedImagePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Converted image preview'**
+  String get convertedImagePreview;
+
+  /// No description provided for @sourcePdfPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Source PDF preview'**
+  String get sourcePdfPreview;
+
+  /// No description provided for @fileTypeRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{fileType} renamed successfully'**
+  String fileTypeRenamed(String fileType);
+
+  /// No description provided for @fileTypeAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A {fileType} with that name already exists'**
+  String fileTypeAlreadyExists(String fileType);
+
+  /// No description provided for @generatedFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated {fileType} not found'**
+  String generatedFileMissing(String fileType);
+
+  /// No description provided for @pdfHasNoPages.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF has no pages'**
+  String get pdfHasNoPages;
+
+  /// No description provided for @pdfPreviewRenderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not render PDF preview'**
+  String get pdfPreviewRenderFailed;
+
+  /// No description provided for @pdfPreviewEncodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not encode PDF preview'**
+  String get pdfPreviewEncodeFailed;
+
+  /// No description provided for @invalidFileNameCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'The file name contains invalid characters'**
+  String get invalidFileNameCharacters;
+
+  /// No description provided for @renameUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Renaming is unavailable on this device'**
+  String get renameUnavailable;
+
+  /// No description provided for @pdfUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF file is unavailable'**
+  String get pdfUnavailable;
+
+  /// No description provided for @downloadsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Downloads'**
+  String get downloadsUnavailable;
+
+  /// No description provided for @fileManagerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'File manager is unavailable on this device'**
+  String get fileManagerUnavailable;
+
+  /// No description provided for @openFileInAppFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the file in this app'**
+  String get openFileInAppFailed;
+
+  /// No description provided for @compressionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Compression'**
+  String get compressionLabel;
+
+  /// No description provided for @compressedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Compressed Successfully'**
+  String get compressedSuccessfully;
+
+  /// No description provided for @imagesConvertedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Images Converted Successfully'**
+  String get imagesConvertedSuccessfully;
+
+  /// No description provided for @couldNotRenameFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rename the {fileType}'**
+  String couldNotRenameFileType(String fileType);
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get saveChanges;
+
+  /// No description provided for @addPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Pages'**
+  String get addPages;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {number}'**
+  String pageNumber(int number);
+
+  /// No description provided for @couldNotAccessStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not access storage.'**
+  String get couldNotAccessStorage;
+
+  /// No description provided for @pdfNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is no longer available.'**
+  String get pdfNoLongerAvailable;
+
+  /// No description provided for @unableToOpenThisPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open this PDF.'**
+  String get unableToOpenThisPdf;
+
+  /// No description provided for @storageAccessNeededToShowPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage access is needed to show PDFs'**
+  String get storageAccessNeededToShowPdfs;
+
+  /// No description provided for @noPdfFilesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDF files found'**
+  String get noPdfFilesFound;
+
+  /// No description provided for @noMatchingPdfsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching PDFs found'**
+  String get noMatchingPdfsFound;
 }
 
 class _AppLocalizationsDelegate

@@ -756,4 +756,255 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get couldNotOpenTextEditor =>
       'Texteditor konnte nicht geöffnet werden.';
+
+  @override
+  String get brushSize => 'Pinselgröße';
+
+  @override
+  String get createSignature => 'Unterschrift erstellen';
+
+  @override
+  String get discardChangesTitle => 'Änderungen verwerfen?';
+
+  @override
+  String get unsavedEditsMessage =>
+      'Ihre Dokumentänderungen wurden nicht gespeichert.';
+
+  @override
+  String get splitMethod => 'Teilungsmethode';
+
+  @override
+  String get intervalSettings => 'Intervalleinstellungen';
+
+  @override
+  String get convertedSuccessfully => 'Erfolgreich konvertiert';
+
+  @override
+  String get continueAction => 'Weiter';
+
+  @override
+  String get selectPages => 'Seiten auswählen';
+
+  @override
+  String get applyToAll => 'Auf alle anwenden';
+
+  @override
+  String get tapToEnter => 'Zum Eingeben tippen';
+
+  @override
+  String get opacity => 'Deckkraft';
+
+  @override
+  String get fontSize => 'Schriftgröße';
+
+  @override
+  String get selectedImagesLabel => 'Ausgewählte Bilder:';
+
+  @override
+  String get brushTool => 'Pinsel';
+
+  @override
+  String get lineTool => 'Linie';
+
+  @override
+  String get arrowTool => 'Pfeil';
+
+  @override
+  String get rectangleTool => 'Rechteck';
+
+  @override
+  String get roundedRectangleTool => 'Abgerundetes Rechteck';
+
+  @override
+  String get circleTool => 'Kreis';
+
+  @override
+  String get starTool => 'Stern';
+
+  @override
+  String get triangleTool => 'Dreieck';
+
+  @override
+  String get sizeLabel => 'Größe';
+
+  @override
+  String get pdfNameAlreadyExists =>
+      'Eine PDF-Datei mit diesem Namen ist bereits vorhanden. Wähle einen anderen Namen.';
+
+  @override
+  String get longPressToSort => 'Zum manuellen Sortieren lange drücken';
+
+  @override
+  String get keepOnePage =>
+      'Behalte mindestens eine Seite, um das PDF zu speichern.';
+
+  @override
+  String get addOneImage =>
+      'Füge mindestens ein Bild hinzu, um ein PDF zu erstellen.';
+
+  @override
+  String get chooseAlbum => 'Album auswählen';
+
+  @override
+  String get editorTips => 'Tipps zum Editor';
+
+  @override
+  String get editorTipsDescription =>
+      'Verwende die Werkzeugleiste, um Text, Bilder, Freihandnotizen oder eine Unterschrift hinzuzufügen. Tippe auf ein Objekt, um es auszuwählen, ziehe es zum Verschieben und nutze den Eckgriff zum Ändern der Größe. Rückgängig und Wiederholen befinden sich oben. Bestätige, um dein PDF zu erstellen.';
+
+  @override
+  String pageOfTotal(int current, int total) {
+    return 'Seite $current von $total';
+  }
+
+  @override
+  String get tapToEdit => 'Zum Bearbeiten tippen';
+
+  @override
+  String imagesGenerated(int count) {
+    return '$count Bilder erstellt';
+  }
+
+  @override
+  String get wordConversionDisclaimer =>
+      'Text und Absätze wurden auf diesem Gerät konvertiert. Bilder und komplexe Layouts können abweichen.';
+
+  @override
+  String renameFileType(String fileType) {
+    return '$fileType umbenennen';
+  }
+
+  @override
+  String savedBytes(String size) {
+    return '$size gespart';
+  }
+
+  @override
+  String get noSpaceSaved => 'Kein Speicherplatz gespart';
+
+  @override
+  String reductionPercent(String percent) {
+    return '$percent% Reduzierung';
+  }
+
+  @override
+  String get outputLargerThanOriginal => 'Ausgabe ist größer als das Original';
+
+  @override
+  String get outputUnchanged => 'Ausgabegröße ist unverändert';
+
+  @override
+  String get originalPdfLabel => 'Original-PDF';
+
+  @override
+  String get originalSizeLabel => 'Originalgröße';
+
+  @override
+  String get compressedSizeLabel => 'Komprimierte Größe';
+
+  @override
+  String get spaceSavedLabel => 'Gespeicherter Speicherplatz';
+
+  @override
+  String get reductionLabel => 'Reduzierung';
+
+  @override
+  String get convertedImagePreview => 'Vorschau des konvertierten Bildes';
+
+  @override
+  String get sourcePdfPreview => 'Vorschau der Quell-PDF';
+
+  @override
+  String fileTypeRenamed(String fileType) {
+    return '$fileType wurde erfolgreich umbenannt';
+  }
+
+  @override
+  String fileTypeAlreadyExists(String fileType) {
+    return 'Eine Datei dieses Typs mit diesem Namen ist bereits vorhanden';
+  }
+
+  @override
+  String generatedFileMissing(String fileType) {
+    return 'Erstellte $fileType nicht gefunden';
+  }
+
+  @override
+  String get pdfHasNoPages => 'Das PDF enthält keine Seiten';
+
+  @override
+  String get pdfPreviewRenderFailed =>
+      'PDF-Vorschau konnte nicht gerendert werden';
+
+  @override
+  String get pdfPreviewEncodeFailed =>
+      'PDF-Vorschau konnte nicht codiert werden';
+
+  @override
+  String get invalidFileNameCharacters =>
+      'Der Dateiname enthält ungültige Zeichen';
+
+  @override
+  String get renameUnavailable =>
+      'Umbenennen ist auf diesem Gerät nicht verfügbar';
+
+  @override
+  String get pdfUnavailable => 'PDF-Datei ist nicht verfügbar';
+
+  @override
+  String get downloadsUnavailable => 'Downloads konnten nicht geöffnet werden';
+
+  @override
+  String get fileManagerUnavailable =>
+      'Dateimanager ist auf diesem Gerät nicht verfügbar';
+
+  @override
+  String get openFileInAppFailed =>
+      'Datei konnte in dieser App nicht geöffnet werden';
+
+  @override
+  String get compressionLabel => 'Komprimierung';
+
+  @override
+  String get compressedSuccessfully => 'Komprimierung erfolgreich';
+
+  @override
+  String get imagesConvertedSuccessfully => 'Bilder erfolgreich konvertiert';
+
+  @override
+  String couldNotRenameFileType(String fileType) {
+    return '$fileType konnte nicht umbenannt werden';
+  }
+
+  @override
+  String get saveChanges => 'Änderungen speichern';
+
+  @override
+  String get addPages => 'Seiten hinzufügen';
+
+  @override
+  String pageNumber(int number) {
+    return 'Seite $number';
+  }
+
+  @override
+  String get couldNotAccessStorage => 'Zugriff auf den Speicher nicht möglich.';
+
+  @override
+  String get pdfNoLongerAvailable =>
+      'Diese PDF-Datei ist nicht mehr verfügbar.';
+
+  @override
+  String get unableToOpenThisPdf =>
+      'Diese PDF-Datei konnte nicht geöffnet werden.';
+
+  @override
+  String get storageAccessNeededToShowPdfs =>
+      'Zum Anzeigen von PDFs ist Speicherzugriff erforderlich';
+
+  @override
+  String get noPdfFilesFound => 'Keine PDF-Dateien gefunden';
+
+  @override
+  String get noMatchingPdfsFound => 'Keine passenden PDF-Dateien gefunden';
 }

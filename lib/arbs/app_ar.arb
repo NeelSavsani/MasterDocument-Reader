@@ -274,5 +274,138 @@
   "couldNotExportDoodle": "تعذر تصدير الرسم.",
   "couldNotFinishProcessingImages": "تعذر إتمام معالجة الصور.",
   "couldNotOpenDoodleEditor": "تعذر فتح محرر الرسم.",
-  "couldNotOpenTextEditor": "تعذر فتح محرر النصوص."
+  "couldNotOpenTextEditor": "تعذر فتح محرر النصوص.",
+  "brushSize": "حجم الفرشاة",
+  "createSignature": "إنشاء توقيع",
+  "discardChangesTitle": "تجاهل التغييرات؟",
+  "unsavedEditsMessage": "لم يتم حفظ تعديلات المستند.",
+  "splitMethod": "طريقة التقسيم",
+  "intervalSettings": "إعدادات الفاصل",
+  "convertedSuccessfully": "تم التحويل بنجاح",
+  "continueAction": "متابعة",
+  "selectPages": "اختيار الصفحات",
+  "applyToAll": "تطبيق على الكل",
+  "tapToEnter": "اضغط للإدخال",
+  "opacity": "العتامة",
+  "fontSize": "حجم الخط",
+  "selectedImagesLabel": "الصور المحددة:",
+  "brushTool": "فرشاة",
+  "lineTool": "خط",
+  "arrowTool": "سهم",
+  "rectangleTool": "مستطيل",
+  "roundedRectangleTool": "مستطيل بزوايا مستديرة",
+  "circleTool": "دائرة",
+  "starTool": "نجمة",
+  "triangleTool": "مثلث",
+  "sizeLabel": "الحجم",
+  "pdfNameAlreadyExists": "يوجد ملف PDF بهذا الاسم بالفعل. اختر اسمًا آخر.",
+  "longPressToSort": "اضغط مطولاً للترتيب يدويًا",
+  "keepOnePage": "احتفظ بصفحة واحدة على الأقل لحفظ ملف PDF.",
+  "addOneImage": "أضف صورة واحدة على الأقل لإنشاء ملف PDF.",
+  "chooseAlbum": "اختيار ألبوم",
+  "editorTips": "نصائح المحرر",
+  "editorTipsDescription": "استخدم شريط الأدوات لإضافة نص أو صور أو تعليقات حرة أو توقيع. اضغط على عنصر لتحديده، واسحبه لتحريكه، واستخدم مقبض الزاوية لتغيير حجمه. يوجد التراجع والإعادة في الشريط العلوي. أكّد لإنشاء ملف PDF.",
+  "pageOfTotal": "الصفحة {current} من {total}",
+  "@pageOfTotal": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToEdit": "اضغط للتعديل",
+  "imagesGenerated": "تم إنشاء {count} صورة",
+  "wordConversionDisclaimer": "تم تحويل النص والفقرات على هذا الجهاز. قد تختلف الصور والتخطيطات المعقدة.",
+  "renameFileType": "إعادة تسمية {fileType}",
+  "savedBytes": "تم توفير {size}",
+  "noSpaceSaved": "لم يتم توفير مساحة",
+  "reductionPercent": "نسبة تقليل {percent}%",
+  "outputLargerThanOriginal": "حجم الناتج أكبر من الأصل",
+  "outputUnchanged": "حجم الناتج لم يتغير",
+  "originalPdfLabel": "ملف PDF الأصلي",
+  "originalSizeLabel": "الحجم الأصلي",
+  "compressedSizeLabel": "الحجم بعد الضغط",
+  "spaceSavedLabel": "المساحة الموفرة",
+  "reductionLabel": "التقليل",
+  "@imagesGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@renameFileType": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@savedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@reductionPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "convertedImagePreview": "معاينة الصورة المحوّلة",
+  "sourcePdfPreview": "معاينة ملف PDF المصدر",
+  "fileTypeRenamed": "تمت إعادة تسمية {fileType} بنجاح",
+  "fileTypeAlreadyExists": "يوجد {fileType} بهذا الاسم بالفعل",
+  "@fileTypeRenamed": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileTypeAlreadyExists": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "generatedFileMissing": "لم يتم العثور على {fileType} الذي تم إنشاؤه",
+  "pdfHasNoPages": "ملف PDF لا يحتوي على صفحات",
+  "pdfPreviewRenderFailed": "تعذر عرض معاينة PDF",
+  "pdfPreviewEncodeFailed": "تعذر ترميز معاينة PDF",
+  "invalidFileNameCharacters": "يحتوي اسم الملف على أحرف غير صالحة",
+  "renameUnavailable": "إعادة التسمية غير متاحة على هذا الجهاز",
+  "pdfUnavailable": "ملف PDF غير متاح",
+  "downloadsUnavailable": "تعذر فتح التنزيلات",
+  "fileManagerUnavailable": "مدير الملفات غير متاح على هذا الجهاز",
+  "openFileInAppFailed": "تعذر فتح الملف في هذا التطبيق",
+  "@generatedFileMissing": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "compressionLabel": "الضغط",
+  "compressedSuccessfully": "تم الضغط بنجاح",
+  "imagesConvertedSuccessfully": "تم تحويل الصور بنجاح",
+  "couldNotRenameFileType": "تعذّرت إعادة تسمية {fileType}",
+  "@couldNotRenameFileType": {"placeholders": {"fileType": {"type": "String"}}},
+  "saveChanges": "حفظ التغييرات",
+  "addPages": "إضافة صفحات",
+  "pageNumber": "الصفحة {number}",
+  "@pageNumber": {"placeholders": {"number": {"type": "int"}}},
+  "couldNotAccessStorage": "تعذر الوصول إلى مساحة التخزين.",
+  "pdfNoLongerAvailable": "ملف PDF هذا لم يعد متاحًا.",
+  "unableToOpenThisPdf": "تعذر فتح ملف PDF هذا.",
+  "storageAccessNeededToShowPdfs": "يلزم الوصول إلى مساحة التخزين لعرض ملفات PDF",
+  "noPdfFilesFound": "لم يتم العثور على ملفات PDF",
+  "noMatchingPdfsFound": "لم يتم العثور على ملفات PDF مطابقة"
 }

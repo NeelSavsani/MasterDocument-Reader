@@ -103,13 +103,15 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       }
       final previewPath = _isWord ? widget.sourcePdfPath : _filePath;
       if (previewPath == null || !await File(previewPath).exists()) {
-        throw FileSystemException('Generated $_fileTypeLabel not found.');
+        throw FileSystemException(
+          context.l10n.generatedFileMissing(_fileTypeLabel),
+        );
       }
       await pdfrxFlutterInitialize();
       final document = await PdfDocument.openFile(previewPath);
       try {
         if (document.pages.isEmpty) {
-          throw const FormatException('The PDF has no pages.');
+          throw FormatException(context.l10n.pdfHasNoPages);
         }
         final firstPage = document.pages.first;
         final aspectRatio = firstPage.width / firstPage.height;
@@ -118,11 +120,13 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
           fullHeight: 560 * firstPage.height / firstPage.width,
           backgroundColor: 0xFFFFFFFF,
         );
-        if (image == null) throw const FormatException('Could not render PDF.');
+        if (image == null) {
+          throw FormatException(context.l10n.pdfPreviewRenderFailed);
+        }
         try {
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
           if (data == null) {
-            throw const FormatException('Could not encode PDF preview.');
+            throw FormatException(context.l10n.pdfPreviewEncodeFailed);
           }
           if (mounted) {
             setState(() {
@@ -157,12 +161,12 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
   String? _validateName(String value) {
     final name = _filenameBase(value);
     if (name.isEmpty || name == '.' || name == '..') {
-      return 'Enter a file name.';
+      return context.l10n.enterFileName;
     }
     if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name) ||
         name.endsWith('.') ||
         name.endsWith(' ')) {
-      return 'The file name contains invalid characters.';
+      return context.l10n.invalidFileNameCharacters;
     }
     return null;
   }
@@ -227,18 +231,26 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
           _generatedPdfPaths[matchingIndex] = renamedPath;
         }
       });
-      _showMessage('$_fileTypeLabel renamed successfully.');
+      _showMessage(context.l10n.fileTypeRenamed(_fileTypeLabel));
     } on PlatformException catch (error) {
       if (!mounted) return;
       _showMessage(
         error.code == 'FILE_EXISTS'
-            ? 'A $_fileTypeLabel with that name already exists.'
-            : error.message ?? 'Could not rename the $_fileTypeLabel.',
+            ? context.l10n.fileTypeAlreadyExists(_fileTypeLabel)
+            : context.l10n.couldNotRenameFileType(_fileTypeLabel),
       );
     } on FileSystemException catch (error) {
-      if (mounted) _showMessage(error.message);
+      if (!mounted) return;
+      final alreadyExists =
+          error.osError?.errorCode == 17 ||
+          error.message.toLowerCase().contains('exists');
+      _showMessage(
+        alreadyExists
+            ? context.l10n.fileTypeAlreadyExists(_fileTypeLabel)
+            : context.l10n.couldNotRenameFileType(_fileTypeLabel),
+      );
     } on MissingPluginException {
-      if (mounted) _showMessage('Renaming is unavailable on this device.');
+      if (mounted) _showMessage(context.l10n.renameUnavailable);
     } finally {
       if (mounted) setState(() => _renaming = false);
     }
@@ -249,7 +261,9 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       final file = File(_filePath);
       final stat = await file.stat();
       if (stat.type != FileSystemEntityType.file) {
-        throw FileSystemException('$_fileTypeLabel not found.');
+        throw FileSystemException(
+          context.l10n.generatedFileMissing(_fileTypeLabel),
+        );
       }
       return SupportedDocument(
         path: _filePath,
@@ -260,7 +274,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
       );
     } on FileSystemException catch (error) {
       _showMessage(
-        error.message.isEmpty ? 'PDF file is unavailable.' : error.message,
+        error.message.isEmpty ? context.l10n.pdfUnavailable : error.message,
       );
       return null;
     }
@@ -303,9 +317,10 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
         await PdfSuccessService.openLocation(_filePath);
       }
     } on PlatformException catch (error) {
-      if (mounted) _showMessage(error.message ?? 'Could not open Downloads.');
+      if (mounted)
+        _showMessage(error.message ?? context.l10n.downloadsUnavailable);
     } on MissingPluginException {
-      if (mounted) _showMessage('File manager is unavailable on this device.');
+      if (mounted) _showMessage(context.l10n.fileManagerUnavailable);
     }
   }
 
@@ -329,7 +344,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
         );
       }
     } catch (_) {
-      if (mounted) _showMessage('Could not open the file in this app.');
+      if (mounted) _showMessage(context.l10n.openFileInAppFailed);
     }
   }
 
@@ -397,10 +412,12 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                                 child: Text(
                                   widget.successTitle ??
                                       (_isCompressedPdf
-                                          ? 'Compressed Successfully'
+                                          ? context.l10n.compressedSuccessfully
                                           : _isImages
-                                          ? 'Images Converted Successfully'
-                                          : 'Converted Successfully'),
+                                          ? context
+                                                .l10n
+                                                .imagesConvertedSuccessfully
+                                          : context.l10n.convertedSuccessfully),
                                   style: TextStyle(
                                     color: AppTheme.textPrimaryOf(context),
                                     fontSize: 17,
@@ -413,8 +430,8 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                         ),
                         const SizedBox(height: 28),
                         if (_isImages) ...[
-                          const Text(
-                            'Converted image preview',
+                          Text(
+                            context.l10n.convertedImagePreview,
                             style: TextStyle(
                               color: AppColors.mainGrey,
                               fontSize: 12,
@@ -422,8 +439,8 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                           ),
                           const SizedBox(height: 8),
                         ] else if (_isWord) ...[
-                          const Text(
-                            'Source PDF preview',
+                          Text(
+                            context.l10n.sourcePdfPreview,
                             style: TextStyle(
                               color: AppColors.mainGrey,
                               fontSize: 12,
@@ -479,7 +496,9 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                         if (_isImages) ...[
                           const SizedBox(height: 8),
                           Text(
-                            '${widget.generatedImageCount} images generated',
+                            context.l10n.imagesGenerated(
+                              widget.generatedImageCount,
+                            ),
                             style: const TextStyle(
                               color: AppColors.mainGrey,
                               fontSize: 13,
@@ -487,8 +506,8 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                           ),
                         ] else if (_isWord) ...[
                           const SizedBox(height: 8),
-                          const Text(
-                            'Text and paragraphs were converted on this device. Images and complex layouts may differ.',
+                          Text(
+                            context.l10n.wordConversionDisclaimer,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppColors.mainGrey,
@@ -540,7 +559,9 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                               const SizedBox(width: 2),
                               if (!_isImages)
                                 IconButton(
-                                  tooltip: 'Rename $_fileTypeLabel',
+                                  tooltip: context.l10n.renameFileType(
+                                    _fileTypeLabel,
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                   constraints: const BoxConstraints.tightFor(
                                     width: 36,
@@ -604,8 +625,8 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _openInternally,
                               icon: const Icon(Icons.picture_as_pdf_outlined),
-                              label: const Text(
-                                'Open',
+                              label: Text(
+                                context.l10n.open,
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
@@ -637,13 +658,15 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
 
   Widget _buildCompressionSummary(PdfCompressionResult result) {
     final saved = result.wasReduced
-        ? 'Saved ${_formatFileSize(result.savedBytes)}'
-        : 'No space saved';
+        ? context.l10n.savedBytes(_formatFileSize(result.savedBytes))
+        : context.l10n.noSpaceSaved;
     final reduction = result.wasReduced
-        ? '${result.reductionPercentage.toStringAsFixed(1)}% reduction'
+        ? context.l10n.reductionPercent(
+            result.reductionPercentage.toStringAsFixed(1),
+          )
         : (result.compressedSizeBytes > result.originalSizeBytes
-              ? 'Output is larger than the original'
-              : 'Output size is unchanged');
+              ? context.l10n.outputLargerThanOriginal
+              : context.l10n.outputUnchanged);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -655,24 +678,27 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Compression · ${result.profile.label}',
+            '${context.l10n.compressionLabel} · ${result.profile.label}',
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 10),
-          _compressionValueRow('Original PDF', result.originalFileName),
           _compressionValueRow(
-            'Original size',
+            context.l10n.originalPdfLabel,
+            result.originalFileName,
+          ),
+          _compressionValueRow(
+            context.l10n.originalSizeLabel,
             _formatFileSize(result.originalSizeBytes),
           ),
           _compressionValueRow(
-            'Compressed size',
+            context.l10n.compressedSizeLabel,
             _formatFileSize(result.compressedSizeBytes),
           ),
-          _compressionValueRow('Space saved', saved),
-          _compressionValueRow('Reduction', reduction),
+          _compressionValueRow(context.l10n.spaceSavedLabel, saved),
+          _compressionValueRow(context.l10n.reductionLabel, reduction),
         ],
       ),
     );

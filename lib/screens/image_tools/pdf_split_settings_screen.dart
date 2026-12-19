@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/pdf_split_output.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_split_output_preview_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_split_page_selection_screen.dart';
@@ -220,7 +221,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: Text(
-                    'Split method',
+                    context.l10n.splitMethod,
                     style: TextStyle(
                       color: AppTheme.textPrimaryOf(context),
                       fontSize: 17,
@@ -232,13 +233,13 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
               const SizedBox(height: 8),
               _methodCard(
                 method: _SplitMethod.custom,
-                title: 'Custom range',
-                subtitle: 'Split by custom range',
+                title: context.l10n.customRange,
+                subtitle: context.l10n.customRangeSubtitle,
               ),
               _methodCard(
                 method: _SplitMethod.fixed,
-                title: 'Fixed range',
-                subtitle: 'Split by fixed page interval',
+                title: context.l10n.fixedRange,
+                subtitle: context.l10n.fixedRangeSubtitle,
               ),
               if (_method == _SplitMethod.fixed) _buildIntervalRow(),
               const Spacer(),
@@ -264,7 +265,9 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
                 ),
               ),
               child: Text(
-                _method == _SplitMethod.custom ? 'Select pages' : 'Continue',
+                _method == _SplitMethod.custom
+                    ? context.l10n.selectPages
+                    : context.l10n.continueAction,
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -409,7 +412,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
       children: [
         Expanded(
           child: Text(
-            'Interval settings',
+            context.l10n.intervalSettings,
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontWeight: FontWeight.w500,

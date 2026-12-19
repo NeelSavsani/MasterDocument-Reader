@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/app_localizations.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
@@ -490,12 +491,12 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       children: [
         _RotationButton(
           icon: Icons.rotate_left,
-          label: 'Left',
+          label: AppLocalizations.of(context).leftLabel,
           onTap: _saving ? null : () => _rotate(-1),
         ),
         _RotationButton(
           icon: Icons.rotate_right,
-          label: 'Right',
+          label: AppLocalizations.of(context).rightLabel,
           onTap: _saving ? null : () => _rotate(1),
         ),
       ],

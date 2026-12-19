@@ -744,4 +744,250 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get couldNotOpenTextEditor => 'Tidak dapat membuka editor teks.';
+
+  @override
+  String get brushSize => 'Ukuran kuas';
+
+  @override
+  String get createSignature => 'Buat tanda tangan';
+
+  @override
+  String get discardChangesTitle => 'Buang perubahan?';
+
+  @override
+  String get unsavedEditsMessage => 'Perubahan dokumen Anda belum disimpan.';
+
+  @override
+  String get splitMethod => 'Metode pemisahan';
+
+  @override
+  String get intervalSettings => 'Pengaturan interval';
+
+  @override
+  String get convertedSuccessfully => 'Berhasil dikonversi';
+
+  @override
+  String get continueAction => 'Lanjutkan';
+
+  @override
+  String get selectPages => 'Pilih halaman';
+
+  @override
+  String get applyToAll => 'Terapkan ke semua';
+
+  @override
+  String get tapToEnter => 'Ketuk untuk mengetik';
+
+  @override
+  String get opacity => 'Opasitas';
+
+  @override
+  String get fontSize => 'Ukuran font';
+
+  @override
+  String get selectedImagesLabel => 'Gambar dipilih:';
+
+  @override
+  String get brushTool => 'Kuas';
+
+  @override
+  String get lineTool => 'Garis';
+
+  @override
+  String get arrowTool => 'Panah';
+
+  @override
+  String get rectangleTool => 'Persegi panjang';
+
+  @override
+  String get roundedRectangleTool => 'Persegi panjang bersudut bulat';
+
+  @override
+  String get circleTool => 'Lingkaran';
+
+  @override
+  String get starTool => 'Bintang';
+
+  @override
+  String get triangleTool => 'Segitiga';
+
+  @override
+  String get sizeLabel => 'Ukuran';
+
+  @override
+  String get pdfNameAlreadyExists =>
+      'PDF dengan nama ini sudah ada. Pilih nama lain.';
+
+  @override
+  String get longPressToSort => 'Tekan lama untuk mengurutkan secara manual';
+
+  @override
+  String get keepOnePage =>
+      'Sisakan setidaknya satu halaman untuk menyimpan PDF.';
+
+  @override
+  String get addOneImage =>
+      'Tambahkan setidaknya satu gambar untuk membuat PDF.';
+
+  @override
+  String get chooseAlbum => 'Pilih album';
+
+  @override
+  String get editorTips => 'Tips editor';
+
+  @override
+  String get editorTipsDescription =>
+      'Gunakan bilah alat untuk menambahkan teks, gambar, anotasi bebas, atau tanda tangan. Ketuk objek untuk memilihnya, seret untuk memindahkan, dan gunakan pegangan sudut untuk mengubah ukurannya. Urungkan dan ulangi ada di bilah atas. Konfirmasi untuk membuat PDF.';
+
+  @override
+  String pageOfTotal(int current, int total) {
+    return 'Halaman $current dari $total';
+  }
+
+  @override
+  String get tapToEdit => 'Ketuk untuk mengedit';
+
+  @override
+  String imagesGenerated(int count) {
+    return '$count gambar dibuat';
+  }
+
+  @override
+  String get wordConversionDisclaimer =>
+      'Teks dan paragraf dikonversi di perangkat ini. Gambar dan tata letak kompleks mungkin berbeda.';
+
+  @override
+  String renameFileType(String fileType) {
+    return 'Ganti nama $fileType';
+  }
+
+  @override
+  String savedBytes(String size) {
+    return 'Menghemat $size';
+  }
+
+  @override
+  String get noSpaceSaved => 'Tidak ada ruang yang dihemat';
+
+  @override
+  String reductionPercent(String percent) {
+    return 'Pengurangan $percent%';
+  }
+
+  @override
+  String get outputLargerThanOriginal =>
+      'Ukuran hasil lebih besar dari aslinya';
+
+  @override
+  String get outputUnchanged => 'Ukuran hasil tidak berubah';
+
+  @override
+  String get originalPdfLabel => 'PDF asli';
+
+  @override
+  String get originalSizeLabel => 'Ukuran asli';
+
+  @override
+  String get compressedSizeLabel => 'Ukuran terkompresi';
+
+  @override
+  String get spaceSavedLabel => 'Ruang yang dihemat';
+
+  @override
+  String get reductionLabel => 'Pengurangan';
+
+  @override
+  String get convertedImagePreview => 'Pratinjau gambar yang dikonversi';
+
+  @override
+  String get sourcePdfPreview => 'Pratinjau PDF sumber';
+
+  @override
+  String fileTypeRenamed(String fileType) {
+    return '$fileType berhasil diganti namanya';
+  }
+
+  @override
+  String fileTypeAlreadyExists(String fileType) {
+    return '$fileType dengan nama itu sudah ada';
+  }
+
+  @override
+  String generatedFileMissing(String fileType) {
+    return '$fileType yang dibuat tidak ditemukan';
+  }
+
+  @override
+  String get pdfHasNoPages => 'PDF tidak memiliki halaman';
+
+  @override
+  String get pdfPreviewRenderFailed => 'Pratinjau PDF tidak dapat dirender';
+
+  @override
+  String get pdfPreviewEncodeFailed => 'Pratinjau PDF tidak dapat dikodekan';
+
+  @override
+  String get invalidFileNameCharacters =>
+      'Nama file berisi karakter yang tidak valid';
+
+  @override
+  String get renameUnavailable =>
+      'Penggantian nama tidak tersedia di perangkat ini';
+
+  @override
+  String get pdfUnavailable => 'File PDF tidak tersedia';
+
+  @override
+  String get downloadsUnavailable => 'Tidak dapat membuka Unduhan';
+
+  @override
+  String get fileManagerUnavailable =>
+      'Pengelola file tidak tersedia di perangkat ini';
+
+  @override
+  String get openFileInAppFailed => 'Tidak dapat membuka file di aplikasi ini';
+
+  @override
+  String get compressionLabel => 'Kompresi';
+
+  @override
+  String get compressedSuccessfully => 'Berhasil dikompresi';
+
+  @override
+  String get imagesConvertedSuccessfully => 'Gambar berhasil dikonversi';
+
+  @override
+  String couldNotRenameFileType(String fileType) {
+    return 'Tidak dapat mengganti nama $fileType';
+  }
+
+  @override
+  String get saveChanges => 'Simpan Perubahan';
+
+  @override
+  String get addPages => 'Tambahkan Halaman';
+
+  @override
+  String pageNumber(int number) {
+    return 'Halaman $number';
+  }
+
+  @override
+  String get couldNotAccessStorage => 'Tidak dapat mengakses penyimpanan.';
+
+  @override
+  String get pdfNoLongerAvailable => 'PDF ini sudah tidak tersedia.';
+
+  @override
+  String get unableToOpenThisPdf => 'Tidak dapat membuka PDF ini.';
+
+  @override
+  String get storageAccessNeededToShowPdfs =>
+      'Akses penyimpanan diperlukan untuk menampilkan PDF';
+
+  @override
+  String get noPdfFilesFound => 'File PDF tidak ditemukan';
+
+  @override
+  String get noMatchingPdfsFound => 'File PDF yang cocok tidak ditemukan';
 }

@@ -274,5 +274,138 @@
   "couldNotExportDoodle": "그림을 내보낼 수 없습니다.",
   "couldNotFinishProcessingImages": "이미지 처리를 완료할 수 없습니다.",
   "couldNotOpenDoodleEditor": "그리기 편집기를 열 수 없습니다.",
-  "couldNotOpenTextEditor": "텍스트 편집기를 열 수 없습니다."
+  "couldNotOpenTextEditor": "텍스트 편집기를 열 수 없습니다.",
+  "brushSize": "브러시 크기",
+  "createSignature": "서명 만들기",
+  "discardChangesTitle": "변경사항을 취소할까요?",
+  "unsavedEditsMessage": "문서 변경사항이 저장되지 않았습니다.",
+  "splitMethod": "분할 방법",
+  "intervalSettings": "간격 설정",
+  "convertedSuccessfully": "변환 완료",
+  "continueAction": "계속",
+  "selectPages": "페이지 선택",
+  "applyToAll": "모두 적용",
+  "tapToEnter": "탭하여 입력",
+  "opacity": "불투명도",
+  "fontSize": "글꼴 크기",
+  "selectedImagesLabel": "선택한 이미지:",
+  "brushTool": "브러시",
+  "lineTool": "선",
+  "arrowTool": "화살표",
+  "rectangleTool": "직사각형",
+  "roundedRectangleTool": "둥근 직사각형",
+  "circleTool": "원",
+  "starTool": "별",
+  "triangleTool": "삼각형",
+  "sizeLabel": "크기",
+  "pdfNameAlreadyExists": "이 이름의 PDF가 이미 있습니다. 다른 이름을 선택하세요.",
+  "longPressToSort": "길게 눌러 수동으로 정렬",
+  "keepOnePage": "PDF를 저장하려면 페이지를 하나 이상 남기세요.",
+  "addOneImage": "PDF를 만들려면 이미지를 하나 이상 추가하세요.",
+  "chooseAlbum": "앨범 선택",
+  "editorTips": "편집기 팁",
+  "editorTipsDescription": "도구 모음에서 텍스트, 이미지, 자유형 주석 또는 서명을 추가하세요. 개체를 탭해 선택하고 드래그해 이동한 다음 모서리 핸들로 크기를 조정하세요. 실행 취소와 다시 실행은 상단 바에 있습니다. 확인하면 PDF가 생성됩니다.",
+  "pageOfTotal": "{total}페이지 중 {current}페이지",
+  "@pageOfTotal": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToEdit": "탭하여 편집",
+  "imagesGenerated": "이미지 {count}개 생성됨",
+  "wordConversionDisclaimer": "텍스트와 문단은 이 기기에서 변환되었습니다. 이미지와 복잡한 레이아웃은 다를 수 있습니다.",
+  "renameFileType": "{fileType} 이름 변경",
+  "savedBytes": "{size} 절약",
+  "noSpaceSaved": "절약된 공간 없음",
+  "reductionPercent": "{percent}% 감소",
+  "outputLargerThanOriginal": "결과 파일이 원본보다 큽니다",
+  "outputUnchanged": "결과 크기가 변경되지 않았습니다",
+  "originalPdfLabel": "원본 PDF",
+  "originalSizeLabel": "원본 크기",
+  "compressedSizeLabel": "압축된 크기",
+  "spaceSavedLabel": "절약된 공간",
+  "reductionLabel": "감소율",
+  "@imagesGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@renameFileType": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@savedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@reductionPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "convertedImagePreview": "변환된 이미지 미리보기",
+  "sourcePdfPreview": "원본 PDF 미리보기",
+  "fileTypeRenamed": "{fileType} 이름이 변경되었습니다",
+  "fileTypeAlreadyExists": "같은 이름의 {fileType}가 이미 있습니다",
+  "@fileTypeRenamed": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileTypeAlreadyExists": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "generatedFileMissing": "생성된 {fileType}을(를) 찾을 수 없습니다",
+  "pdfHasNoPages": "PDF에 페이지가 없습니다",
+  "pdfPreviewRenderFailed": "PDF 미리보기를 렌더링할 수 없습니다",
+  "pdfPreviewEncodeFailed": "PDF 미리보기를 인코딩할 수 없습니다",
+  "invalidFileNameCharacters": "파일 이름에 사용할 수 없는 문자가 있습니다",
+  "renameUnavailable": "이 기기에서는 이름 변경을 사용할 수 없습니다",
+  "pdfUnavailable": "PDF 파일을 사용할 수 없습니다",
+  "downloadsUnavailable": "다운로드를 열 수 없습니다",
+  "fileManagerUnavailable": "이 기기에서 파일 관리자를 사용할 수 없습니다",
+  "openFileInAppFailed": "이 앱에서 파일을 열 수 없습니다",
+  "@generatedFileMissing": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "compressionLabel": "압축",
+  "compressedSuccessfully": "압축 완료",
+  "imagesConvertedSuccessfully": "이미지 변환 완료",
+  "couldNotRenameFileType": "{fileType} 이름을 변경할 수 없습니다",
+  "@couldNotRenameFileType": {"placeholders": {"fileType": {"type": "String"}}},
+  "saveChanges": "변경 사항 저장",
+  "addPages": "페이지 추가",
+  "pageNumber": "{number}페이지",
+  "@pageNumber": {"placeholders": {"number": {"type": "int"}}},
+  "couldNotAccessStorage": "저장소에 액세스할 수 없습니다.",
+  "pdfNoLongerAvailable": "이 PDF는 더 이상 사용할 수 없습니다.",
+  "unableToOpenThisPdf": "이 PDF를 열 수 없습니다.",
+  "storageAccessNeededToShowPdfs": "PDF를 표시하려면 저장소 액세스 권한이 필요합니다",
+  "noPdfFilesFound": "PDF 파일을 찾을 수 없습니다",
+  "noMatchingPdfsFound": "일치하는 PDF 파일을 찾을 수 없습니다"
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:flutter/services.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
@@ -415,24 +416,24 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
   String _pdfCreationError(Object error) {
     debugPrint('PDF creation failed: $error');
     if (error is PlatformException && error.code == 'FILE_EXISTS') {
-      return 'A PDF with this name already exists. Choose another name.';
+      return context.l10n.pdfNameAlreadyExists;
     }
     if (error is FileSystemException &&
         (error.osError?.errorCode == 17 ||
             error.message.toLowerCase().contains('exists'))) {
-      return 'A PDF with this name already exists. Choose another name.';
+      return context.l10n.pdfNameAlreadyExists;
     }
     if (error is FormatException) {
       if (_isManagingPdf) return error.message;
-      return 'One of the selected images could not be read.';
+      return context.l10n.couldNotLoadImage;
     }
     if (error is StateError) {
-      return 'Image processing failed. Please try again.';
+      return context.l10n.couldNotFinishProcessingImages;
     }
     if (error is PlatformException && error.message != null) {
       return error.message!;
     }
-    return 'Could not create the PDF. Please try again.';
+    return context.l10n.couldNotSaveConvertedPdf;
   }
 
   @override
@@ -466,7 +467,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                           ),
                         ),
                         Text(
-                          _isManagingPdf ? 'Manage Pages' : 'Image to PDF',
+                          _isManagingPdf
+                              ? context.l10n.toolManagePages
+                              : context.l10n.toolImageToPdf,
                           style: TextStyle(
                             color: AppTheme.textPrimaryOf(context),
                             fontSize: 18,
@@ -479,12 +482,12 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                 ),
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 14, 16, 10),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Long press to sort manually',
+                  context.l10n.longPressToSort,
                   style: TextStyle(color: AppColors.mainGrey, fontSize: 14),
                 ),
               ),
@@ -494,8 +497,8 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
                   _isManagingPdf
-                      ? 'Keep at least one page to save the PDF.'
-                      : 'Add at least one image to create a PDF.',
+                      ? context.l10n.keepOnePage
+                      : context.l10n.addOneImage,
                   style: const TextStyle(
                     color: AppColors.mainGrey,
                     fontSize: 13,
@@ -547,7 +550,9 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                             ),
                           )
                         : Text(
-                            _isManagingPdf ? 'Save Changes' : 'Convert to PDF',
+                            _isManagingPdf
+                                ? context.l10n.saveChanges
+                                : context.l10n.convertToPdf,
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -578,7 +583,8 @@ class _SortablePage {
 
   String get id =>
       image?.source.id ?? '${pdfSource!.path}#page-$originalPageIndex';
-  String get name => image?.source.name ?? 'Page ${originalPageIndex! + 1}';
+  String name(BuildContext context) =>
+      image?.source.name ?? context.l10n.pageNumber(originalPageIndex! + 1);
 }
 
 class _PdfPageTile extends StatelessWidget {
@@ -618,7 +624,7 @@ class _PdfPageTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                page.name,
+                page.name(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white, fontSize: 11),
@@ -720,7 +726,7 @@ class _AddPagesTile extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Add Pages',
+            context.l10n.addPages,
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontSize: 14,
@@ -948,9 +954,8 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
                                 File(image.path),
                                 cacheWidth: 360,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => ColoredBox(
-                                  color: AppTheme.cardOf(context),
-                                ),
+                                errorBuilder: (_, _, _) =>
+                                    ColoredBox(color: AppTheme.cardOf(context)),
                               ),
                               if (alreadyAdded || selected)
                                 ColoredBox(
@@ -987,7 +992,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
                     backgroundColor: AppColors.selectedBlue,
                     foregroundColor: Colors.white,
                   ),
-                  child: Text('Add ${_selected.length} page(s)'),
+                  child: Text(context.l10n.addPagesCount(_selected.length)),
                 ),
               ),
             ),

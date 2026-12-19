@@ -21,7 +21,7 @@ Future<bool> showDiscardChangesDialog(BuildContext context) async {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Discard changes?',
+                dialogContext.l10n.discardChangesTitle,
                 style: TextStyle(
                   color: AppTheme.textPrimaryOf(dialogContext),
                   fontSize: 18,
@@ -30,7 +30,7 @@ Future<bool> showDiscardChangesDialog(BuildContext context) async {
               ),
               const SizedBox(height: 16),
               Text(
-                'Your document edits have not been saved.',
+                dialogContext.l10n.unsavedEditsMessage,
                 style: TextStyle(
                   color: AppTheme.textMutedOf(dialogContext),
                   fontSize: 14,

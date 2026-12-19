@@ -739,4 +739,244 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get couldNotOpenTextEditor => 'ટેક્સ્ટ એડિટર ખોલી શકાયું નહીં.';
+
+  @override
+  String get brushSize => 'બ્રશનું કદ';
+
+  @override
+  String get createSignature => 'સહી બનાવો';
+
+  @override
+  String get discardChangesTitle => 'ફેરફારો છોડવા છે?';
+
+  @override
+  String get unsavedEditsMessage => 'દસ્તાવેજના ફેરફારો સાચવાયા નથી.';
+
+  @override
+  String get splitMethod => 'વિભાજન પદ્ધતિ';
+
+  @override
+  String get intervalSettings => 'અંતરાલ સેટિંગ્સ';
+
+  @override
+  String get convertedSuccessfully => 'રૂપાંતરણ સફળ થયું';
+
+  @override
+  String get continueAction => 'ચાલુ રાખો';
+
+  @override
+  String get selectPages => 'પૃષ્ઠો પસંદ કરો';
+
+  @override
+  String get applyToAll => 'બધા પર લાગુ કરો';
+
+  @override
+  String get tapToEnter => 'દાખલ કરવા ટેપ કરો';
+
+  @override
+  String get opacity => 'અપારદર્શકતા';
+
+  @override
+  String get fontSize => 'ફોન્ટનું કદ';
+
+  @override
+  String get selectedImagesLabel => 'પસંદ કરેલી છબીઓ:';
+
+  @override
+  String get brushTool => 'બ્રશ';
+
+  @override
+  String get lineTool => 'રેખા';
+
+  @override
+  String get arrowTool => 'તીર';
+
+  @override
+  String get rectangleTool => 'લંબચોરસ';
+
+  @override
+  String get roundedRectangleTool => 'ગોળ ખૂણાવાળો લંબચોરસ';
+
+  @override
+  String get circleTool => 'વર્તુળ';
+
+  @override
+  String get starTool => 'તારો';
+
+  @override
+  String get triangleTool => 'ત્રિકોણ';
+
+  @override
+  String get sizeLabel => 'કદ';
+
+  @override
+  String get pdfNameAlreadyExists =>
+      'આ નામની PDF પહેલેથી છે. બીજું નામ પસંદ કરો.';
+
+  @override
+  String get longPressToSort => 'મેન્યુઅલી ગોઠવવા માટે લાંબું દબાવો';
+
+  @override
+  String get keepOnePage => 'PDF સાચવવા માટે ઓછામાં ઓછું એક પૃષ્ઠ રાખો.';
+
+  @override
+  String get addOneImage => 'PDF બનાવવા માટે ઓછામાં ઓછી એક છબી ઉમેરો.';
+
+  @override
+  String get chooseAlbum => 'આલ્બમ પસંદ કરો';
+
+  @override
+  String get editorTips => 'એડિટર માટેની ટિપ્સ';
+
+  @override
+  String get editorTipsDescription =>
+      'ટૂલબારથી લખાણ, છબીઓ, મુક્તહસ્ત નોંધો અથવા સહી ઉમેરો. વસ્તુ પસંદ કરવા તેને ટેપ કરો, ખસેડવા ખેંચો અને કદ બદલવા ખૂણાના હેન્ડલનો ઉપયોગ કરો. પૂર્વવત્ અને ફરીથી ઉપરના બારમાં છે. PDF બનાવવા પુષ્ટિ કરો.';
+
+  @override
+  String pageOfTotal(int current, int total) {
+    return 'પૃષ્ઠ $current / $total';
+  }
+
+  @override
+  String get tapToEdit => 'સંપાદિત કરવા ટેપ કરો';
+
+  @override
+  String imagesGenerated(int count) {
+    return '$count છબીઓ બનાવાઈ';
+  }
+
+  @override
+  String get wordConversionDisclaimer =>
+      'લખાણ અને ફકરાઓ આ ઉપકરણ પર રૂપાંતરિત થયા. છબીઓ અને જટિલ લેઆઉટ અલગ હોઈ શકે છે.';
+
+  @override
+  String renameFileType(String fileType) {
+    return '$fileTypeનું નામ બદલો';
+  }
+
+  @override
+  String savedBytes(String size) {
+    return '$size બચાવ્યા';
+  }
+
+  @override
+  String get noSpaceSaved => 'જગ્યા બચી નથી';
+
+  @override
+  String reductionPercent(String percent) {
+    return '$percent% ઘટાડો';
+  }
+
+  @override
+  String get outputLargerThanOriginal => 'આઉટપુટ મૂળ કરતાં મોટું છે';
+
+  @override
+  String get outputUnchanged => 'આઉટપુટનું કદ બદલાયું નથી';
+
+  @override
+  String get originalPdfLabel => 'મૂળ PDF';
+
+  @override
+  String get originalSizeLabel => 'મૂળ કદ';
+
+  @override
+  String get compressedSizeLabel => 'સંકુચિત કદ';
+
+  @override
+  String get spaceSavedLabel => 'બચાવેલી જગ્યા';
+
+  @override
+  String get reductionLabel => 'ઘટાડો';
+
+  @override
+  String get convertedImagePreview => 'રૂપાંતરિત છબીનું પૂર્વાવલોકન';
+
+  @override
+  String get sourcePdfPreview => 'સ્રોત PDFનું પૂર્વાવલોકન';
+
+  @override
+  String fileTypeRenamed(String fileType) {
+    return '$fileTypeનું નામ સફળતાપૂર્વક બદલાયું';
+  }
+
+  @override
+  String fileTypeAlreadyExists(String fileType) {
+    return 'આ નામની $fileType પહેલેથી છે';
+  }
+
+  @override
+  String generatedFileMissing(String fileType) {
+    return 'બનાવેલ $fileType મળ્યું નથી';
+  }
+
+  @override
+  String get pdfHasNoPages => 'PDFમાં પૃષ્ઠો નથી';
+
+  @override
+  String get pdfPreviewRenderFailed => 'PDF પૂર્વાવલોકન બનાવી શકાયું નથી';
+
+  @override
+  String get pdfPreviewEncodeFailed => 'PDF પૂર્વાવલોકન એન્કોડ થઈ શક્યું નથી';
+
+  @override
+  String get invalidFileNameCharacters => 'ફાઇલના નામમાં અમાન્ય અક્ષરો છે';
+
+  @override
+  String get renameUnavailable => 'આ ઉપકરણ પર નામ બદલવું ઉપલબ્ધ નથી';
+
+  @override
+  String get pdfUnavailable => 'PDF ફાઇલ ઉપલબ્ધ નથી';
+
+  @override
+  String get downloadsUnavailable => 'ડાઉનલોડ્સ ખોલી શકાયા નથી';
+
+  @override
+  String get fileManagerUnavailable => 'આ ઉપકરણ પર ફાઇલ મેનેજર ઉપલબ્ધ નથી';
+
+  @override
+  String get openFileInAppFailed => 'આ એપમાં ફાઇલ ખોલી શકાઈ નથી';
+
+  @override
+  String get compressionLabel => 'સંકોચન';
+
+  @override
+  String get compressedSuccessfully => 'સફળતાપૂર્વક સંકુચિત થયું';
+
+  @override
+  String get imagesConvertedSuccessfully => 'છબીઓ સફળતાપૂર્વક રૂપાંતરિત થઈ';
+
+  @override
+  String couldNotRenameFileType(String fileType) {
+    return '$fileTypeનું નામ બદલી શકાયું નથી';
+  }
+
+  @override
+  String get saveChanges => 'ફેરફારો સાચવો';
+
+  @override
+  String get addPages => 'પૃષ્ઠો ઉમેરો';
+
+  @override
+  String pageNumber(int number) {
+    return 'પૃષ્ઠ $number';
+  }
+
+  @override
+  String get couldNotAccessStorage => 'સ્ટોરેજ ઍક્સેસ કરી શકાયું નથી.';
+
+  @override
+  String get pdfNoLongerAvailable => 'આ PDF હવે ઉપલબ્ધ નથી.';
+
+  @override
+  String get unableToOpenThisPdf => 'આ PDF ખોલી શકાયું નથી.';
+
+  @override
+  String get storageAccessNeededToShowPdfs =>
+      'PDF બતાવવા માટે સ્ટોરેજ ઍક્સેસ જરૂરી છે';
+
+  @override
+  String get noPdfFilesFound => 'કોઈ PDF ફાઇલ મળી નથી';
+
+  @override
+  String get noMatchingPdfsFound => 'કોઈ મેળ ખાતી PDF ફાઇલ મળી નથી';
 }

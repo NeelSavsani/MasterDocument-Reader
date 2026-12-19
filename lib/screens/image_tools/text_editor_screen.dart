@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -87,7 +88,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   final List<_TextEditSnapshot> _redo = <_TextEditSnapshot>[];
   int _nextId = 0;
   int? _selectedId;
-  bool _comparing = false;
+  final bool _comparing = false;
   bool _saving = false;
   Size _canvasSize = Size.zero;
 
@@ -104,7 +105,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
     _items.add(
       _ImageText(
         id: _nextId++,
-        text: 'Tap to enter',
+        text: context.l10n.tapToEnter,
         x: 0.5,
         y: 0.5,
         size: 0.075,
@@ -392,7 +393,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
                       child: GestureDetector(
                         behavior: HitTestBehavior.translucent,
                         onTap: () {
-                          if (item.text == 'Tap to enter') {
+                          if (item.text == context.l10n.tapToEnter) {
                             _editItem(item);
                           } else {
                             setState(() => _selectedId = item.id);
@@ -469,7 +470,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
         TextButton.icon(
           onPressed: _addText,
           icon: const Icon(Icons.add, size: 20),
-          label: const Text('Add text'),
+          label: Text(context.l10n.addText),
         ),
         if (_selected != null)
           IconButton(
@@ -500,7 +501,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
         SizedBox(
           width: 58,
           child: Text(
-            'Opacity',
+            context.l10n.opacity,
             style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
         ),
@@ -538,7 +539,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   );
 
   Widget _buildSizeControl() => EditorValueSliderRow(
-    label: 'Font size',
+    label: context.l10n.fontSize,
     value: ((_selected?.size ?? 0.075) * 100).toDouble(),
     min: 2,
     max: 20,

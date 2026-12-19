@@ -274,5 +274,138 @@
   "couldNotExportDoodle": "Impossibile esportare il disegno.",
   "couldNotFinishProcessingImages": "Impossibile completare l'elaborazione delle immagini.",
   "couldNotOpenDoodleEditor": "Impossibile aprire l'editor di disegno.",
-  "couldNotOpenTextEditor": "Impossibile aprire l'editor di testo."
+  "couldNotOpenTextEditor": "Impossibile aprire l'editor di testo.",
+  "brushSize": "Dimensione pennello",
+  "createSignature": "Crea firma",
+  "discardChangesTitle": "Annullare le modifiche?",
+  "unsavedEditsMessage": "Le modifiche al documento non sono state salvate.",
+  "splitMethod": "Metodo di divisione",
+  "intervalSettings": "Impostazioni intervallo",
+  "convertedSuccessfully": "Conversione completata",
+  "continueAction": "Continua",
+  "selectPages": "Seleziona pagine",
+  "applyToAll": "Applica a tutto",
+  "tapToEnter": "Tocca per inserire",
+  "opacity": "Opacità",
+  "fontSize": "Dimensione carattere",
+  "selectedImagesLabel": "Immagini selezionate:",
+  "brushTool": "Pennello",
+  "lineTool": "Linea",
+  "arrowTool": "Freccia",
+  "rectangleTool": "Rettangolo",
+  "roundedRectangleTool": "Rettangolo arrotondato",
+  "circleTool": "Cerchio",
+  "starTool": "Stella",
+  "triangleTool": "Triangolo",
+  "sizeLabel": "Dimensione",
+  "pdfNameAlreadyExists": "Esiste già un PDF con questo nome. Scegli un altro nome.",
+  "longPressToSort": "Tieni premuto per ordinare manualmente",
+  "keepOnePage": "Mantieni almeno una pagina per salvare il PDF.",
+  "addOneImage": "Aggiungi almeno un’immagine per creare un PDF.",
+  "chooseAlbum": "Scegli un album",
+  "editorTips": "Suggerimenti dell’editor",
+  "editorTipsDescription": "Usa la barra degli strumenti per aggiungere testo, immagini, annotazioni a mano libera o una firma. Tocca un oggetto per selezionarlo, trascinalo per spostarlo e usa la maniglia nell’angolo per ridimensionarlo. Annulla e Ripeti sono nella barra superiore. Conferma per creare il PDF.",
+  "pageOfTotal": "Pagina {current} di {total}",
+  "@pageOfTotal": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToEdit": "Tocca per modificare",
+  "imagesGenerated": "{count} immagini generate",
+  "wordConversionDisclaimer": "Testo e paragraf sono stati convertiti su questo dispositivo. Immagini e layout complessi potrebbero differire.",
+  "renameFileType": "Rinomina {fileType}",
+  "savedBytes": "Risparmiati {size}",
+  "noSpaceSaved": "Nessuno spazio risparmiato",
+  "reductionPercent": "Riduzione del {percent}%",
+  "outputLargerThanOriginal": "Il risultato è più grande dell’originale",
+  "outputUnchanged": "La dimensione del risultato è invariata",
+  "originalPdfLabel": "PDF originale",
+  "originalSizeLabel": "Dimensione originale",
+  "compressedSizeLabel": "Dimensione compressa",
+  "spaceSavedLabel": "Spazio risparmiato",
+  "reductionLabel": "Riduzione",
+  "@imagesGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@renameFileType": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@savedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@reductionPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "convertedImagePreview": "Anteprima dell’immagine convertita",
+  "sourcePdfPreview": "Anteprima del PDF sorgente",
+  "fileTypeRenamed": "{fileType} rinominato correttamente",
+  "fileTypeAlreadyExists": "Esiste già un {fileType} con questo nome",
+  "@fileTypeRenamed": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileTypeAlreadyExists": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "generatedFileMissing": "{fileType} generato non trovato",
+  "pdfHasNoPages": "Il PDF non contiene pagine",
+  "pdfPreviewRenderFailed": "Impossibile renderizzare l’anteprima PDF",
+  "pdfPreviewEncodeFailed": "Impossibile codificare l’anteprima PDF",
+  "invalidFileNameCharacters": "Il nome contiene caratteri non validi",
+  "renameUnavailable": "La rinomina non è disponibile su questo dispositivo",
+  "pdfUnavailable": "File PDF non disponibile",
+  "downloadsUnavailable": "Impossibile aprire Download",
+  "fileManagerUnavailable": "Gestione file non disponibile su questo dispositivo",
+  "openFileInAppFailed": "Impossibile aprire il file in questa app",
+  "@generatedFileMissing": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "compressionLabel": "Compressione",
+  "compressedSuccessfully": "Compressione completata",
+  "imagesConvertedSuccessfully": "Immagini convertite correttamente",
+  "couldNotRenameFileType": "Impossibile rinominare {fileType}",
+  "@couldNotRenameFileType": {"placeholders": {"fileType": {"type": "String"}}},
+  "saveChanges": "Salva modifiche",
+  "addPages": "Aggiungi pagine",
+  "pageNumber": "Pagina {number}",
+  "@pageNumber": {"placeholders": {"number": {"type": "int"}}},
+  "couldNotAccessStorage": "Impossibile accedere allo spazio di archiviazione.",
+  "pdfNoLongerAvailable": "Questo PDF non è più disponibile.",
+  "unableToOpenThisPdf": "Impossibile aprire questo PDF.",
+  "storageAccessNeededToShowPdfs": "È necessario accedere allo spazio di archiviazione per mostrare i PDF",
+  "noPdfFilesFound": "Nessun file PDF trovato",
+  "noMatchingPdfsFound": "Nessun file PDF corrispondente trovato"
 }

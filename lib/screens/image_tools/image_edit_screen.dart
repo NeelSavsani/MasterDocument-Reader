@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 
 import 'package:masterdocumentreader/screens/image_tools/image_crop_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/doodle_editor_screen.dart';
@@ -919,7 +920,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
             GestureDetector(
               onTap: () => _setApplyToAll(!_applyToAll),
               child: Text(
-                'Apply to all',
+                context.l10n.applyToAll,
                 style: TextStyle(
                   color: AppTheme.textPrimaryOf(context),
                   fontSize: 13,
@@ -1003,21 +1004,21 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
             Expanded(
               child: _BottomAction(
                 icon: Icons.crop,
-                label: 'Crop',
+                label: context.l10n.crop,
                 onTap: _openCrop,
               ),
             ),
             Expanded(
               child: _BottomAction(
                 icon: Icons.draw_outlined,
-                label: 'Doodle',
+                label: context.l10n.doodle,
                 onTap: _openDoodle,
               ),
             ),
             Expanded(
               child: _BottomAction(
                 icon: Icons.text_fields,
-                label: 'Text',
+                label: context.l10n.textTool,
                 onTap: _openTextEditor,
               ),
             ),

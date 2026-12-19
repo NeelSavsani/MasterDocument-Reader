@@ -719,4 +719,242 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get couldNotOpenTextEditor => '텍스트 편집기를 열 수 없습니다.';
+
+  @override
+  String get brushSize => '브러시 크기';
+
+  @override
+  String get createSignature => '서명 만들기';
+
+  @override
+  String get discardChangesTitle => '변경사항을 취소할까요?';
+
+  @override
+  String get unsavedEditsMessage => '문서 변경사항이 저장되지 않았습니다.';
+
+  @override
+  String get splitMethod => '분할 방법';
+
+  @override
+  String get intervalSettings => '간격 설정';
+
+  @override
+  String get convertedSuccessfully => '변환 완료';
+
+  @override
+  String get continueAction => '계속';
+
+  @override
+  String get selectPages => '페이지 선택';
+
+  @override
+  String get applyToAll => '모두 적용';
+
+  @override
+  String get tapToEnter => '탭하여 입력';
+
+  @override
+  String get opacity => '불투명도';
+
+  @override
+  String get fontSize => '글꼴 크기';
+
+  @override
+  String get selectedImagesLabel => '선택한 이미지:';
+
+  @override
+  String get brushTool => '브러시';
+
+  @override
+  String get lineTool => '선';
+
+  @override
+  String get arrowTool => '화살표';
+
+  @override
+  String get rectangleTool => '직사각형';
+
+  @override
+  String get roundedRectangleTool => '둥근 직사각형';
+
+  @override
+  String get circleTool => '원';
+
+  @override
+  String get starTool => '별';
+
+  @override
+  String get triangleTool => '삼각형';
+
+  @override
+  String get sizeLabel => '크기';
+
+  @override
+  String get pdfNameAlreadyExists => '이 이름의 PDF가 이미 있습니다. 다른 이름을 선택하세요.';
+
+  @override
+  String get longPressToSort => '길게 눌러 수동으로 정렬';
+
+  @override
+  String get keepOnePage => 'PDF를 저장하려면 페이지를 하나 이상 남기세요.';
+
+  @override
+  String get addOneImage => 'PDF를 만들려면 이미지를 하나 이상 추가하세요.';
+
+  @override
+  String get chooseAlbum => '앨범 선택';
+
+  @override
+  String get editorTips => '편집기 팁';
+
+  @override
+  String get editorTipsDescription =>
+      '도구 모음에서 텍스트, 이미지, 자유형 주석 또는 서명을 추가하세요. 개체를 탭해 선택하고 드래그해 이동한 다음 모서리 핸들로 크기를 조정하세요. 실행 취소와 다시 실행은 상단 바에 있습니다. 확인하면 PDF가 생성됩니다.';
+
+  @override
+  String pageOfTotal(int current, int total) {
+    return '$total페이지 중 $current페이지';
+  }
+
+  @override
+  String get tapToEdit => '탭하여 편집';
+
+  @override
+  String imagesGenerated(int count) {
+    return '이미지 $count개 생성됨';
+  }
+
+  @override
+  String get wordConversionDisclaimer =>
+      '텍스트와 문단은 이 기기에서 변환되었습니다. 이미지와 복잡한 레이아웃은 다를 수 있습니다.';
+
+  @override
+  String renameFileType(String fileType) {
+    return '$fileType 이름 변경';
+  }
+
+  @override
+  String savedBytes(String size) {
+    return '$size 절약';
+  }
+
+  @override
+  String get noSpaceSaved => '절약된 공간 없음';
+
+  @override
+  String reductionPercent(String percent) {
+    return '$percent% 감소';
+  }
+
+  @override
+  String get outputLargerThanOriginal => '결과 파일이 원본보다 큽니다';
+
+  @override
+  String get outputUnchanged => '결과 크기가 변경되지 않았습니다';
+
+  @override
+  String get originalPdfLabel => '원본 PDF';
+
+  @override
+  String get originalSizeLabel => '원본 크기';
+
+  @override
+  String get compressedSizeLabel => '압축된 크기';
+
+  @override
+  String get spaceSavedLabel => '절약된 공간';
+
+  @override
+  String get reductionLabel => '감소율';
+
+  @override
+  String get convertedImagePreview => '변환된 이미지 미리보기';
+
+  @override
+  String get sourcePdfPreview => '원본 PDF 미리보기';
+
+  @override
+  String fileTypeRenamed(String fileType) {
+    return '$fileType 이름이 변경되었습니다';
+  }
+
+  @override
+  String fileTypeAlreadyExists(String fileType) {
+    return '같은 이름의 $fileType가 이미 있습니다';
+  }
+
+  @override
+  String generatedFileMissing(String fileType) {
+    return '생성된 $fileType을(를) 찾을 수 없습니다';
+  }
+
+  @override
+  String get pdfHasNoPages => 'PDF에 페이지가 없습니다';
+
+  @override
+  String get pdfPreviewRenderFailed => 'PDF 미리보기를 렌더링할 수 없습니다';
+
+  @override
+  String get pdfPreviewEncodeFailed => 'PDF 미리보기를 인코딩할 수 없습니다';
+
+  @override
+  String get invalidFileNameCharacters => '파일 이름에 사용할 수 없는 문자가 있습니다';
+
+  @override
+  String get renameUnavailable => '이 기기에서는 이름 변경을 사용할 수 없습니다';
+
+  @override
+  String get pdfUnavailable => 'PDF 파일을 사용할 수 없습니다';
+
+  @override
+  String get downloadsUnavailable => '다운로드를 열 수 없습니다';
+
+  @override
+  String get fileManagerUnavailable => '이 기기에서 파일 관리자를 사용할 수 없습니다';
+
+  @override
+  String get openFileInAppFailed => '이 앱에서 파일을 열 수 없습니다';
+
+  @override
+  String get compressionLabel => '압축';
+
+  @override
+  String get compressedSuccessfully => '압축 완료';
+
+  @override
+  String get imagesConvertedSuccessfully => '이미지 변환 완료';
+
+  @override
+  String couldNotRenameFileType(String fileType) {
+    return '$fileType 이름을 변경할 수 없습니다';
+  }
+
+  @override
+  String get saveChanges => '변경 사항 저장';
+
+  @override
+  String get addPages => '페이지 추가';
+
+  @override
+  String pageNumber(int number) {
+    return '$number페이지';
+  }
+
+  @override
+  String get couldNotAccessStorage => '저장소에 액세스할 수 없습니다.';
+
+  @override
+  String get pdfNoLongerAvailable => '이 PDF는 더 이상 사용할 수 없습니다.';
+
+  @override
+  String get unableToOpenThisPdf => '이 PDF를 열 수 없습니다.';
+
+  @override
+  String get storageAccessNeededToShowPdfs => 'PDF를 표시하려면 저장소 액세스 권한이 필요합니다';
+
+  @override
+  String get noPdfFilesFound => 'PDF 파일을 찾을 수 없습니다';
+
+  @override
+  String get noMatchingPdfsFound => '일치하는 PDF 파일을 찾을 수 없습니다';
 }

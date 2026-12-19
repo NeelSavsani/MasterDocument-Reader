@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -11,19 +12,30 @@ import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 enum _DoodleTool {
-  eraser('Eraser', Symbols.ink_eraser),
-  brush('Brush', Icons.brush_outlined),
-  line('Line', Icons.show_chart),
-  arrow('Arrow', Icons.arrow_outward),
-  rectangle('Rectangle', Icons.crop_square),
-  roundedRectangle('Rounded Rectangle', Icons.rounded_corner),
-  circle('Circle', Icons.circle_outlined),
-  star('Star', Icons.star_border),
-  triangle('Triangle', Icons.change_history);
+  eraser(Symbols.ink_eraser),
+  brush(Icons.brush_outlined),
+  line(Icons.show_chart),
+  arrow(Icons.arrow_outward),
+  rectangle(Icons.crop_square),
+  roundedRectangle(Icons.rounded_corner),
+  circle(Icons.circle_outlined),
+  star(Icons.star_border),
+  triangle(Icons.change_history);
 
-  const _DoodleTool(this.label, this.icon);
-  final String label;
+  const _DoodleTool(this.icon);
   final IconData icon;
+
+  String label(BuildContext context) => switch (this) {
+    _DoodleTool.eraser => context.l10n.eraser,
+    _DoodleTool.brush => context.l10n.brushTool,
+    _DoodleTool.line => context.l10n.lineTool,
+    _DoodleTool.arrow => context.l10n.arrowTool,
+    _DoodleTool.rectangle => context.l10n.rectangleTool,
+    _DoodleTool.roundedRectangle => context.l10n.roundedRectangleTool,
+    _DoodleTool.circle => context.l10n.circleTool,
+    _DoodleTool.star => context.l10n.starTool,
+    _DoodleTool.triangle => context.l10n.triangleTool,
+  };
 }
 
 class _DoodleAction {
@@ -339,7 +351,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
         ),
         const SizedBox(width: 8),
         Text(
-          'Size',
+          context.l10n.sizeLabel,
           style: TextStyle(
             color: AppTheme.textPrimaryOf(context),
             fontSize: 13,
@@ -443,7 +455,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  tool.label,
+                  tool.label(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

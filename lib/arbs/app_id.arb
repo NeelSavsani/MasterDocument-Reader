@@ -274,5 +274,138 @@
   "couldNotExportDoodle": "Tidak dapat mengekspor coretan.",
   "couldNotFinishProcessingImages": "Tidak dapat menyelesaikan pemrosesan gambar.",
   "couldNotOpenDoodleEditor": "Tidak dapat membuka editor coretan.",
-  "couldNotOpenTextEditor": "Tidak dapat membuka editor teks."
+  "couldNotOpenTextEditor": "Tidak dapat membuka editor teks.",
+  "brushSize": "Ukuran kuas",
+  "createSignature": "Buat tanda tangan",
+  "discardChangesTitle": "Buang perubahan?",
+  "unsavedEditsMessage": "Perubahan dokumen Anda belum disimpan.",
+  "splitMethod": "Metode pemisahan",
+  "intervalSettings": "Pengaturan interval",
+  "convertedSuccessfully": "Berhasil dikonversi",
+  "continueAction": "Lanjutkan",
+  "selectPages": "Pilih halaman",
+  "applyToAll": "Terapkan ke semua",
+  "tapToEnter": "Ketuk untuk mengetik",
+  "opacity": "Opasitas",
+  "fontSize": "Ukuran font",
+  "selectedImagesLabel": "Gambar dipilih:",
+  "brushTool": "Kuas",
+  "lineTool": "Garis",
+  "arrowTool": "Panah",
+  "rectangleTool": "Persegi panjang",
+  "roundedRectangleTool": "Persegi panjang bersudut bulat",
+  "circleTool": "Lingkaran",
+  "starTool": "Bintang",
+  "triangleTool": "Segitiga",
+  "sizeLabel": "Ukuran",
+  "pdfNameAlreadyExists": "PDF dengan nama ini sudah ada. Pilih nama lain.",
+  "longPressToSort": "Tekan lama untuk mengurutkan secara manual",
+  "keepOnePage": "Sisakan setidaknya satu halaman untuk menyimpan PDF.",
+  "addOneImage": "Tambahkan setidaknya satu gambar untuk membuat PDF.",
+  "chooseAlbum": "Pilih album",
+  "editorTips": "Tips editor",
+  "editorTipsDescription": "Gunakan bilah alat untuk menambahkan teks, gambar, anotasi bebas, atau tanda tangan. Ketuk objek untuk memilihnya, seret untuk memindahkan, dan gunakan pegangan sudut untuk mengubah ukurannya. Urungkan dan ulangi ada di bilah atas. Konfirmasi untuk membuat PDF.",
+  "pageOfTotal": "Halaman {current} dari {total}",
+  "@pageOfTotal": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tapToEdit": "Ketuk untuk mengedit",
+  "imagesGenerated": "{count} gambar dibuat",
+  "wordConversionDisclaimer": "Teks dan paragraf dikonversi di perangkat ini. Gambar dan tata letak kompleks mungkin berbeda.",
+  "renameFileType": "Ganti nama {fileType}",
+  "savedBytes": "Menghemat {size}",
+  "noSpaceSaved": "Tidak ada ruang yang dihemat",
+  "reductionPercent": "Pengurangan {percent}%",
+  "outputLargerThanOriginal": "Ukuran hasil lebih besar dari aslinya",
+  "outputUnchanged": "Ukuran hasil tidak berubah",
+  "originalPdfLabel": "PDF asli",
+  "originalSizeLabel": "Ukuran asli",
+  "compressedSizeLabel": "Ukuran terkompresi",
+  "spaceSavedLabel": "Ruang yang dihemat",
+  "reductionLabel": "Pengurangan",
+  "@imagesGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@renameFileType": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@savedBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@reductionPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "convertedImagePreview": "Pratinjau gambar yang dikonversi",
+  "sourcePdfPreview": "Pratinjau PDF sumber",
+  "fileTypeRenamed": "{fileType} berhasil diganti namanya",
+  "fileTypeAlreadyExists": "{fileType} dengan nama itu sudah ada",
+  "@fileTypeRenamed": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "@fileTypeAlreadyExists": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "generatedFileMissing": "{fileType} yang dibuat tidak ditemukan",
+  "pdfHasNoPages": "PDF tidak memiliki halaman",
+  "pdfPreviewRenderFailed": "Pratinjau PDF tidak dapat dirender",
+  "pdfPreviewEncodeFailed": "Pratinjau PDF tidak dapat dikodekan",
+  "invalidFileNameCharacters": "Nama file berisi karakter yang tidak valid",
+  "renameUnavailable": "Penggantian nama tidak tersedia di perangkat ini",
+  "pdfUnavailable": "File PDF tidak tersedia",
+  "downloadsUnavailable": "Tidak dapat membuka Unduhan",
+  "fileManagerUnavailable": "Pengelola file tidak tersedia di perangkat ini",
+  "openFileInAppFailed": "Tidak dapat membuka file di aplikasi ini",
+  "@generatedFileMissing": {
+    "placeholders": {
+      "fileType": {
+        "type": "String"
+      }
+    }
+  },
+  "compressionLabel": "Kompresi",
+  "compressedSuccessfully": "Berhasil dikompresi",
+  "imagesConvertedSuccessfully": "Gambar berhasil dikonversi",
+  "couldNotRenameFileType": "Tidak dapat mengganti nama {fileType}",
+  "@couldNotRenameFileType": {"placeholders": {"fileType": {"type": "String"}}},
+  "saveChanges": "Simpan Perubahan",
+  "addPages": "Tambahkan Halaman",
+  "pageNumber": "Halaman {number}",
+  "@pageNumber": {"placeholders": {"number": {"type": "int"}}},
+  "couldNotAccessStorage": "Tidak dapat mengakses penyimpanan.",
+  "pdfNoLongerAvailable": "PDF ini sudah tidak tersedia.",
+  "unableToOpenThisPdf": "Tidak dapat membuka PDF ini.",
+  "storageAccessNeededToShowPdfs": "Akses penyimpanan diperlukan untuk menampilkan PDF",
+  "noPdfFilesFound": "File PDF tidak ditemukan",
+  "noMatchingPdfsFound": "File PDF yang cocok tidak ditemukan"
 }

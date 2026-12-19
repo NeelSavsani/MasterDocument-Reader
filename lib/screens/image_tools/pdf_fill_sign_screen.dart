@@ -944,7 +944,10 @@ class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
     final strokeColor = AppTheme.textPrimaryOf(context);
     return AlertDialog(
       backgroundColor: AppTheme.cardOf(context),
-      title: Text('Create signature', style: TextStyle(color: strokeColor)),
+      title: Text(
+        context.l10n.createSignature,
+        style: TextStyle(color: strokeColor),
+      ),
       content: SizedBox(
         width: 320,
         height: 170,
@@ -988,7 +991,7 @@ class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
           onPressed: _paths.isEmpty
               ? null
               : () => Navigator.pop(context, _normalizedSignature()),
-          child: const Text('Use signature'),
+          child: Text(context.l10n.useSignature),
         ),
       ],
     );

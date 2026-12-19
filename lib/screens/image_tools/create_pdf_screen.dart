@@ -95,7 +95,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     if (baseName.isEmpty ||
         RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(baseName)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid PDF filename.')),
+        SnackBar(content: Text(context.l10n.validPdfFilename)),
       );
       return;
     }
@@ -344,7 +344,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
       children: [
         Expanded(
           child: Text(
-            'Page Count',
+            context.l10n.pageCount,
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontSize: 15,
@@ -428,11 +428,11 @@ class _FileNameDialogState extends State<_FileNameDialog> {
     if (_closing) return;
     final name = _withoutPdfSuffix(_controller.text);
     if (name.isEmpty) {
-      setState(() => _error = 'Enter a file name.');
+      setState(() => _error = context.l10n.enterFileName);
       return;
     }
     if (_invalidFileNameCharacters.hasMatch(name)) {
-      setState(() => _error = 'The file name contains invalid characters.');
+      setState(() => _error = context.l10n.invalidFileNameCharacters);
       return;
     }
     _closing = true;

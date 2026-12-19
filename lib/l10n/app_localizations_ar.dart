@@ -733,4 +733,244 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get couldNotOpenTextEditor => 'تعذر فتح محرر النصوص.';
+
+  @override
+  String get brushSize => 'حجم الفرشاة';
+
+  @override
+  String get createSignature => 'إنشاء توقيع';
+
+  @override
+  String get discardChangesTitle => 'تجاهل التغييرات؟';
+
+  @override
+  String get unsavedEditsMessage => 'لم يتم حفظ تعديلات المستند.';
+
+  @override
+  String get splitMethod => 'طريقة التقسيم';
+
+  @override
+  String get intervalSettings => 'إعدادات الفاصل';
+
+  @override
+  String get convertedSuccessfully => 'تم التحويل بنجاح';
+
+  @override
+  String get continueAction => 'متابعة';
+
+  @override
+  String get selectPages => 'اختيار الصفحات';
+
+  @override
+  String get applyToAll => 'تطبيق على الكل';
+
+  @override
+  String get tapToEnter => 'اضغط للإدخال';
+
+  @override
+  String get opacity => 'العتامة';
+
+  @override
+  String get fontSize => 'حجم الخط';
+
+  @override
+  String get selectedImagesLabel => 'الصور المحددة:';
+
+  @override
+  String get brushTool => 'فرشاة';
+
+  @override
+  String get lineTool => 'خط';
+
+  @override
+  String get arrowTool => 'سهم';
+
+  @override
+  String get rectangleTool => 'مستطيل';
+
+  @override
+  String get roundedRectangleTool => 'مستطيل بزوايا مستديرة';
+
+  @override
+  String get circleTool => 'دائرة';
+
+  @override
+  String get starTool => 'نجمة';
+
+  @override
+  String get triangleTool => 'مثلث';
+
+  @override
+  String get sizeLabel => 'الحجم';
+
+  @override
+  String get pdfNameAlreadyExists =>
+      'يوجد ملف PDF بهذا الاسم بالفعل. اختر اسمًا آخر.';
+
+  @override
+  String get longPressToSort => 'اضغط مطولاً للترتيب يدويًا';
+
+  @override
+  String get keepOnePage => 'احتفظ بصفحة واحدة على الأقل لحفظ ملف PDF.';
+
+  @override
+  String get addOneImage => 'أضف صورة واحدة على الأقل لإنشاء ملف PDF.';
+
+  @override
+  String get chooseAlbum => 'اختيار ألبوم';
+
+  @override
+  String get editorTips => 'نصائح المحرر';
+
+  @override
+  String get editorTipsDescription =>
+      'استخدم شريط الأدوات لإضافة نص أو صور أو تعليقات حرة أو توقيع. اضغط على عنصر لتحديده، واسحبه لتحريكه، واستخدم مقبض الزاوية لتغيير حجمه. يوجد التراجع والإعادة في الشريط العلوي. أكّد لإنشاء ملف PDF.';
+
+  @override
+  String pageOfTotal(int current, int total) {
+    return 'الصفحة $current من $total';
+  }
+
+  @override
+  String get tapToEdit => 'اضغط للتعديل';
+
+  @override
+  String imagesGenerated(int count) {
+    return 'تم إنشاء $count صورة';
+  }
+
+  @override
+  String get wordConversionDisclaimer =>
+      'تم تحويل النص والفقرات على هذا الجهاز. قد تختلف الصور والتخطيطات المعقدة.';
+
+  @override
+  String renameFileType(String fileType) {
+    return 'إعادة تسمية $fileType';
+  }
+
+  @override
+  String savedBytes(String size) {
+    return 'تم توفير $size';
+  }
+
+  @override
+  String get noSpaceSaved => 'لم يتم توفير مساحة';
+
+  @override
+  String reductionPercent(String percent) {
+    return 'نسبة تقليل $percent%';
+  }
+
+  @override
+  String get outputLargerThanOriginal => 'حجم الناتج أكبر من الأصل';
+
+  @override
+  String get outputUnchanged => 'حجم الناتج لم يتغير';
+
+  @override
+  String get originalPdfLabel => 'ملف PDF الأصلي';
+
+  @override
+  String get originalSizeLabel => 'الحجم الأصلي';
+
+  @override
+  String get compressedSizeLabel => 'الحجم بعد الضغط';
+
+  @override
+  String get spaceSavedLabel => 'المساحة الموفرة';
+
+  @override
+  String get reductionLabel => 'التقليل';
+
+  @override
+  String get convertedImagePreview => 'معاينة الصورة المحوّلة';
+
+  @override
+  String get sourcePdfPreview => 'معاينة ملف PDF المصدر';
+
+  @override
+  String fileTypeRenamed(String fileType) {
+    return 'تمت إعادة تسمية $fileType بنجاح';
+  }
+
+  @override
+  String fileTypeAlreadyExists(String fileType) {
+    return 'يوجد $fileType بهذا الاسم بالفعل';
+  }
+
+  @override
+  String generatedFileMissing(String fileType) {
+    return 'لم يتم العثور على $fileType الذي تم إنشاؤه';
+  }
+
+  @override
+  String get pdfHasNoPages => 'ملف PDF لا يحتوي على صفحات';
+
+  @override
+  String get pdfPreviewRenderFailed => 'تعذر عرض معاينة PDF';
+
+  @override
+  String get pdfPreviewEncodeFailed => 'تعذر ترميز معاينة PDF';
+
+  @override
+  String get invalidFileNameCharacters => 'يحتوي اسم الملف على أحرف غير صالحة';
+
+  @override
+  String get renameUnavailable => 'إعادة التسمية غير متاحة على هذا الجهاز';
+
+  @override
+  String get pdfUnavailable => 'ملف PDF غير متاح';
+
+  @override
+  String get downloadsUnavailable => 'تعذر فتح التنزيلات';
+
+  @override
+  String get fileManagerUnavailable => 'مدير الملفات غير متاح على هذا الجهاز';
+
+  @override
+  String get openFileInAppFailed => 'تعذر فتح الملف في هذا التطبيق';
+
+  @override
+  String get compressionLabel => 'الضغط';
+
+  @override
+  String get compressedSuccessfully => 'تم الضغط بنجاح';
+
+  @override
+  String get imagesConvertedSuccessfully => 'تم تحويل الصور بنجاح';
+
+  @override
+  String couldNotRenameFileType(String fileType) {
+    return 'تعذّرت إعادة تسمية $fileType';
+  }
+
+  @override
+  String get saveChanges => 'حفظ التغييرات';
+
+  @override
+  String get addPages => 'إضافة صفحات';
+
+  @override
+  String pageNumber(int number) {
+    return 'الصفحة $number';
+  }
+
+  @override
+  String get couldNotAccessStorage => 'تعذر الوصول إلى مساحة التخزين.';
+
+  @override
+  String get pdfNoLongerAvailable => 'ملف PDF هذا لم يعد متاحًا.';
+
+  @override
+  String get unableToOpenThisPdf => 'تعذر فتح ملف PDF هذا.';
+
+  @override
+  String get storageAccessNeededToShowPdfs =>
+      'يلزم الوصول إلى مساحة التخزين لعرض ملفات PDF';
+
+  @override
+  String get noPdfFilesFound => 'لم يتم العثور على ملفات PDF';
+
+  @override
+  String get noMatchingPdfsFound => 'لم يتم العثور على ملفات PDF مطابقة';
 }

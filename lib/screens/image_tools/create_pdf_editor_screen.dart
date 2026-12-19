@@ -351,7 +351,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         DocumentEditorObject(
           id: _nextObjectId++,
           type: DocumentObjectType.text,
-          text: 'Tap to edit',
+          text: context.l10n.tapToEnter,
           x: .12,
           y: .14,
           width: .40,
@@ -687,7 +687,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       final albums = await ImageGalleryService.getAlbums();
       if (!mounted) return;
       if (albums.isEmpty) {
-        _showMessage('No images were found in the gallery.');
+        _showMessage(context.l10n.noFilesFound);
         return;
       }
       final selectedAlbum = await showModalBottomSheet<GalleryAlbum>(
@@ -699,7 +699,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
             children: [
               ListTile(
                 title: Text(
-                  'Choose an album',
+                  context.l10n.chooseAlbum,
                   style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                 ),
               ),
@@ -757,9 +757,9 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         });
       }
     } on PlatformException catch (error) {
-      _showMessage(error.message ?? 'Could not open the image gallery.');
+      _showMessage(error.message ?? context.l10n.unableToOpenFile);
     } catch (error) {
-      _showMessage('Could not add the selected image: $error');
+      _showMessage(context.l10n.couldNotLoadImage);
     }
   }
 
@@ -909,17 +909,17 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     builder: (context) => AlertDialog(
       backgroundColor: AppTheme.cardOf(context),
       title: Text(
-        'Editor tips',
+        context.l10n.editorTips,
         style: TextStyle(color: AppTheme.textPrimaryOf(context)),
       ),
-      content: const Text(
-        'Use the toolbar to add text, images, freehand annotations or a signature. Tap an object to select it, drag it to move, and use its corner handle to resize. Undo and redo are in the top bar. Confirm to create your PDF.',
+      content: Text(
+        context.l10n.editorTipsDescription,
         style: TextStyle(color: AppColors.mainGrey),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Got it'),
+          child: Text(context.l10n.gotIt),
         ),
       ],
     ),
@@ -959,12 +959,12 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       if (mounted) {
         _showMessage(
           error.code == 'FILE_EXISTS'
-              ? 'A PDF with this name already exists in Downloads. Choose another name.'
-              : 'Could not create the PDF. Please try again.',
+              ? context.l10n.pdfNameAlreadyExists
+              : context.l10n.couldNotSaveConvertedPdf,
         );
       }
     } catch (error) {
-      _showMessage('Could not create the PDF: $error');
+      _showMessage(context.l10n.couldNotSaveConvertedPdf);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1064,7 +1064,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     image.dispose();
     picture.dispose();
     if (data == null) {
-      throw const FormatException('Could not render a PDF page.');
+      throw FormatException(context.l10n.pdfPreviewRenderFailed);
     }
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
@@ -1152,7 +1152,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                 ),
               ),
               Text(
-                'Page ${_activePage + 1} of ${_pages.length}',
+                context.l10n.pageOfTotal(_activePage + 1, _pages.length),
                 style: const TextStyle(fontSize: 11, color: AppColors.mainGrey),
               ),
             ],
@@ -1642,7 +1642,7 @@ class _GalleryImagePickerDialogState extends State<_GalleryImagePickerDialog> {
         children: [
           ListTile(
             title: Text(
-              'Add images',
+              context.l10n.addSelectedImages,
               style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             ),
             subtitle: Text(
@@ -1707,7 +1707,7 @@ class _GalleryImagePickerDialogState extends State<_GalleryImagePickerDialog> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => Navigator.pop(context, _selected.toList()),
-                child: const Text('Add selected images'),
+                child: Text(context.l10n.addSelectedImages),
               ),
             ),
           ),
@@ -1732,7 +1732,7 @@ class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: AppTheme.cardOf(context),
     title: Text(
-      'Create signature',
+      context.l10n.createSignature,
       style: TextStyle(color: AppTheme.textPrimaryOf(context)),
     ),
     content: SizedBox(
@@ -1783,7 +1783,7 @@ class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
             ? null
             : () =>
                   Navigator.pop(context, _paths.map(List<Offset>.of).toList()),
-        child: const Text('Use signature'),
+        child: Text(context.l10n.useSignature),
       ),
     ],
   );
