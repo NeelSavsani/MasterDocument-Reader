@@ -13,6 +13,22 @@ class LocaleCatalog {
 
   static const String systemDefaultId = 'system';
   static const String defaultFallbackId = 'en';
+  static const Set<String> _selectorLocaleIds = {
+    'ar',
+    'en',
+    'fr',
+    'de',
+    'gu',
+    'hi',
+    'id',
+    'it',
+    'ja',
+    'ko',
+    'pt',
+    'es',
+    'ur',
+    'vi',
+  };
 
   /// System Default pseudo-entry (resolves against device locale with English
   /// fallback for untranslated locales).
@@ -186,14 +202,13 @@ class LocaleCatalog {
 
     for (final locale in AppLocalizations.supportedLocales) {
       final localeId = locale.toLanguageTag();
+      if (!_selectorLocaleIds.contains(localeId.toLowerCase())) continue;
       if (!seenLocaleIds.add(localeId.toLowerCase())) continue;
 
       final metadata = metadataByCode[locale.languageCode.toLowerCase()];
       final baseName = metadata?.displayName ?? locale.languageCode;
       final variant = _localeVariantName(locale);
-      final displayName = variant == null
-          ? baseName
-          : '$baseName ($variant)';
+      final displayName = variant == null ? baseName : '$baseName ($variant)';
 
       result.add(
         AppLanguage(
@@ -211,9 +226,8 @@ class LocaleCatalog {
     }
 
     result.sort(
-      (a, b) => a.displayName.toLowerCase().compareTo(
-        b.displayName.toLowerCase(),
-      ),
+      (a, b) =>
+          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
     );
     return List.unmodifiable(result);
   }
@@ -319,7 +333,12 @@ class LocaleCatalog {
       _entry('Icelandic', 'Íslenska', 'is'),
       _entry('Ido', 'Ido', 'io'),
       _entry('Igbo', 'Asụsụ Igbo', 'ig'),
-      _entry('Indonesian', 'Bahasa Indonesia', 'id', TranslationStatus.complete),
+      _entry(
+        'Indonesian',
+        'Bahasa Indonesia',
+        'id',
+        TranslationStatus.complete,
+      ),
       _entry('Interlingua', 'Interlingua', 'ia'),
       _entry('Interlingue', 'Interlingue', 'ie'),
       _entry('Inuktitut', 'ᐃᓄᒃᑎᑐᑦ', 'iu'),
@@ -436,9 +455,8 @@ class LocaleCatalog {
       _entry('Zulu', 'isiZulu', 'zu'),
     ];
     list.sort(
-      (a, b) => a.displayName.toLowerCase().compareTo(
-            b.displayName.toLowerCase(),
-          ),
+      (a, b) =>
+          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
     );
     return List.unmodifiable(list);
   }
