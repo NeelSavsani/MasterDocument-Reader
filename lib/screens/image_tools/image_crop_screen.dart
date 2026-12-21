@@ -39,6 +39,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
   final Map<String, int> _previewRequests = <String, int>{};
   final Set<String> _changed = <String>{};
   bool _saving = false;
+  Offset? _activeHandleGlobalPosition;
 
   GalleryImage get _image => widget.images[_index];
   String get _id => _image.id;
@@ -103,9 +104,9 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
   }
 
   void _moveHandle(_CropHandle handle, Offset delta, Size imageSize) {
+    final points = List<Offset>.of(_normalizedCorners);
     final dx = delta.dx / imageSize.width;
     final dy = delta.dy / imageSize.height;
-    final points = List<Offset>.of(_normalizedCorners);
     final cornerIndex = switch (handle) {
       _CropHandle.topLeft => 0,
       _CropHandle.topRight => 1,
@@ -129,29 +130,99 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       });
       return;
     }
-    switch (handle) {
-      case _CropHandle.topLeft:
-      case _CropHandle.topRight:
-      case _CropHandle.bottomRight:
-      case _CropHandle.bottomLeft:
-        return;
-      case _CropHandle.top:
-        points[0] = _clampPoint(points[0] + Offset(0, dy));
-        points[1] = _clampPoint(points[1] + Offset(0, dy));
-        break;
-      case _CropHandle.right:
-        points[1] = _clampPoint(points[1] + Offset(dx, 0));
-        points[2] = _clampPoint(points[2] + Offset(dx, 0));
-        break;
-      case _CropHandle.bottom:
-        points[2] = _clampPoint(points[2] + Offset(0, dy));
-        points[3] = _clampPoint(points[3] + Offset(0, dy));
-        break;
-      case _CropHandle.left:
-        points[0] = _clampPoint(points[0] + Offset(dx, 0));
-        points[3] = _clampPoint(points[3] + Offset(dx, 0));
-        break;
+    final edge = switch (handle) {
+      _CropHandle.top => (0, 1),
+      _CropHandle.right => (1, 2),
+      _CropHandle.bottom => (3, 2),
+      _CropHandle.left => (0, 3),
+      _ => null,
+    };
+    if (edge == null) return;
+
+    final (first, second) = edge;
+    final start = Offset(
+      points[first].dx * imageSize.width,
+      points[first].dy * imageSize.height,
+    );
+    final end = Offset(
+      points[second].dx * imageSize.width,
+      points[second].dy * imageSize.height,
+    );
+    final tangent = end - start;
+    final length = tangent.distance;
+    if (length <= 0) return;
+    var outward = Offset(tangent.dy, -tangent.dx) / length;
+    final midpoint = (start + end) / 2;
+    final oppositeMidpoint = switch (handle) {
+      _CropHandle.top => Offset(
+        (points[2].dx + points[3].dx) * imageSize.width / 2,
+        (points[2].dy + points[3].dy) * imageSize.height / 2,
+      ),
+      _CropHandle.right => Offset(
+        (points[0].dx + points[3].dx) * imageSize.width / 2,
+        (points[0].dy + points[3].dy) * imageSize.height / 2,
+      ),
+      _CropHandle.bottom => Offset(
+        (points[0].dx + points[1].dx) * imageSize.width / 2,
+        (points[0].dy + points[1].dy) * imageSize.height / 2,
+      ),
+      _CropHandle.left => Offset(
+        (points[1].dx + points[2].dx) * imageSize.width / 2,
+        (points[1].dy + points[2].dy) * imageSize.height / 2,
+      ),
+      _ => midpoint,
+    };
+    if ((oppositeMidpoint - midpoint).dx * outward.dx +
+            (oppositeMidpoint - midpoint).dy * outward.dy >
+        0) {
+      outward = -outward;
     }
+    final movement = delta.dx * outward.dx + delta.dy * outward.dy;
+    final availableInward = math.max(
+      0.0,
+      (oppositeMidpoint - midpoint).dx * -outward.dx +
+          (oppositeMidpoint - midpoint).dy * -outward.dy -
+          math.min(24.0, (oppositeMidpoint - midpoint).distance),
+    );
+    var distance = movement
+        .clamp(-availableInward, double.infinity)
+        .toDouble();
+    final normalizedMovement = Offset(
+      outward.dx * distance / imageSize.width,
+      outward.dy * distance / imageSize.height,
+    );
+    // Keep both endpoints within the image while preserving the edge shape.
+    var boundaryScale = 1.0;
+    for (final index in <int>[first, second]) {
+      final point = points[index];
+      final move = normalizedMovement;
+      if (move.dx > 0) {
+        boundaryScale = math
+            .min(boundaryScale, (1 - point.dx) / move.dx)
+            .toDouble();
+      } else if (move.dx < 0) {
+        boundaryScale = math.min(boundaryScale, -point.dx / move.dx)
+            .toDouble();
+      }
+      if (move.dy > 0) {
+        boundaryScale = math
+            .min(boundaryScale, (1 - point.dy) / move.dy)
+            .toDouble();
+      } else if (move.dy < 0) {
+        boundaryScale = math.min(boundaryScale, -point.dy / move.dy)
+            .toDouble();
+      }
+    }
+    distance *= boundaryScale.clamp(0.0, 1.0).toDouble();
+    final normalizedDelta = Offset(
+      outward.dx * distance / imageSize.width,
+      outward.dy * distance / imageSize.height,
+    );
+    points[first] = points[first] + normalizedDelta;
+    points[second] = points[second] + normalizedDelta;
+
+    // Edge endpoints move together along the edge's outward screen normal.
+    // This keeps rotated images and perspective quadrilaterals consistent.
     if (!isValidPerspectiveQuadrilateral(
       points.expand((point) => <double>[point.dx, point.dy]).toList(),
     )) {
@@ -162,9 +233,6 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       _changed.add(_id);
     });
   }
-
-  Offset _clampPoint(Offset point) =>
-      Offset(point.dx.clamp(0.0, 1.0), point.dy.clamp(0.0, 1.0));
 
   Future<void> _confirmCrop() async {
     if (_saving) return;
@@ -320,64 +388,79 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
     ),
   );
 
-  Widget _buildImageArea() => LayoutBuilder(
-    builder: (context, constraints) {
-      final sourceSize = _sizes[_id];
-      if (sourceSize == null) {
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.selectedBlue),
-        );
-      }
-      final scale = math.min(
-        constraints.maxWidth / sourceSize.width,
-        constraints.maxHeight / sourceSize.height,
-      );
-      final width = sourceSize.width * scale;
-      final height = sourceSize.height * scale;
-      final imageRect = Rect.fromLTWH(
-        (constraints.maxWidth - width) / 2,
-        (constraints.maxHeight - height) / 2,
-        width,
-        height,
-      );
-      final polygon = _normalizedCorners
-          .map(
-            (point) => Offset(
-              imageRect.left + point.dx * imageRect.width,
-              imageRect.top + point.dy * imageRect.height,
-            ),
-          )
-          .toList(growable: false);
-      final preview = _previews[_id];
-      if (preview == null) {
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.selectedBlue),
-        );
-      }
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fromRect(
-            rect: imageRect,
-            child: Image.memory(
-              preview,
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.medium,
-            ),
+  Widget _buildImageArea() {
+    final media = MediaQuery.of(context);
+    final horizontalInset = math
+        .max(
+          math.max(
+            media.systemGestureInsets.left,
+            media.systemGestureInsets.right,
           ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _CropOverlayPainter(imageRect, polygon),
+          media.size.width * 0.06,
+        )
+        .toDouble();
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final sourceSize = _sizes[_id];
+          if (sourceSize == null) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.selectedBlue),
+            );
+          }
+          final scale = math.min(
+            constraints.maxWidth / sourceSize.width,
+            constraints.maxHeight / sourceSize.height,
+          );
+          final width = sourceSize.width * scale;
+          final height = sourceSize.height * scale;
+          final imageRect = Rect.fromLTWH(
+            (constraints.maxWidth - width) / 2,
+            (constraints.maxHeight - height) / 2,
+            width,
+            height,
+          );
+          final polygon = _normalizedCorners
+              .map(
+                (point) => Offset(
+                  imageRect.left + point.dx * imageRect.width,
+                  imageRect.top + point.dy * imageRect.height,
+                ),
+              )
+              .toList(growable: false);
+          final preview = _previews[_id];
+          if (preview == null) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.selectedBlue),
+            );
+          }
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fromRect(
+                rect: imageRect,
+                child: Image.memory(
+                  preview,
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.medium,
+                ),
               ),
-            ),
-          ),
-          for (final handle in _CropHandle.values)
-            _buildHandle(handle, polygon, imageRect.size),
-        ],
-      );
-    },
-  );
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _CropOverlayPainter(imageRect, polygon),
+                  ),
+                ),
+              ),
+              for (final handle in _CropHandle.values)
+                _buildHandle(handle, polygon, imageRect.size),
+            ],
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildHandle(
     _CropHandle handle,
@@ -418,8 +501,22 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
         angle: edgeAngle,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onPanUpdate: (details) =>
-              _moveHandle(handle, details.delta, imageSize),
+          onPanStart: (details) {
+            _activeHandleGlobalPosition = details.globalPosition;
+          },
+          onPanUpdate: (details) {
+            final previous = _activeHandleGlobalPosition;
+            _activeHandleGlobalPosition = details.globalPosition;
+            if (previous != null) {
+              _moveHandle(
+                handle,
+                details.globalPosition - previous,
+                imageSize,
+              );
+            }
+          },
+          onPanEnd: (_) => _activeHandleGlobalPosition = null,
+          onPanCancel: () => _activeHandleGlobalPosition = null,
           child: Center(
             child: Container(
               width: handleSize.width,
