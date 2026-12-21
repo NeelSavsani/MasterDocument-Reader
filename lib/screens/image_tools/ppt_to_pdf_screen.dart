@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/all_files_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/ppt_viewer_screen.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
@@ -124,7 +125,7 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
       debugPrint('Could not request document access: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not access storage.')),
+          SnackBar(content: Text(context.l10n.couldNotAccessStorage)),
         );
       }
     } finally {
@@ -153,7 +154,7 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to update bookmark.')),
+        SnackBar(content: Text(context.l10n.unableToUpdateBookmark)),
       );
     }
   }
@@ -163,7 +164,7 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
       if (!await File(document.path).exists()) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This presentation is unavailable.')),
+          SnackBar(content: Text(context.l10n.presentationUnavailable)),
         );
         await _loadDocuments(forceRefresh: true);
         return;
@@ -180,7 +181,7 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
       debugPrint('Could not open selected presentation: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to open this presentation.')),
+          SnackBar(content: Text(context.l10n.unableToOpenPresentation)),
         );
       }
     }
@@ -205,6 +206,7 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
             child: Row(
               children: [
                 IconButton(
+                  tooltip: context.l10n.back,
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                   color: AppTheme.textPrimaryOf(context),
@@ -219,9 +221,11 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
                             color: AppTheme.textPrimaryOf(context),
                           ),
                           cursorColor: AppColors.selectedBlue,
-                          decoration: const InputDecoration(
-                            hintText: 'Search PowerPoint files',
-                            hintStyle: TextStyle(color: AppColors.mainGrey),
+                          decoration: InputDecoration(
+                            hintText: context.l10n.searchPowerPointFiles,
+                            hintStyle: const TextStyle(
+                              color: AppColors.mainGrey,
+                            ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -229,7 +233,7 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
                           ),
                         )
                       : Text(
-                          'PPT To PDF',
+                          context.l10n.toolPptToPdf,
                           style: TextStyle(
                             color: AppTheme.textPrimaryOf(context),
                             fontSize: 18,
@@ -244,7 +248,9 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
                       if (!_searchOpen) _searchController.clear();
                     });
                   },
-                  tooltip: _searchOpen ? 'Close search' : 'Search',
+                  tooltip: _searchOpen
+                      ? context.l10n.closeSearch
+                      : context.l10n.search,
                   icon: Icon(
                     _searchOpen ? Icons.close : Icons.search,
                     color: AppTheme.textPrimaryOf(context),
@@ -274,8 +280,10 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
     }
     if (!_hasAccess) {
       return _emptyState(
-        'Storage access is needed to show presentations',
-        _requestingAccess ? 'Waiting for access…' : 'Allow storage access',
+        context.l10n.storageAccessNeededToShowPresentations,
+        _requestingAccess
+            ? context.l10n.waitingForAccess
+            : context.l10n.allowStorageAccess,
         _requestingAccess ? null : _requestAccess,
       );
     }
@@ -289,8 +297,8 @@ class _PptToPdfScreenState extends State<PptToPdfScreen>
             child: Center(
               child: Text(
                 _searchController.text.trim().isEmpty
-                    ? 'No PowerPoint files found'
-                    : 'No matching presentations found',
+                    ? context.l10n.noPowerPointFilesFound
+                    : context.l10n.noMatchingPresentationsFound,
                 style: const TextStyle(color: AppColors.mainGrey),
               ),
             ),

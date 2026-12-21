@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/image_tools/image_edit_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
@@ -106,7 +107,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     try {
       final cameras = _availableCameraDescriptions ??= await availableCameras();
       if (cameras.isEmpty) {
-        throw CameraException('NoCamera', 'No camera is available.');
+        throw CameraException('NoCamera', null);
       }
       final camera =
           requestedCamera ??
@@ -145,9 +146,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       }
     } catch (error) {
       if (mounted && _isForeground) {
-        setState(
-          () => _cameraError = 'Could not start the camera. Please try again.',
-        );
+        setState(() => _cameraError = context.l10n.couldNotOpenCamera);
       }
       debugPrint('Could not initialize scan camera: $error');
     } finally {
@@ -163,9 +162,11 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
   String _cameraErrorMessage(CameraException error) {
     if (error.code == 'CameraAccessDenied' ||
         error.code == 'CameraAccessDeniedWithoutPrompt') {
-      return 'Camera access is required to scan documents.';
+      return context.l10n.cameraAccessNeeded;
     }
-    return error.description ?? 'Could not start the camera. Please try again.';
+    if (error.code == 'NoCamera') return context.l10n.noCameraAvailable;
+    debugPrint('Could not initialize scan camera: $error');
+    return context.l10n.couldNotOpenCamera;
   }
 
   Future<void> _disposeCamera() async {
@@ -209,7 +210,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
         if (targetCamera == null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('The other camera is unavailable.')),
+              SnackBar(content: Text(context.l10n.otherCameraUnavailable)),
             );
           }
           return;
@@ -218,8 +219,9 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
         await _disposeCamera();
         _preferredLensDirection = targetCamera.lensDirection;
         await _initializeCamera(requestedCamera: targetCamera);
+        if (!mounted) return;
         if (_controller == null) {
-          final switchError = _cameraError ?? 'Could not switch camera.';
+          final switchError = _cameraError ?? context.l10n.couldNotSwitchCamera;
           if (previousCamera != null && mounted && _isForeground) {
             _preferredLensDirection = previousCamera.lensDirection;
             await _initializeCamera(requestedCamera: previousCamera);
@@ -240,9 +242,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
         }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Could not switch camera. Try again.'),
-            ),
+            SnackBar(content: Text(context.l10n.couldNotSwitchCamera)),
           );
         }
       } finally {
@@ -286,9 +286,9 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       if (mounted) setState(() => _flashEnabled = enable);
     } on CameraException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.description ?? 'Flash is unavailable.')),
-      );
+      debugPrint('Could not change camera flash: $error');
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.flashUnavailable)));
     }
   }
 
@@ -492,9 +492,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       debugPrint('Could not capture scan page: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not capture the image. Try again.'),
-          ),
+          SnackBar(content: Text(context.l10n.couldNotCaptureImage)),
         );
       }
     } finally {
@@ -542,7 +540,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     if (_isConfirming || _isCapturing) return;
     if (_capturedImages.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Capture at least one image first.')),
+        SnackBar(content: Text(context.l10n.captureAtLeastOneImage)),
       );
       return;
     }
@@ -562,13 +560,14 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       return;
     }
 
+    final scannedPagesLabel = context.l10n.scannedPages;
     String? pdfPath;
     try {
       pdfPath = await Navigator.of(context).push<String>(
         MaterialPageRoute<String>(
           builder: (_) => ImageEditScreen(
             images: pagesInCaptureOrder,
-            albumName: 'Scanned pages',
+            albumName: scannedPagesLabel,
             onImageRemoved: (_) {},
             onImageAdded: (_) {},
           ),
@@ -578,9 +577,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       debugPrint('Could not open captured pages workflow: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not continue with these images.'),
-          ),
+          SnackBar(content: Text(context.l10n.couldNotContinueWithImages)),
         );
       }
     }
@@ -685,7 +682,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
                       top: 20,
                       child: _CameraControlButton(
                         icon: Icons.close,
-                        tooltip: 'Close camera',
+                        tooltip: context.l10n.closeCamera,
                         onPressed: _closeCamera,
                       ),
                     ),
@@ -699,8 +696,8 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
                                 ? Icons.flash_on
                                 : Icons.flash_off,
                             tooltip: _flashEnabled
-                                ? 'Turn flash off'
-                                : 'Turn flash on',
+                                ? context.l10n.turnFlashOff
+                                : context.l10n.turnFlashOn,
                             onPressed:
                                 !_flashAvailable ||
                                     _isCapturing ||
@@ -711,7 +708,9 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
                           const SizedBox(height: 10),
                           _CameraControlButton(
                             icon: Icons.grid_3x3,
-                            tooltip: _showGrid ? 'Hide grid' : 'Show grid',
+                            tooltip: _showGrid
+                                ? context.l10n.hideGrid
+                                : context.l10n.showGrid,
                             onPressed: _isCapturing || _isSwitchingCamera
                                 ? null
                                 : () => setState(() => _showGrid = !_showGrid),
@@ -719,7 +718,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
                           const SizedBox(height: 10),
                           _CameraControlButton(
                             icon: Icons.flip_camera_android,
-                            tooltip: 'Switch camera',
+                            tooltip: context.l10n.switchCamera,
                             onPressed: _isSwitchingCamera || _isCapturing
                                 ? null
                                 : _switchCamera,
@@ -944,7 +943,7 @@ class _ShutterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Capture page',
+      label: context.l10n.capturePage,
       child: GestureDetector(
         onTap: capturing ? null : onPressed,
         onTapDown: onPressed == null ? null : (_) => onPressChanged(true),
@@ -1002,26 +1001,30 @@ class _ConfirmCaptureButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: enabled ? AppColors.selectedBlue : AppColors.mainGrey,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: enabled ? onPressed : null,
+    return Semantics(
+      button: true,
+      label: context.l10n.continueAction,
+      child: Material(
+        color: enabled ? AppColors.selectedBlue : AppColors.mainGrey,
         borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: 50,
-          height: 46,
-          child: Center(
-            child: loading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.check, color: Colors.white, size: 27),
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 50,
+            height: 46,
+            child: Center(
+              child: loading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check, color: Colors.white, size: 27),
+            ),
           ),
         ),
       ),
@@ -1048,7 +1051,7 @@ class _CameraErrorMessage extends StatelessWidget {
             style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
           const SizedBox(height: 8),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
+          TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
         ],
       ),
     );

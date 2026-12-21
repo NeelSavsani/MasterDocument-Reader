@@ -1239,4 +1239,354 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get switchToDrawingMode => 'Chuyển sang chế độ vẽ';
+
+  @override
+  String get signatureLabel => 'Chữ ký';
+
+  @override
+  String get checkSymbol => 'Dấu kiểm';
+
+  @override
+  String get crossSymbol => 'Dấu chéo';
+
+  @override
+  String get squareSymbol => 'Hình vuông';
+
+  @override
+  String get horizontalLine => 'Đường ngang';
+
+  @override
+  String get chooseImage => 'Chọn một ảnh';
+
+  @override
+  String get noGalleryImages => 'Không tìm thấy ảnh nào trong thư viện.';
+
+  @override
+  String get tapToPlaceImage => 'Chạm vào vị trí bất kỳ để đặt ảnh';
+
+  @override
+  String couldNotOpenImageGallery(String error) {
+    return 'Không thể mở thư viện ảnh: $error';
+  }
+
+  @override
+  String get couldNotAddImage => 'Không thể thêm ảnh này.';
+
+  @override
+  String get couldNotSavePdfOriginalUnchanged => 'Không thể lưu PDF này. Tệp gốc không bị thay đổi.';
+
+  @override
+  String get couldNotSaveFilledPdf => 'Không thể lưu PDF đã điền.';
+
+  @override
+  String get selectedPdfUnavailable => 'Không thể truy cập PDF đã chọn.';
+
+  @override
+  String get invalidAnnotatedPdf => 'PDFium không tạo được PDF hợp lệ.';
+
+  @override
+  String get annotatedPdfPageCountInvalid => 'Không xác thực được số trang của PDF có chú thích.';
+
+  @override
+  String get pdfCouldNotOpenForAnnotation => 'Không thể mở PDF này để chú thích. Tệp có thể được bảo vệ hoặc bị hỏng.';
+
+  @override
+  String get couldNotSaveAnnotatedCopy => 'PDFium không thể lưu bản sao có chú thích.';
+
+  @override
+  String mergedPdfsNotice(int count) {
+    return 'Đã hợp nhất $count tệp PDF theo thứ tự hiển thị.';
+  }
+
+  @override
+  String mergeCount(int count) {
+    return 'Hợp nhất ($count)';
+  }
+
+  @override
+  String get addAtLeastTwoPdfs => 'Thêm ít nhất hai tệp PDF';
+
+  @override
+  String get unreadablePdf => 'Không đọc được PDF';
+
+  @override
+  String get readingPdfPages => 'Đang đọc các trang…';
+
+  @override
+  String pdfPageCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trang',
+      one: '1 trang',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeFileAlreadyExists => 'Đã có tệp cùng tên. Hãy thử lại.';
+
+  @override
+  String get couldNotSaveMergedPdfDownloads => 'Không thể lưu PDF đã hợp nhất vào Tải xuống.';
+
+  @override
+  String get couldNotReadPdfsForMerge => 'Không thể đọc một hoặc nhiều tệp PDF. Các tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.';
+
+  @override
+  String get selectValidPdfs => 'Chọn các tệp PDF hợp lệ.';
+
+  @override
+  String get selectAtLeastTwoPdfsToMerge => 'Chọn ít nhất hai tệp PDF để hợp nhất.';
+
+  @override
+  String get pdfSelectedMoreThanOnce => 'Một tệp PDF đã được chọn nhiều lần.';
+
+  @override
+  String get invalidMergedPdf => 'Tài liệu đã hợp nhất không phải là PDF hợp lệ.';
+
+  @override
+  String pdfNoReadablePages(String name) {
+    return '“$name” không có trang nào đọc được.';
+  }
+
+  @override
+  String get editText => 'Chỉnh sửa văn bản';
+
+  @override
+  String get scanningPdfForEditableText => 'Đang quét PDF để tìm văn bản có thể chỉnh sửa…';
+
+  @override
+  String continueWithCount(int count) {
+    return 'Tiếp tục ($count)';
+  }
+
+  @override
+  String get pdfCouldNotOpenForTextDetection => 'Không thể mở PDF này. Tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.';
+
+  @override
+  String get outputFilenameAlreadyUsed => 'Một tệp đầu ra khác đã dùng tên này.';
+
+  @override
+  String splitPdfsNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã tạo $count PDF và lưu vào Tải xuống.',
+      one: 'Đã tạo 1 PDF và lưu vào Tải xuống.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitFileAlreadyExists => 'Đã có tệp cùng tên.';
+
+  @override
+  String get couldNotSaveSplitPdfsDownloads => 'Không thể lưu các PDF đã tách vào Tải xuống.';
+
+  @override
+  String get couldNotSplitPdf => 'Không thể tách PDF. Tệp có thể bị hỏng hoặc được bảo vệ.';
+
+  @override
+  String get invalidSelectedPageNumber => 'Một số trang đã chọn không hợp lệ.';
+
+  @override
+  String get invalidExtractedPdf => 'Tài liệu được trích xuất không phải là PDF hợp lệ.';
+
+  @override
+  String splitPartialFailure(String message, int completed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      completed,
+      locale: localeName,
+      other: '$completed PDF đầu ra đã được lưu vào Tải xuống.',
+      one: '1 PDF đầu ra đã được lưu vào Tải xuống.',
+    );
+    return '$message $_temp0';
+  }
+
+  @override
+  String pageRangeLabel(int start, int end) {
+    return 'Trang: $start–$end';
+  }
+
+  @override
+  String get noOutputPdfsSelected => 'Chưa chọn PDF đầu ra';
+
+  @override
+  String creatingPdfProgress(int completed, int total) {
+    return 'Đang tạo $completed/$total';
+  }
+
+  @override
+  String splitCount(int count) {
+    return 'Tách ($count)';
+  }
+
+  @override
+  String get couldNotLoadPdfPages => 'Không thể tải các trang từ PDF này.';
+
+  @override
+  String get couldNotSaveExtractedPdfDownloads => 'Không thể lưu PDF đã trích xuất vào Tải xuống.';
+
+  @override
+  String get couldNotExtractPdfPages => 'Không thể trích xuất các trang PDF đó.';
+
+  @override
+  String extractedSelectedPagesNotice(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã trích xuất $count trang đã chọn từ $name.',
+      one: 'Đã trích xuất 1 trang đã chọn từ $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotOpenPdfDamagedOrProtected => 'Không thể mở PDF này. Tệp có thể bị hỏng hoặc được bảo vệ.';
+
+  @override
+  String get decreaseSplitCount => 'Giảm số lượng PDF';
+
+  @override
+  String get increaseSplitCount => 'Tăng số lượng PDF';
+
+  @override
+  String get wordDocumentLabel => 'tài liệu Word';
+
+  @override
+  String get imagesLabel => 'hình ảnh';
+
+  @override
+  String get editOrDeleteTextBeforeSaving => 'Hãy sửa hoặc xóa văn bản trước khi lưu.';
+
+  @override
+  String get editedPdfPageCountInvalid => 'Không thể xác thực số trang của PDF đã chỉnh sửa.';
+
+  @override
+  String get pdfCouldNotOpenForTextEditing => 'Không thể mở PDF này để chỉnh sửa văn bản.';
+
+  @override
+  String get couldNotSaveEditedPdf => 'Không thể lưu PDF đã chỉnh sửa.';
+
+  @override
+  String get convertAction => 'Chuyển đổi';
+
+  @override
+  String get converting => 'Đang chuyển đổi…';
+
+  @override
+  String convertSelectedCount(int count) {
+    return 'Chuyển đổi ($count)';
+  }
+
+  @override
+  String convertingPageOfTotal(int current, int total) {
+    return 'Đang chuyển đổi trang $current trên $total';
+  }
+
+  @override
+  String get couldNotConvertPdf => 'Không thể chuyển đổi PDF này. Vui lòng thử lại.';
+
+  @override
+  String get couldNotSaveConvertedImages => 'Không thể lưu các ảnh đã chuyển đổi.';
+
+  @override
+  String get imageAlreadyExistsDownloads => 'Đã có ảnh mang tên này trong mục Tải xuống.';
+
+  @override
+  String get selectAtLeastOnePdfPage => 'Hãy chọn ít nhất một trang PDF.';
+
+  @override
+  String couldNotRenderPdfPage(int page) {
+    return 'Không thể kết xuất trang $page của PDF.';
+  }
+
+  @override
+  String couldNotEncodePdfPage(int page) {
+    return 'Không thể mã hóa trang $page của PDF.';
+  }
+
+  @override
+  String get presentationUnavailable => 'Bản trình chiếu này không khả dụng.';
+
+  @override
+  String get unableToOpenPresentation => 'Không thể mở bản trình chiếu này.';
+
+  @override
+  String get storageAccessNeededToShowPresentations => 'Cần quyền truy cập bộ nhớ để hiển thị các bản trình chiếu';
+
+  @override
+  String get noPowerPointFilesFound => 'Không tìm thấy tệp PowerPoint';
+
+  @override
+  String get noMatchingPresentationsFound => 'Không tìm thấy bản trình chiếu phù hợp';
+
+  @override
+  String get noCameraAvailable => 'Không có máy ảnh khả dụng.';
+
+  @override
+  String get otherCameraUnavailable => 'Máy ảnh còn lại không khả dụng.';
+
+  @override
+  String get couldNotSwitchCamera => 'Không thể chuyển máy ảnh. Vui lòng thử lại.';
+
+  @override
+  String get flashUnavailable => 'Đèn flash không khả dụng.';
+
+  @override
+  String get couldNotCaptureImage => 'Không thể chụp ảnh. Vui lòng thử lại.';
+
+  @override
+  String get captureAtLeastOneImage => 'Hãy chụp ít nhất một ảnh trước.';
+
+  @override
+  String get couldNotContinueWithImages => 'Không thể tiếp tục với các ảnh này.';
+
+  @override
+  String get scannedPages => 'Trang đã quét';
+
+  @override
+  String get closeCamera => 'Đóng máy ảnh';
+
+  @override
+  String get turnFlashOff => 'Tắt đèn flash';
+
+  @override
+  String get turnFlashOn => 'Bật đèn flash';
+
+  @override
+  String get hideGrid => 'Ẩn lưới';
+
+  @override
+  String get showGrid => 'Hiện lưới';
+
+  @override
+  String get switchCamera => 'Chuyển máy ảnh';
+
+  @override
+  String get capturePage => 'Chụp trang';
+
+  @override
+  String get editSelectedText => 'Sửa văn bản đã chọn';
+
+  @override
+  String get deleteSelectedText => 'Xóa văn bản đã chọn';
+
+  @override
+  String get couldNotExportTextOverlay => 'Không thể xuất lớp văn bản.';
+
+  @override
+  String get wordDocumentUnavailable => 'Tài liệu Word này không khả dụng.';
+
+  @override
+  String get unableToOpenWordDocument => 'Không thể mở tài liệu Word này.';
+
+  @override
+  String get storageAccessNeededToShowWordDocuments => 'Cần quyền truy cập bộ nhớ để hiển thị tài liệu Word';
+
+  @override
+  String get noWordDocumentsFound => 'Không tìm thấy tài liệu Word';
+
+  @override
+  String get noMatchingWordDocumentsFound => 'Không tìm thấy tài liệu Word phù hợp';
 }

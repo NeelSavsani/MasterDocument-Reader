@@ -1239,4 +1239,354 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get switchToDrawingMode => 'Beralih ke mode menggambar';
+
+  @override
+  String get signatureLabel => 'Tanda tangan';
+
+  @override
+  String get checkSymbol => 'Centang';
+
+  @override
+  String get crossSymbol => 'Silang';
+
+  @override
+  String get squareSymbol => 'Persegi';
+
+  @override
+  String get horizontalLine => 'Garis horizontal';
+
+  @override
+  String get chooseImage => 'Pilih gambar';
+
+  @override
+  String get noGalleryImages => 'Tidak ada gambar yang ditemukan di galeri.';
+
+  @override
+  String get tapToPlaceImage => 'Ketuk di mana saja untuk menempatkan gambar';
+
+  @override
+  String couldNotOpenImageGallery(String error) {
+    return 'Galeri gambar tidak dapat dibuka: $error';
+  }
+
+  @override
+  String get couldNotAddImage => 'Gambar ini tidak dapat ditambahkan.';
+
+  @override
+  String get couldNotSavePdfOriginalUnchanged => 'PDF ini tidak dapat disimpan. File asli tidak diubah.';
+
+  @override
+  String get couldNotSaveFilledPdf => 'PDF yang telah diisi tidak dapat disimpan.';
+
+  @override
+  String get selectedPdfUnavailable => 'PDF yang dipilih tidak tersedia.';
+
+  @override
+  String get invalidAnnotatedPdf => 'PDFium tidak membuat PDF yang valid.';
+
+  @override
+  String get annotatedPdfPageCountInvalid => 'Validasi jumlah halaman PDF beranotasi gagal.';
+
+  @override
+  String get pdfCouldNotOpenForAnnotation => 'PDF ini tidak dapat dibuka untuk anotasi. PDF mungkin dilindungi atau rusak.';
+
+  @override
+  String get couldNotSaveAnnotatedCopy => 'PDFium tidak dapat menyimpan salinan beranotasi.';
+
+  @override
+  String mergedPdfsNotice(int count) {
+    return '$count PDF digabungkan sesuai urutan yang ditampilkan.';
+  }
+
+  @override
+  String mergeCount(int count) {
+    return 'Gabungkan ($count)';
+  }
+
+  @override
+  String get addAtLeastTwoPdfs => 'Tambahkan setidaknya dua PDF';
+
+  @override
+  String get unreadablePdf => 'PDF tidak terbaca';
+
+  @override
+  String get readingPdfPages => 'Membaca halaman…';
+
+  @override
+  String pdfPageCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count halaman',
+      one: '1 halaman',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeFileAlreadyExists => 'File dengan nama itu sudah ada. Coba lagi.';
+
+  @override
+  String get couldNotSaveMergedPdfDownloads => 'PDF gabungan tidak dapat disimpan ke Unduhan.';
+
+  @override
+  String get couldNotReadPdfsForMerge => 'Satu atau beberapa PDF tidak dapat dibaca. File mungkin rusak atau dilindungi kata sandi.';
+
+  @override
+  String get selectValidPdfs => 'Pilih PDF yang valid.';
+
+  @override
+  String get selectAtLeastTwoPdfsToMerge => 'Pilih setidaknya dua file PDF untuk digabungkan.';
+
+  @override
+  String get pdfSelectedMoreThanOnce => 'Satu PDF dipilih lebih dari sekali.';
+
+  @override
+  String get invalidMergedPdf => 'Dokumen gabungan bukan PDF yang valid.';
+
+  @override
+  String pdfNoReadablePages(String name) {
+    return '“$name” tidak memiliki halaman yang dapat dibaca.';
+  }
+
+  @override
+  String get editText => 'Edit Teks';
+
+  @override
+  String get scanningPdfForEditableText => 'Memindai PDF untuk mencari teks yang dapat diedit…';
+
+  @override
+  String continueWithCount(int count) {
+    return 'Lanjutkan ($count)';
+  }
+
+  @override
+  String get pdfCouldNotOpenForTextDetection => 'PDF ini tidak dapat dibuka. File mungkin rusak atau dilindungi kata sandi.';
+
+  @override
+  String get outputFilenameAlreadyUsed => 'Output lain sudah menggunakan nama file ini.';
+
+  @override
+  String splitPdfsNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDF dibuat dan disimpan di Unduhan.',
+      one: '1 PDF dibuat dan disimpan di Unduhan.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitFileAlreadyExists => 'File dengan nama itu sudah ada.';
+
+  @override
+  String get couldNotSaveSplitPdfsDownloads => 'PDF hasil pemisahan tidak dapat disimpan ke Unduhan.';
+
+  @override
+  String get couldNotSplitPdf => 'PDF tidak dapat dipisahkan. File mungkin rusak atau dilindungi.';
+
+  @override
+  String get invalidSelectedPageNumber => 'Salah satu nomor halaman yang dipilih tidak valid.';
+
+  @override
+  String get invalidExtractedPdf => 'Dokumen hasil ekstraksi bukan PDF yang valid.';
+
+  @override
+  String splitPartialFailure(String message, int completed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      completed,
+      locale: localeName,
+      other: '$completed PDF hasil sudah disimpan di Unduhan.',
+      one: '1 PDF hasil sudah disimpan di Unduhan.',
+    );
+    return '$message $_temp0';
+  }
+
+  @override
+  String pageRangeLabel(int start, int end) {
+    return 'Halaman: $start–$end';
+  }
+
+  @override
+  String get noOutputPdfsSelected => 'Tidak ada PDF output yang dipilih';
+
+  @override
+  String creatingPdfProgress(int completed, int total) {
+    return 'Membuat $completed/$total';
+  }
+
+  @override
+  String splitCount(int count) {
+    return 'Pisahkan ($count)';
+  }
+
+  @override
+  String get couldNotLoadPdfPages => 'Halaman PDF ini tidak dapat dimuat.';
+
+  @override
+  String get couldNotSaveExtractedPdfDownloads => 'PDF hasil ekstraksi tidak dapat disimpan ke Unduhan.';
+
+  @override
+  String get couldNotExtractPdfPages => 'Halaman PDF tersebut tidak dapat diekstrak.';
+
+  @override
+  String extractedSelectedPagesNotice(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count halaman terpilih diekstrak dari $name.',
+      one: '1 halaman terpilih diekstrak dari $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotOpenPdfDamagedOrProtected => 'PDF ini tidak dapat dibuka. File mungkin rusak atau dilindungi.';
+
+  @override
+  String get decreaseSplitCount => 'Kurangi jumlah PDF';
+
+  @override
+  String get increaseSplitCount => 'Tambah jumlah PDF';
+
+  @override
+  String get wordDocumentLabel => 'dokumen Word';
+
+  @override
+  String get imagesLabel => 'gambar';
+
+  @override
+  String get editOrDeleteTextBeforeSaving => 'Edit atau hapus teks sebelum menyimpan.';
+
+  @override
+  String get editedPdfPageCountInvalid => 'Validasi jumlah halaman PDF yang diedit gagal.';
+
+  @override
+  String get pdfCouldNotOpenForTextEditing => 'PDF ini tidak dapat dibuka untuk mengedit teks.';
+
+  @override
+  String get couldNotSaveEditedPdf => 'PDF yang diedit tidak dapat disimpan.';
+
+  @override
+  String get convertAction => 'Konversi';
+
+  @override
+  String get converting => 'Mengonversi…';
+
+  @override
+  String convertSelectedCount(int count) {
+    return 'Konversi ($count)';
+  }
+
+  @override
+  String convertingPageOfTotal(int current, int total) {
+    return 'Mengonversi halaman $current dari $total';
+  }
+
+  @override
+  String get couldNotConvertPdf => 'PDF ini tidak dapat dikonversi. Coba lagi.';
+
+  @override
+  String get couldNotSaveConvertedImages => 'Gambar hasil konversi tidak dapat disimpan.';
+
+  @override
+  String get imageAlreadyExistsDownloads => 'Gambar dengan nama ini sudah ada di Unduhan.';
+
+  @override
+  String get selectAtLeastOnePdfPage => 'Pilih setidaknya satu halaman PDF.';
+
+  @override
+  String couldNotRenderPdfPage(int page) {
+    return 'Halaman $page PDF tidak dapat dirender.';
+  }
+
+  @override
+  String couldNotEncodePdfPage(int page) {
+    return 'Halaman $page PDF tidak dapat dienkode.';
+  }
+
+  @override
+  String get presentationUnavailable => 'Presentasi ini tidak tersedia.';
+
+  @override
+  String get unableToOpenPresentation => 'Presentasi ini tidak dapat dibuka.';
+
+  @override
+  String get storageAccessNeededToShowPresentations => 'Akses penyimpanan diperlukan untuk menampilkan presentasi';
+
+  @override
+  String get noPowerPointFilesFound => 'Tidak ada file PowerPoint yang ditemukan';
+
+  @override
+  String get noMatchingPresentationsFound => 'Tidak ada presentasi yang cocok';
+
+  @override
+  String get noCameraAvailable => 'Tidak ada kamera yang tersedia.';
+
+  @override
+  String get otherCameraUnavailable => 'Kamera lainnya tidak tersedia.';
+
+  @override
+  String get couldNotSwitchCamera => 'Tidak dapat mengganti kamera. Coba lagi.';
+
+  @override
+  String get flashUnavailable => 'Flash tidak tersedia.';
+
+  @override
+  String get couldNotCaptureImage => 'Tidak dapat mengambil gambar. Coba lagi.';
+
+  @override
+  String get captureAtLeastOneImage => 'Ambil setidaknya satu gambar terlebih dahulu.';
+
+  @override
+  String get couldNotContinueWithImages => 'Tidak dapat melanjutkan dengan gambar ini.';
+
+  @override
+  String get scannedPages => 'Halaman yang dipindai';
+
+  @override
+  String get closeCamera => 'Tutup kamera';
+
+  @override
+  String get turnFlashOff => 'Matikan flash';
+
+  @override
+  String get turnFlashOn => 'Nyalakan flash';
+
+  @override
+  String get hideGrid => 'Sembunyikan kisi';
+
+  @override
+  String get showGrid => 'Tampilkan kisi';
+
+  @override
+  String get switchCamera => 'Ganti kamera';
+
+  @override
+  String get capturePage => 'Tangkap halaman';
+
+  @override
+  String get editSelectedText => 'Edit teks yang dipilih';
+
+  @override
+  String get deleteSelectedText => 'Hapus teks yang dipilih';
+
+  @override
+  String get couldNotExportTextOverlay => 'Lapisan teks tidak dapat diekspor.';
+
+  @override
+  String get wordDocumentUnavailable => 'Dokumen Word ini tidak tersedia.';
+
+  @override
+  String get unableToOpenWordDocument => 'Dokumen Word ini tidak dapat dibuka.';
+
+  @override
+  String get storageAccessNeededToShowWordDocuments => 'Akses penyimpanan diperlukan untuk menampilkan dokumen Word';
+
+  @override
+  String get noWordDocumentsFound => 'Tidak ada dokumen Word ditemukan';
+
+  @override
+  String get noMatchingWordDocumentsFound => 'Tidak ada dokumen Word yang cocok';
 }

@@ -819,7 +819,13 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String imagesGenerated(int count) {
-    return '$count تصاویر بنائی گئیں';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تصاویر بنائی گئیں',
+      one: '1 تصویر بنائی گئی',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1239,4 +1245,354 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get switchToDrawingMode => 'ڈرائنگ موڈ پر جائیں';
+
+  @override
+  String get signatureLabel => 'دستخط';
+
+  @override
+  String get checkSymbol => 'درست کا نشان';
+
+  @override
+  String get crossSymbol => 'کراس';
+
+  @override
+  String get squareSymbol => 'مربع';
+
+  @override
+  String get horizontalLine => 'افقی لکیر';
+
+  @override
+  String get chooseImage => 'ایک تصویر منتخب کریں';
+
+  @override
+  String get noGalleryImages => 'گیلری میں کوئی تصویر نہیں ملی۔';
+
+  @override
+  String get tapToPlaceImage => 'تصویر رکھنے کے لیے کہیں بھی ٹیپ کریں';
+
+  @override
+  String couldNotOpenImageGallery(String error) {
+    return 'تصاویر کی گیلری نہیں کھل سکی: $error';
+  }
+
+  @override
+  String get couldNotAddImage => 'یہ تصویر شامل نہیں ہو سکی۔';
+
+  @override
+  String get couldNotSavePdfOriginalUnchanged => 'یہ PDF محفوظ نہیں ہو سکی۔ اصل فائل تبدیل نہیں ہوئی۔';
+
+  @override
+  String get couldNotSaveFilledPdf => 'بھرے گئے PDF کو محفوظ نہیں کیا جا سکا۔';
+
+  @override
+  String get selectedPdfUnavailable => 'منتخب PDF دستیاب نہیں ہے۔';
+
+  @override
+  String get invalidAnnotatedPdf => 'PDFium ایک درست PDF نہیں بنا سکا۔';
+
+  @override
+  String get annotatedPdfPageCountInvalid => 'تشریحات والے PDF کے صفحات کی تعداد کی تصدیق ناکام ہوگئی۔';
+
+  @override
+  String get pdfCouldNotOpenForAnnotation => 'تشریح کے لیے یہ PDF نہیں کھل سکا۔ ممکن ہے یہ محفوظ یا خراب ہو۔';
+
+  @override
+  String get couldNotSaveAnnotatedCopy => 'PDFium تشریحات والی نقل محفوظ نہیں کر سکا۔';
+
+  @override
+  String mergedPdfsNotice(int count) {
+    return '$count PDF فائلیں دکھائی گئی ترتیب میں ضم ہوگئیں۔';
+  }
+
+  @override
+  String mergeCount(int count) {
+    return 'ضم کریں ($count)';
+  }
+
+  @override
+  String get addAtLeastTwoPdfs => 'کم از کم دو PDF فائلیں شامل کریں';
+
+  @override
+  String get unreadablePdf => 'ناقابلِ مطالعہ PDF';
+
+  @override
+  String get readingPdfPages => 'صفحات پڑھے جا رہے ہیں…';
+
+  @override
+  String pdfPageCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحات',
+      one: '1 صفحہ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeFileAlreadyExists => 'اس نام کی فائل پہلے سے موجود ہے۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get couldNotSaveMergedPdfDownloads => 'ضم شدہ PDF کو ڈاؤن لوڈز میں محفوظ نہیں کیا جا سکا۔';
+
+  @override
+  String get couldNotReadPdfsForMerge => 'ایک یا زیادہ PDF فائلیں پڑھی نہیں جا سکیں۔ ممکن ہے وہ خراب ہوں یا پاس ورڈ سے محفوظ ہوں۔';
+
+  @override
+  String get selectValidPdfs => 'درست PDF فائلیں منتخب کریں۔';
+
+  @override
+  String get selectAtLeastTwoPdfsToMerge => 'ضم کرنے کے لیے کم از کم دو PDF فائلیں منتخب کریں۔';
+
+  @override
+  String get pdfSelectedMoreThanOnce => 'ایک PDF ایک سے زیادہ بار منتخب کی گئی ہے۔';
+
+  @override
+  String get invalidMergedPdf => 'ضم شدہ دستاویز درست PDF نہیں ہے۔';
+
+  @override
+  String pdfNoReadablePages(String name) {
+    return '“$name” میں پڑھنے کے قابل صفحات نہیں ہیں۔';
+  }
+
+  @override
+  String get editText => 'متن میں ترمیم';
+
+  @override
+  String get scanningPdfForEditableText => 'قابلِ ترمیم متن کے لیے PDF کی جانچ ہو رہی ہے…';
+
+  @override
+  String continueWithCount(int count) {
+    return 'جاری رکھیں ($count)';
+  }
+
+  @override
+  String get pdfCouldNotOpenForTextDetection => 'یہ PDF نہیں کھل سکا۔ ممکن ہے یہ خراب ہو یا پاس ورڈ سے محفوظ ہو۔';
+
+  @override
+  String get outputFilenameAlreadyUsed => 'ایک اور آؤٹ پٹ پہلے سے یہ فائل نام استعمال کر رہا ہے۔';
+
+  @override
+  String splitPdfsNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDF فائلیں بنائی گئیں اور ڈاؤن لوڈز میں محفوظ کی گئیں۔',
+      one: '1 PDF بنائی گئی اور ڈاؤن لوڈز میں محفوظ کی گئی۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitFileAlreadyExists => 'اس نام کی فائل پہلے سے موجود ہے۔';
+
+  @override
+  String get couldNotSaveSplitPdfsDownloads => 'تقسیم شدہ PDF فائلیں ڈاؤن لوڈز میں محفوظ نہیں کی جا سکیں۔';
+
+  @override
+  String get couldNotSplitPdf => 'PDF تقسیم نہیں ہو سکی۔ ممکن ہے یہ خراب یا محفوظ ہو۔';
+
+  @override
+  String get invalidSelectedPageNumber => 'منتخب صفحہ نمبروں میں سے ایک غلط ہے۔';
+
+  @override
+  String get invalidExtractedPdf => 'نکالی گئی دستاویز درست PDF نہیں ہے۔';
+
+  @override
+  String splitPartialFailure(String message, int completed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      completed,
+      locale: localeName,
+      other: '$completed آؤٹ پٹ PDF فائلیں پہلے ہی ڈاؤن لوڈز میں محفوظ ہیں۔',
+      one: '1 آؤٹ پٹ PDF پہلے ہی ڈاؤن لوڈز میں محفوظ ہے۔',
+    );
+    return '$message $_temp0';
+  }
+
+  @override
+  String pageRangeLabel(int start, int end) {
+    return 'صفحات: $start–$end';
+  }
+
+  @override
+  String get noOutputPdfsSelected => 'کوئی آؤٹ پٹ PDF منتخب نہیں';
+
+  @override
+  String creatingPdfProgress(int completed, int total) {
+    return 'بنایا جا رہا ہے $completed/$total';
+  }
+
+  @override
+  String splitCount(int count) {
+    return 'تقسیم کریں ($count)';
+  }
+
+  @override
+  String get couldNotLoadPdfPages => 'اس PDF کے صفحات لوڈ نہیں ہو سکے۔';
+
+  @override
+  String get couldNotSaveExtractedPdfDownloads => 'نکالا گیا PDF ڈاؤن لوڈز میں محفوظ نہیں ہو سکا۔';
+
+  @override
+  String get couldNotExtractPdfPages => 'PDF کے وہ صفحات نہیں نکالے جا سکے۔';
+
+  @override
+  String extractedSelectedPagesNotice(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name سے $count منتخب صفحات نکالے گئے۔',
+      one: '$name سے 1 منتخب صفحہ نکالا گیا۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotOpenPdfDamagedOrProtected => 'یہ PDF نہیں کھل سکا۔ ممکن ہے یہ خراب ہو یا محفوظ ہو۔';
+
+  @override
+  String get decreaseSplitCount => 'PDF کی تعداد کم کریں';
+
+  @override
+  String get increaseSplitCount => 'PDF کی تعداد بڑھائیں';
+
+  @override
+  String get wordDocumentLabel => 'ورڈ دستاویز';
+
+  @override
+  String get imagesLabel => 'تصاویر';
+
+  @override
+  String get editOrDeleteTextBeforeSaving => 'محفوظ کرنے سے پہلے متن میں ترمیم کریں یا اسے حذف کریں۔';
+
+  @override
+  String get editedPdfPageCountInvalid => 'ترمیم شدہ PDF کے صفحات کی تعداد کی تصدیق ناکام ہوگئی۔';
+
+  @override
+  String get pdfCouldNotOpenForTextEditing => 'متن میں ترمیم کے لیے یہ PDF نہیں کھولی جا سکی۔';
+
+  @override
+  String get couldNotSaveEditedPdf => 'ترمیم شدہ PDF محفوظ نہیں کی جا سکی۔';
+
+  @override
+  String get convertAction => 'تبدیل کریں';
+
+  @override
+  String get converting => 'تبدیل ہو رہا ہے…';
+
+  @override
+  String convertSelectedCount(int count) {
+    return 'تبدیل کریں ($count)';
+  }
+
+  @override
+  String convertingPageOfTotal(int current, int total) {
+    return 'صفحہ $current از $total تبدیل ہو رہا ہے';
+  }
+
+  @override
+  String get couldNotConvertPdf => 'یہ PDF تبدیل نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get couldNotSaveConvertedImages => 'تبدیل شدہ تصاویر محفوظ نہیں کی جا سکیں۔';
+
+  @override
+  String get imageAlreadyExistsDownloads => 'اس نام کی ایک تصویر ڈاؤن لوڈز میں پہلے سے موجود ہے۔';
+
+  @override
+  String get selectAtLeastOnePdfPage => 'کم از کم ایک PDF صفحہ منتخب کریں۔';
+
+  @override
+  String couldNotRenderPdfPage(int page) {
+    return 'PDF کا صفحہ $page رینڈر نہیں کیا جا سکا۔';
+  }
+
+  @override
+  String couldNotEncodePdfPage(int page) {
+    return 'PDF کا صفحہ $page انکوڈ نہیں کیا جا سکا۔';
+  }
+
+  @override
+  String get presentationUnavailable => 'یہ پریزنٹیشن دستیاب نہیں ہے۔';
+
+  @override
+  String get unableToOpenPresentation => 'یہ پریزنٹیشن نہیں کھولی جا سکی۔';
+
+  @override
+  String get storageAccessNeededToShowPresentations => 'پریزنٹیشنز دکھانے کے لیے اسٹوریج تک رسائی درکار ہے';
+
+  @override
+  String get noPowerPointFilesFound => 'کوئی PowerPoint فائل نہیں ملی';
+
+  @override
+  String get noMatchingPresentationsFound => 'کوئی مماثل پریزنٹیشن نہیں ملی';
+
+  @override
+  String get noCameraAvailable => 'کوئی کیمرا دستیاب نہیں ہے۔';
+
+  @override
+  String get otherCameraUnavailable => 'دوسرا کیمرا دستیاب نہیں ہے۔';
+
+  @override
+  String get couldNotSwitchCamera => 'کیمرا تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get flashUnavailable => 'فلیش دستیاب نہیں ہے۔';
+
+  @override
+  String get couldNotCaptureImage => 'تصویر نہیں لی جا سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get captureAtLeastOneImage => 'پہلے کم از کم ایک تصویر لیں۔';
+
+  @override
+  String get couldNotContinueWithImages => 'ان تصاویر کے ساتھ آگے نہیں بڑھا جا سکا۔';
+
+  @override
+  String get scannedPages => 'اسکین شدہ صفحات';
+
+  @override
+  String get closeCamera => 'کیمرا بند کریں';
+
+  @override
+  String get turnFlashOff => 'فلیش بند کریں';
+
+  @override
+  String get turnFlashOn => 'فلیش آن کریں';
+
+  @override
+  String get hideGrid => 'گرڈ چھپائیں';
+
+  @override
+  String get showGrid => 'گرڈ دکھائیں';
+
+  @override
+  String get switchCamera => 'کیمرا تبدیل کریں';
+
+  @override
+  String get capturePage => 'صفحے کی تصویر لیں';
+
+  @override
+  String get editSelectedText => 'منتخب متن میں ترمیم کریں';
+
+  @override
+  String get deleteSelectedText => 'منتخب متن حذف کریں';
+
+  @override
+  String get couldNotExportTextOverlay => 'متن کی تہہ برآمد نہیں کی جا سکی۔';
+
+  @override
+  String get wordDocumentUnavailable => 'یہ Word دستاویز دستیاب نہیں ہے۔';
+
+  @override
+  String get unableToOpenWordDocument => 'یہ Word دستاویز نہیں کھولی جا سکی۔';
+
+  @override
+  String get storageAccessNeededToShowWordDocuments => 'Word دستاویزات دکھانے کے لیے اسٹوریج تک رسائی درکار ہے';
+
+  @override
+  String get noWordDocumentsFound => 'کوئی Word دستاویز نہیں ملی';
+
+  @override
+  String get noMatchingWordDocumentsFound => 'کوئی مماثل Word دستاویز نہیں ملی';
 }

@@ -187,9 +187,9 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Text copied to clipboard'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(context.l10n.textCopied),
+          duration: const Duration(seconds: 2),
         ),
       );
   }
@@ -233,25 +233,63 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
         blocks: _blocks,
       );
       if (!mounted) return;
+      final successTitle = context.l10n.pdfEditedSuccessfully;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: savedPath,
             fileName: p.basename(savedPath),
-            successTitle: 'PDF edited successfully',
+            successTitle: successTitle,
           ),
         ),
       );
     } on FormatException catch (error) {
-      _showMessage(error.message);
+      if (!mounted) return;
+      _showMessage(_localizedExportError(error.message));
     } on PlatformException catch (error) {
-      _showMessage(error.message ?? 'Could not save the edited PDF.');
+      if (!mounted) return;
+      _showMessage(
+        error.code == 'FILE_EXISTS'
+            ? context.l10n.pdfNameAlreadyExists
+            : error.message == null
+            ? context.l10n.couldNotSaveEditedPdf
+            : _localizedExportError(error.message!),
+      );
     } catch (error) {
       debugPrint('Edit Text PDF export failed: $error');
-      _showMessage('Could not save this PDF. The original was not changed.');
+      if (!mounted) return;
+      _showMessage(context.l10n.couldNotSavePdfOriginalUnchanged);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  String _localizedExportError(String message) {
+    final l10n = context.l10n;
+    switch (message) {
+      case 'Edit or delete text before saving.':
+        return l10n.editOrDeleteTextBeforeSaving;
+      case 'PDFium did not create a valid PDF.':
+        return l10n.invalidAnnotatedPdf;
+      case 'The edited PDF failed page-count validation.':
+      case 'PDF page count changed before exporting edits.':
+        return l10n.editedPdfPageCountInvalid;
+      case 'This PDF could not be opened for text editing.':
+        return l10n.pdfCouldNotOpenForTextEditing;
+      case 'PDFium could not save the edited PDF.':
+        return l10n.couldNotSaveEditedPdf;
+    }
+    final loadPage = RegExp(r'^Could not load PDF page (\d+)\.$')
+        .firstMatch(message);
+    if (loadPage != null) {
+      return l10n.couldNotLoadPdfPage(int.parse(loadPage.group(1)!));
+    }
+    final finalizePage = RegExp(r'^Could not finalize PDF page (\d+)\.$')
+        .firstMatch(message);
+    if (finalizePage != null) {
+      return l10n.couldNotFinalizePdfPage(int.parse(finalizePage.group(1)!));
+    }
+    return l10n.couldNotSaveEditedPdf;
   }
 
   void _showMessage(String message) {
@@ -441,6 +479,7 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
     child: Row(
       children: [
         IconButton(
+          tooltip: context.l10n.back,
           onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
           icon: Icon(
             Icons.arrow_back_ios_new,

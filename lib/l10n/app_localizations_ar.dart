@@ -819,7 +819,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String imagesGenerated(int count) {
-    return 'تم إنشاء $count صورة';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم إنشاء $count صورة',
+      few: 'تم إنشاء $count صور',
+      two: 'تم إنشاء صورتين',
+      one: 'تم إنشاء صورة واحدة',
+      zero: 'لم تُنشأ أي صور',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1239,4 +1248,364 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get switchToDrawingMode => 'التبديل إلى وضع الرسم';
+
+  @override
+  String get signatureLabel => 'التوقيع';
+
+  @override
+  String get checkSymbol => 'علامة صح';
+
+  @override
+  String get crossSymbol => 'علامة X';
+
+  @override
+  String get squareSymbol => 'مربع';
+
+  @override
+  String get horizontalLine => 'خط أفقي';
+
+  @override
+  String get chooseImage => 'اختر صورة';
+
+  @override
+  String get noGalleryImages => 'لم يتم العثور على صور في المعرض.';
+
+  @override
+  String get tapToPlaceImage => 'انقر في أي مكان لوضع الصورة';
+
+  @override
+  String couldNotOpenImageGallery(String error) {
+    return 'تعذر فتح معرض الصور: $error';
+  }
+
+  @override
+  String get couldNotAddImage => 'تعذرت إضافة هذه الصورة.';
+
+  @override
+  String get couldNotSavePdfOriginalUnchanged => 'تعذر حفظ PDF. لم يتغير الملف الأصلي.';
+
+  @override
+  String get couldNotSaveFilledPdf => 'تعذر حفظ ملف PDF المعبأ.';
+
+  @override
+  String get selectedPdfUnavailable => 'ملف PDF المحدد غير متاح.';
+
+  @override
+  String get invalidAnnotatedPdf => 'لم ينشئ PDFium ملف PDF صالحًا.';
+
+  @override
+  String get annotatedPdfPageCountInvalid => 'لم يجتز ملف PDF المشروح التحقق من عدد الصفحات.';
+
+  @override
+  String get pdfCouldNotOpenForAnnotation => 'تعذر فتح ملف PDF هذا للتعليق عليه. قد يكون محميًا أو تالفًا.';
+
+  @override
+  String get couldNotSaveAnnotatedCopy => 'تعذر على PDFium حفظ النسخة المشروحة.';
+
+  @override
+  String mergedPdfsNotice(int count) {
+    return 'تم دمج $count من ملفات PDF بالترتيب المعروض.';
+  }
+
+  @override
+  String mergeCount(int count) {
+    return 'دمج ($count)';
+  }
+
+  @override
+  String get addAtLeastTwoPdfs => 'أضف ملفي PDF على الأقل';
+
+  @override
+  String get unreadablePdf => 'ملف PDF غير قابل للقراءة';
+
+  @override
+  String get readingPdfPages => 'جارٍ قراءة الصفحات…';
+
+  @override
+  String pdfPageCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      many: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+      zero: 'لا صفحات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeFileAlreadyExists => 'يوجد ملف بهذا الاسم بالفعل. حاول مجددًا.';
+
+  @override
+  String get couldNotSaveMergedPdfDownloads => 'تعذر حفظ ملف PDF المدمج في التنزيلات.';
+
+  @override
+  String get couldNotReadPdfsForMerge => 'تعذرت قراءة ملف PDF واحد أو أكثر. قد تكون الملفات تالفة أو محمية بكلمة مرور.';
+
+  @override
+  String get selectValidPdfs => 'حدد ملفات PDF صالحة.';
+
+  @override
+  String get selectAtLeastTwoPdfsToMerge => 'حدد ملفي PDF على الأقل لدمجهما.';
+
+  @override
+  String get pdfSelectedMoreThanOnce => 'تم تحديد ملف PDF أكثر من مرة.';
+
+  @override
+  String get invalidMergedPdf => 'المستند المدمج ليس ملف PDF صالحًا.';
+
+  @override
+  String pdfNoReadablePages(String name) {
+    return 'لا يحتوي «$name» على صفحات قابلة للقراءة.';
+  }
+
+  @override
+  String get editText => 'تعديل النص';
+
+  @override
+  String get scanningPdfForEditableText => 'جارٍ فحص PDF بحثًا عن نص قابل للتعديل…';
+
+  @override
+  String continueWithCount(int count) {
+    return 'متابعة ($count)';
+  }
+
+  @override
+  String get pdfCouldNotOpenForTextDetection => 'تعذر فتح ملف PDF هذا. قد يكون تالفًا أو محميًا بكلمة مرور.';
+
+  @override
+  String get outputFilenameAlreadyUsed => 'هناك ملف ناتج آخر يستخدم هذا الاسم بالفعل.';
+
+  @override
+  String splitPdfsNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم التقسيم إلى $count ملف PDF وحفظها في التنزيلات.',
+      few: 'تم التقسيم إلى $count ملفات PDF وحفظها في التنزيلات.',
+      two: 'تم التقسيم إلى ملفي PDF وحفظهما في التنزيلات.',
+      one: 'تم التقسيم إلى ملف PDF واحد وحفظه في التنزيلات.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitFileAlreadyExists => 'يوجد ملف بهذا الاسم بالفعل.';
+
+  @override
+  String get couldNotSaveSplitPdfsDownloads => 'تعذر حفظ ملفات PDF المقسمة في التنزيلات.';
+
+  @override
+  String get couldNotSplitPdf => 'تعذر تقسيم ملف PDF. قد يكون تالفًا أو محميًا.';
+
+  @override
+  String get invalidSelectedPageNumber => 'أحد أرقام الصفحات المحددة غير صالح.';
+
+  @override
+  String get invalidExtractedPdf => 'المستند المستخرج ليس ملف PDF صالحًا.';
+
+  @override
+  String splitPartialFailure(String message, int completed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      completed,
+      locale: localeName,
+      other: 'تم حفظ $completed ملف PDF بالفعل في التنزيلات.',
+      few: 'تم حفظ $completed ملفات PDF بالفعل في التنزيلات.',
+      two: 'تم حفظ ملفي PDF بالفعل في التنزيلات.',
+      one: 'تم حفظ ملف PDF واحد بالفعل في التنزيلات.',
+    );
+    return '$message $_temp0';
+  }
+
+  @override
+  String pageRangeLabel(int start, int end) {
+    return 'الصفحات: $start–$end';
+  }
+
+  @override
+  String get noOutputPdfsSelected => 'لم يتم تحديد ملفات PDF ناتجة';
+
+  @override
+  String creatingPdfProgress(int completed, int total) {
+    return 'جارٍ الإنشاء $completed/$total';
+  }
+
+  @override
+  String splitCount(int count) {
+    return 'تقسيم ($count)';
+  }
+
+  @override
+  String get couldNotLoadPdfPages => 'تعذر تحميل صفحات هذا الملف PDF.';
+
+  @override
+  String get couldNotSaveExtractedPdfDownloads => 'تعذر حفظ ملف PDF المستخرج في التنزيلات.';
+
+  @override
+  String get couldNotExtractPdfPages => 'تعذر استخراج صفحات PDF المحددة.';
+
+  @override
+  String extractedSelectedPagesNotice(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استخراج $count صفحة محددة من $name.',
+      few: 'تم استخراج $count صفحات محددة من $name.',
+      two: 'تم استخراج صفحتين محددتين من $name.',
+      one: 'تم استخراج صفحة محددة واحدة من $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotOpenPdfDamagedOrProtected => 'تعذر فتح ملف PDF هذا. قد يكون تالفًا أو محميًا.';
+
+  @override
+  String get decreaseSplitCount => 'تقليل عدد ملفات PDF';
+
+  @override
+  String get increaseSplitCount => 'زيادة عدد ملفات PDF';
+
+  @override
+  String get wordDocumentLabel => 'مستند Word';
+
+  @override
+  String get imagesLabel => 'الصور';
+
+  @override
+  String get editOrDeleteTextBeforeSaving => 'عدّل النص أو احذفه قبل الحفظ.';
+
+  @override
+  String get editedPdfPageCountInvalid => 'فشل التحقق من عدد صفحات ملف PDF المعدّل.';
+
+  @override
+  String get pdfCouldNotOpenForTextEditing => 'تعذر فتح ملف PDF هذا لتحرير النص.';
+
+  @override
+  String get couldNotSaveEditedPdf => 'تعذر حفظ ملف PDF المعدّل.';
+
+  @override
+  String get convertAction => 'تحويل';
+
+  @override
+  String get converting => 'جارٍ التحويل…';
+
+  @override
+  String convertSelectedCount(int count) {
+    return 'تحويل ($count)';
+  }
+
+  @override
+  String convertingPageOfTotal(int current, int total) {
+    return 'جارٍ تحويل الصفحة $current من $total';
+  }
+
+  @override
+  String get couldNotConvertPdf => 'تعذر تحويل ملف PDF هذا. يُرجى المحاولة مجددًا.';
+
+  @override
+  String get couldNotSaveConvertedImages => 'تعذر حفظ الصور المحوّلة.';
+
+  @override
+  String get imageAlreadyExistsDownloads => 'توجد صورة بهذا الاسم بالفعل في التنزيلات.';
+
+  @override
+  String get selectAtLeastOnePdfPage => 'حدد صفحة PDF واحدة على الأقل.';
+
+  @override
+  String couldNotRenderPdfPage(int page) {
+    return 'تعذر عرض الصفحة $page من ملف PDF.';
+  }
+
+  @override
+  String couldNotEncodePdfPage(int page) {
+    return 'تعذر ترميز الصفحة $page من ملف PDF.';
+  }
+
+  @override
+  String get presentationUnavailable => 'هذا العرض التقديمي غير متاح.';
+
+  @override
+  String get unableToOpenPresentation => 'تعذر فتح هذا العرض التقديمي.';
+
+  @override
+  String get storageAccessNeededToShowPresentations => 'يلزم الوصول إلى وحدة التخزين لعرض العروض التقديمية';
+
+  @override
+  String get noPowerPointFilesFound => 'لم يتم العثور على ملفات PowerPoint';
+
+  @override
+  String get noMatchingPresentationsFound => 'لم يتم العثور على عروض تقديمية مطابقة';
+
+  @override
+  String get noCameraAvailable => 'لا توجد كاميرا متاحة.';
+
+  @override
+  String get otherCameraUnavailable => 'الكاميرا الأخرى غير متاحة.';
+
+  @override
+  String get couldNotSwitchCamera => 'تعذر تبديل الكاميرا. حاول مجددًا.';
+
+  @override
+  String get flashUnavailable => 'الفلاش غير متاح.';
+
+  @override
+  String get couldNotCaptureImage => 'تعذر التقاط الصورة. حاول مجددًا.';
+
+  @override
+  String get captureAtLeastOneImage => 'التقط صورة واحدة على الأقل أولًا.';
+
+  @override
+  String get couldNotContinueWithImages => 'تعذر المتابعة بهذه الصور.';
+
+  @override
+  String get scannedPages => 'الصفحات الممسوحة ضوئيًا';
+
+  @override
+  String get closeCamera => 'إغلاق الكاميرا';
+
+  @override
+  String get turnFlashOff => 'إيقاف الفلاش';
+
+  @override
+  String get turnFlashOn => 'تشغيل الفلاش';
+
+  @override
+  String get hideGrid => 'إخفاء الشبكة';
+
+  @override
+  String get showGrid => 'إظهار الشبكة';
+
+  @override
+  String get switchCamera => 'تبديل الكاميرا';
+
+  @override
+  String get capturePage => 'التقاط الصفحة';
+
+  @override
+  String get editSelectedText => 'تعديل النص المحدد';
+
+  @override
+  String get deleteSelectedText => 'حذف النص المحدد';
+
+  @override
+  String get couldNotExportTextOverlay => 'تعذّر تصدير طبقة النص.';
+
+  @override
+  String get wordDocumentUnavailable => 'مستند Word هذا غير متاح.';
+
+  @override
+  String get unableToOpenWordDocument => 'تعذّر فتح مستند Word هذا.';
+
+  @override
+  String get storageAccessNeededToShowWordDocuments => 'يلزم الوصول إلى مساحة التخزين لعرض مستندات Word';
+
+  @override
+  String get noWordDocumentsFound => 'لم يتم العثور على مستندات Word';
+
+  @override
+  String get noMatchingWordDocumentsFound => 'لم يتم العثور على مستندات Word مطابقة';
 }

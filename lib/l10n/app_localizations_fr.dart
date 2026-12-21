@@ -819,7 +819,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String imagesGenerated(int count) {
-    return '$count images générées';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images générées',
+      one: '1 image générée',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1239,4 +1245,354 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get switchToDrawingMode => 'Passer en mode dessin';
+
+  @override
+  String get signatureLabel => 'Signature';
+
+  @override
+  String get checkSymbol => 'Coche';
+
+  @override
+  String get crossSymbol => 'Croix';
+
+  @override
+  String get squareSymbol => 'Carré';
+
+  @override
+  String get horizontalLine => 'Ligne horizontale';
+
+  @override
+  String get chooseImage => 'Choisir une image';
+
+  @override
+  String get noGalleryImages => 'Aucune image trouvée dans la galerie.';
+
+  @override
+  String get tapToPlaceImage => 'Touchez un endroit pour placer l’image';
+
+  @override
+  String couldNotOpenImageGallery(String error) {
+    return 'Impossible d’ouvrir la galerie d’images : $error';
+  }
+
+  @override
+  String get couldNotAddImage => 'Impossible d’ajouter cette image.';
+
+  @override
+  String get couldNotSavePdfOriginalUnchanged => 'Impossible d’enregistrer ce PDF. L’original n’a pas été modifié.';
+
+  @override
+  String get couldNotSaveFilledPdf => 'Impossible d’enregistrer le PDF rempli.';
+
+  @override
+  String get selectedPdfUnavailable => 'Le PDF sélectionné est indisponible.';
+
+  @override
+  String get invalidAnnotatedPdf => 'PDFium n’a pas créé de PDF valide.';
+
+  @override
+  String get annotatedPdfPageCountInvalid => 'La vérification du nombre de pages du PDF annoté a échoué.';
+
+  @override
+  String get pdfCouldNotOpenForAnnotation => 'Impossible d’ouvrir ce PDF pour l’annoter. Il est peut-être protégé ou endommagé.';
+
+  @override
+  String get couldNotSaveAnnotatedCopy => 'PDFium n’a pas pu enregistrer la copie annotée.';
+
+  @override
+  String mergedPdfsNotice(int count) {
+    return '$count PDF ont été fusionnés dans l’ordre affiché.';
+  }
+
+  @override
+  String mergeCount(int count) {
+    return 'Fusionner ($count)';
+  }
+
+  @override
+  String get addAtLeastTwoPdfs => 'Ajouter au moins deux PDF';
+
+  @override
+  String get unreadablePdf => 'PDF illisible';
+
+  @override
+  String get readingPdfPages => 'Lecture des pages…';
+
+  @override
+  String pdfPageCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeFileAlreadyExists => 'Un fichier porte déjà ce nom. Réessayez.';
+
+  @override
+  String get couldNotSaveMergedPdfDownloads => 'Impossible d’enregistrer le PDF fusionné dans Téléchargements.';
+
+  @override
+  String get couldNotReadPdfsForMerge => 'Impossible de lire un ou plusieurs PDF. Ils sont peut-être endommagés ou protégés par mot de passe.';
+
+  @override
+  String get selectValidPdfs => 'Sélectionnez des PDF valides.';
+
+  @override
+  String get selectAtLeastTwoPdfsToMerge => 'Sélectionnez au moins deux fichiers PDF à fusionner.';
+
+  @override
+  String get pdfSelectedMoreThanOnce => 'Un PDF a été sélectionné plusieurs fois.';
+
+  @override
+  String get invalidMergedPdf => 'Le document fusionné n’est pas un PDF valide.';
+
+  @override
+  String pdfNoReadablePages(String name) {
+    return '« $name » ne contient aucune page lisible.';
+  }
+
+  @override
+  String get editText => 'Modifier le texte';
+
+  @override
+  String get scanningPdfForEditableText => 'Recherche de texte modifiable dans le PDF…';
+
+  @override
+  String continueWithCount(int count) {
+    return 'Continuer ($count)';
+  }
+
+  @override
+  String get pdfCouldNotOpenForTextDetection => 'Impossible d’ouvrir ce PDF. Il est peut-être endommagé ou protégé par un mot de passe.';
+
+  @override
+  String get outputFilenameAlreadyUsed => 'Un autre fichier de sortie utilise déjà ce nom.';
+
+  @override
+  String splitPdfsNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDF ont été créés et enregistrés dans Téléchargements.',
+      one: 'Le PDF créé a été enregistré dans Téléchargements.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitFileAlreadyExists => 'Un fichier porte déjà ce nom.';
+
+  @override
+  String get couldNotSaveSplitPdfsDownloads => 'Impossible d’enregistrer les PDF séparés dans Téléchargements.';
+
+  @override
+  String get couldNotSplitPdf => 'Impossible de diviser le PDF. Il est peut-être endommagé ou protégé.';
+
+  @override
+  String get invalidSelectedPageNumber => 'Un numéro de page sélectionné est invalide.';
+
+  @override
+  String get invalidExtractedPdf => 'Le document extrait n’est pas un PDF valide.';
+
+  @override
+  String splitPartialFailure(String message, int completed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      completed,
+      locale: localeName,
+      other: '$completed PDF de sortie ont déjà été enregistrés dans Téléchargements.',
+      one: '1 PDF de sortie a déjà été enregistré dans Téléchargements.',
+    );
+    return '$message $_temp0';
+  }
+
+  @override
+  String pageRangeLabel(int start, int end) {
+    return 'Pages : $start–$end';
+  }
+
+  @override
+  String get noOutputPdfsSelected => 'Aucun PDF de sortie sélectionné';
+
+  @override
+  String creatingPdfProgress(int completed, int total) {
+    return 'Création $completed/$total';
+  }
+
+  @override
+  String splitCount(int count) {
+    return 'Diviser ($count)';
+  }
+
+  @override
+  String get couldNotLoadPdfPages => 'Impossible de charger les pages de ce PDF.';
+
+  @override
+  String get couldNotSaveExtractedPdfDownloads => 'Impossible d’enregistrer le PDF extrait dans Téléchargements.';
+
+  @override
+  String get couldNotExtractPdfPages => 'Impossible d’extraire ces pages du PDF.';
+
+  @override
+  String extractedSelectedPagesNotice(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages sélectionnées ont été extraites de $name.',
+      one: '1 page sélectionnée a été extraite de $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotOpenPdfDamagedOrProtected => 'Impossible d’ouvrir ce PDF. Il est peut-être endommagé ou protégé.';
+
+  @override
+  String get decreaseSplitCount => 'Réduire le nombre de PDF';
+
+  @override
+  String get increaseSplitCount => 'Augmenter le nombre de PDF';
+
+  @override
+  String get wordDocumentLabel => 'document Word';
+
+  @override
+  String get imagesLabel => 'images';
+
+  @override
+  String get editOrDeleteTextBeforeSaving => 'Modifiez ou supprimez du texte avant d’enregistrer.';
+
+  @override
+  String get editedPdfPageCountInvalid => 'La vérification du nombre de pages du PDF modifié a échoué.';
+
+  @override
+  String get pdfCouldNotOpenForTextEditing => 'Impossible d’ouvrir ce PDF pour modifier le texte.';
+
+  @override
+  String get couldNotSaveEditedPdf => 'Impossible d’enregistrer le PDF modifié.';
+
+  @override
+  String get convertAction => 'Convertir';
+
+  @override
+  String get converting => 'Conversion…';
+
+  @override
+  String convertSelectedCount(int count) {
+    return 'Convertir ($count)';
+  }
+
+  @override
+  String convertingPageOfTotal(int current, int total) {
+    return 'Conversion de la page $current sur $total';
+  }
+
+  @override
+  String get couldNotConvertPdf => 'Impossible de convertir ce PDF. Veuillez réessayer.';
+
+  @override
+  String get couldNotSaveConvertedImages => 'Impossible d’enregistrer les images converties.';
+
+  @override
+  String get imageAlreadyExistsDownloads => 'Une image portant ce nom existe déjà dans Téléchargements.';
+
+  @override
+  String get selectAtLeastOnePdfPage => 'Sélectionnez au moins une page du PDF.';
+
+  @override
+  String couldNotRenderPdfPage(int page) {
+    return 'Impossible de rendre la page $page du PDF.';
+  }
+
+  @override
+  String couldNotEncodePdfPage(int page) {
+    return 'Impossible d’encoder la page $page du PDF.';
+  }
+
+  @override
+  String get presentationUnavailable => 'Cette présentation est indisponible.';
+
+  @override
+  String get unableToOpenPresentation => 'Impossible d’ouvrir cette présentation.';
+
+  @override
+  String get storageAccessNeededToShowPresentations => 'L’accès au stockage est nécessaire pour afficher les présentations';
+
+  @override
+  String get noPowerPointFilesFound => 'Aucun fichier PowerPoint trouvé';
+
+  @override
+  String get noMatchingPresentationsFound => 'Aucune présentation correspondante trouvée';
+
+  @override
+  String get noCameraAvailable => 'Aucune caméra n’est disponible.';
+
+  @override
+  String get otherCameraUnavailable => 'L’autre caméra est indisponible.';
+
+  @override
+  String get couldNotSwitchCamera => 'Impossible de changer de caméra. Réessayez.';
+
+  @override
+  String get flashUnavailable => 'Le flash est indisponible.';
+
+  @override
+  String get couldNotCaptureImage => 'Impossible de capturer l’image. Réessayez.';
+
+  @override
+  String get captureAtLeastOneImage => 'Capturez d’abord au moins une image.';
+
+  @override
+  String get couldNotContinueWithImages => 'Impossible de continuer avec ces images.';
+
+  @override
+  String get scannedPages => 'Pages numérisées';
+
+  @override
+  String get closeCamera => 'Fermer la caméra';
+
+  @override
+  String get turnFlashOff => 'Désactiver le flash';
+
+  @override
+  String get turnFlashOn => 'Activer le flash';
+
+  @override
+  String get hideGrid => 'Masquer la grille';
+
+  @override
+  String get showGrid => 'Afficher la grille';
+
+  @override
+  String get switchCamera => 'Changer de caméra';
+
+  @override
+  String get capturePage => 'Capturer la page';
+
+  @override
+  String get editSelectedText => 'Modifier le texte sélectionné';
+
+  @override
+  String get deleteSelectedText => 'Supprimer le texte sélectionné';
+
+  @override
+  String get couldNotExportTextOverlay => 'Impossible d’exporter le calque de texte.';
+
+  @override
+  String get wordDocumentUnavailable => 'Ce document Word est indisponible.';
+
+  @override
+  String get unableToOpenWordDocument => 'Impossible d’ouvrir ce document Word.';
+
+  @override
+  String get storageAccessNeededToShowWordDocuments => 'L’accès au stockage est nécessaire pour afficher les documents Word';
+
+  @override
+  String get noWordDocumentsFound => 'Aucun document Word trouvé';
+
+  @override
+  String get noMatchingWordDocumentsFound => 'Aucun document Word correspondant trouvé';
 }

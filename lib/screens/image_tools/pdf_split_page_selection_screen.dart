@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_split_service.dart';
@@ -38,7 +39,7 @@ class _PdfSplitPageSelectionScreenState
   PdfDocument? _pdf;
   bool _loading = true;
   bool _processing = false;
-  String? _loadError;
+  bool _loadFailed = false;
 
   List<PdfPage> get _pages => _pdf?.pages ?? const <PdfPage>[];
   bool get _allSelected =>
@@ -64,7 +65,7 @@ class _PdfSplitPageSelectionScreenState
   Future<void> _openPdf() async {
     setState(() {
       _loading = true;
-      _loadError = null;
+      _loadFailed = false;
     });
     try {
       await pdfrxFlutterInitialize();
@@ -89,7 +90,7 @@ class _PdfSplitPageSelectionScreenState
     } catch (error) {
       if (mounted) {
         setState(() {
-          _loadError = 'Could not load pages from this PDF.';
+          _loadFailed = true;
           _loading = false;
         });
       }
@@ -172,34 +173,47 @@ class _PdfSplitPageSelectionScreenState
         outputBaseName: '${baseName}_selected_pages',
       );
       if (!mounted) return;
+      final notice = context.l10n.extractedSelectedPagesNotice(
+        orderedPages.length,
+        widget.document.name,
+      );
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: path,
             fileName: path.split(Platform.pathSeparator).last,
-            conversionNotice:
-                'Extracted ${orderedPages.length} selected pages from ${widget.document.name}.',
+            conversionNotice: notice,
           ),
         ),
       );
     } on FileSystemException catch (error) {
-      if (mounted) _showError(error.message);
+      if (mounted) _showError(_localizedExtractError(error.message));
     } on FormatException catch (error) {
-      if (mounted) _showError(error.message);
+      if (mounted) _showError(_localizedExtractError(error.message));
     } on PlatformException catch (error) {
       if (mounted) {
         _showError(
           error.code == 'FILE_EXISTS'
-              ? 'A file with that name already exists. Try again.'
-              : 'Could not save the extracted PDF to Downloads.',
+              ? context.l10n.mergeFileAlreadyExists
+              : context.l10n.couldNotSaveExtractedPdfDownloads,
         );
       }
     } catch (error) {
       debugPrint('Could not extract PDF pages: $error');
-      if (mounted) _showError('Could not extract those PDF pages.');
+      if (mounted) _showError(context.l10n.couldNotExtractPdfPages);
     } finally {
       if (mounted) setState(() => _processing = false);
     }
+  }
+
+  String _localizedExtractError(String message) {
+    final l10n = context.l10n;
+    return switch (message) {
+      'The selected PDF is unavailable.' => l10n.selectedPdfUnavailable,
+      'A selected page number is invalid.' => l10n.invalidSelectedPageNumber,
+      'The extracted document is not a valid PDF.' => l10n.invalidExtractedPdf,
+      _ => message,
+    };
   }
 
   void _showError(String message) =>
@@ -222,6 +236,7 @@ class _PdfSplitPageSelectionScreenState
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: context.l10n.back,
                       onPressed: _processing
                           ? null
                           : () => Navigator.of(context).maybePop(),
@@ -230,7 +245,7 @@ class _PdfSplitPageSelectionScreenState
                     ),
                     Expanded(
                       child: Text(
-                        'Select pages',
+                        context.l10n.selectPages,
                         style: TextStyle(
                           color: AppTheme.textPrimaryOf(context),
                           fontSize: 18,
@@ -285,7 +300,11 @@ class _PdfSplitPageSelectionScreenState
                         ),
                       )
                     : Text(
-                        'Continue${_selectedPages.isEmpty ? '' : ' (${_selectedPages.length})'}',
+                        _selectedPages.isEmpty
+                            ? context.l10n.continueAction
+                            : context.l10n.continueWithCount(
+                                _selectedPages.length,
+                              ),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -305,16 +324,16 @@ class _PdfSplitPageSelectionScreenState
         child: CircularProgressIndicator(color: AppColors.selectedBlue),
       );
     }
-    if (_loadError != null || _pdf == null) {
+    if (_loadFailed || _pdf == null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _loadError ?? 'Could not load pages.',
+              context.l10n.couldNotLoadPdfPages,
               style: const TextStyle(color: AppColors.mainGrey),
             ),
-            TextButton(onPressed: _openPdf, child: const Text('Try again')),
+            TextButton(onPressed: _openPdf, child: Text(context.l10n.tryAgain)),
           ],
         ),
       );

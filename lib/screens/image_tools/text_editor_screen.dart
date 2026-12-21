@@ -88,6 +88,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   final List<_TextEditSnapshot> _redo = <_TextEditSnapshot>[];
   int _nextId = 0;
   int? _selectedId;
+  String? _initialPrompt;
   final bool _comparing = false;
   bool _saving = false;
   Size _canvasSize = Size.zero;
@@ -100,12 +101,14 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
   }
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialPrompt != null) return;
+    _initialPrompt = context.l10n.tapToEnter;
     _items.add(
       _ImageText(
         id: _nextId++,
-        text: context.l10n.tapToEnter,
+        text: _initialPrompt!,
         x: 0.5,
         y: 0.5,
         size: 0.075,
@@ -280,7 +283,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not export the text overlay.')),
+        SnackBar(content: Text(context.l10n.couldNotExportTextOverlay)),
       );
     } finally {
       overlay?.dispose();
@@ -321,7 +324,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: context.l10n.back,
                 onPressed: _saving
                     ? null
                     : () => Navigator.of(context).maybePop(),
@@ -336,26 +339,29 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
                 child: SizedBox(
                   width: 60,
                   height: 34,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _finish,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.selectedBlue,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  child: Tooltip(
+                    message: context.l10n.confirm,
+                    child: FilledButton(
+                      onPressed: _saving ? null : _finish,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.selectedBlue,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
+                      child: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check, size: 24),
                     ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.check, size: 24),
                   ),
                 ),
               ),
@@ -393,7 +399,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
                       child: GestureDetector(
                         behavior: HitTestBehavior.translucent,
                         onTap: () {
-                          if (item.text == context.l10n.tapToEnter) {
+                          if (item.text == _initialPrompt) {
                             _editItem(item);
                           } else {
                             setState(() => _selectedId = item.id);
@@ -447,7 +453,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
     child: Row(
       children: [
         IconButton(
-          tooltip: 'Undo',
+          tooltip: context.l10n.undo,
           onPressed: _undo.isEmpty ? null : _undoChange,
           icon: Icon(
             Icons.undo,
@@ -457,7 +463,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           ),
         ),
         IconButton(
-          tooltip: 'Redo',
+          tooltip: context.l10n.redo,
           onPressed: _redo.isEmpty ? null : _redoChange,
           icon: Icon(
             Icons.redo,
@@ -474,7 +480,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
         ),
         if (_selected != null)
           IconButton(
-            tooltip: 'Edit selected text',
+            tooltip: context.l10n.editSelectedText,
             onPressed: () => _editItem(_selected!),
             icon: Icon(
               Icons.edit_outlined,
@@ -483,7 +489,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
           ),
         if (_selected != null)
           IconButton(
-            tooltip: 'Delete selected text',
+            tooltip: context.l10n.deleteSelectedText,
             onPressed: _deleteSelected,
             icon: Icon(
               Icons.delete_outline,

@@ -219,6 +219,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: context.l10n.back,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                       color: AppTheme.textPrimaryOf(context),

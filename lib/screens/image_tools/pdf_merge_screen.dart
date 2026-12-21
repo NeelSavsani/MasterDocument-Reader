@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_merge_selection_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
@@ -108,43 +109,63 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
       );
       if (!mounted) return;
       final fileName = outputPath.split(Platform.pathSeparator).last;
+      final notice = context.l10n.mergedPdfsNotice(_documents.length);
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: outputPath,
             fileName: fileName,
             documentType: PdfSuccessDocumentType.pdf,
-            conversionNotice:
-                '${_documents.length} PDFs merged in the order shown.',
+            conversionNotice: notice,
           ),
         ),
       );
     } on FileSystemException catch (error) {
-      if (mounted) _showMessage(error.message);
+      if (mounted) _showMessage(_localizedMergeError(error.message));
     } on FormatException catch (error) {
-      if (mounted) _showMessage(error.message);
+      if (mounted) _showMessage(_localizedMergeError(error.message));
     } on ArgumentError catch (error) {
       if (mounted) {
-        _showMessage(error.message?.toString() ?? 'Select valid PDFs.');
+        _showMessage(
+          error.message == null
+              ? context.l10n.selectValidPdfs
+              : _localizedMergeError(error.message.toString()),
+        );
       }
     } on PlatformException catch (error) {
       if (mounted) {
         _showMessage(
           error.code == 'FILE_EXISTS'
-              ? 'A file with that name already exists. Try again.'
-              : 'Could not save the merged PDF to Downloads.',
+              ? context.l10n.mergeFileAlreadyExists
+              : context.l10n.couldNotSaveMergedPdfDownloads,
         );
       }
     } catch (error) {
       debugPrint('PDF merge failed: $error');
       if (mounted) {
-        _showMessage(
-          'One or more PDFs could not be read. They may be damaged or password-protected.',
-        );
+        _showMessage(context.l10n.couldNotReadPdfsForMerge);
       }
     } finally {
       if (mounted) setState(() => _merging = false);
     }
+  }
+
+  String _localizedMergeError(String message) {
+    final l10n = context.l10n;
+    return switch (message) {
+      'Select at least two PDF files to merge.' =>
+        l10n.selectAtLeastTwoPdfsToMerge,
+      'A PDF has been selected more than once.' => l10n.pdfSelectedMoreThanOnce,
+      'A selected PDF is unavailable.' => l10n.selectedPdfUnavailable,
+      'The merged document is not a valid PDF.' => l10n.invalidMergedPdf,
+      _ => _localizedUnreadableFile(message) ?? message,
+    };
+  }
+
+  String? _localizedUnreadableFile(String message) {
+    final match = RegExp(r'^"(.*)" has no readable pages\.$')
+        .firstMatch(message);
+    return match == null ? null : context.l10n.pdfNoReadablePages(match[1]!);
   }
 
   void _showMessage(String message) =>
@@ -167,6 +188,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: context.l10n.back,
                       onPressed: _merging
                           ? null
                           : () => Navigator.of(context).maybePop(),
@@ -175,7 +197,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                     ),
                     Expanded(
                       child: Text(
-                        'Merge PDF',
+                        context.l10n.toolMergePdf,
                         style: TextStyle(
                           color: AppTheme.textPrimaryOf(context),
                           fontSize: 18,
@@ -185,7 +207,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                     ),
                     IconButton(
                       onPressed: _merging ? null : _addPdfs,
-                      tooltip: 'Add PDFs',
+                      tooltip: context.l10n.addPdfs,
                       icon: Icon(
                         Icons.add,
                         color: AppTheme.textPrimaryOf(context),
@@ -225,7 +247,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                         ),
                       )
                     : Text(
-                        'Merge (${_documents.length})',
+                        context.l10n.mergeCount(_documents.length),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -241,10 +263,10 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
 
   Widget _buildPdfList() {
     if (_documents.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'Add at least two PDFs',
-          style: TextStyle(color: AppColors.mainGrey),
+          context.l10n.addAtLeastTwoPdfs,
+          style: const TextStyle(color: AppColors.mainGrey),
         ),
       );
     }
@@ -269,7 +291,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Remove ${document.name}',
+                  tooltip: context.l10n.removeItem(document.name),
                   onPressed: _merging ? null : () => _removePdf(index),
                   icon: const Icon(
                     Icons.close,
@@ -301,7 +323,7 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${_pageCounts.containsKey(document.path) ? (pageCount == null ? 'Unreadable PDF' : '$pageCount ${pageCount == 1 ? 'page' : 'pages'}') : 'Reading pages…'} · ${_formatBytes(document.sizeBytes)}',
+                        '${_pageCounts.containsKey(document.path) ? (pageCount == null ? context.l10n.unreadablePdf : context.l10n.pdfPageCountLabel(pageCount)) : context.l10n.readingPdfPages} · ${_formatBytes(document.sizeBytes)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

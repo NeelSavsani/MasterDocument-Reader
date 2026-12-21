@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/all_files_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/word_viewer_screen.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
@@ -122,7 +123,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
       debugPrint('Could not request document access: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not access storage.')),
+          SnackBar(content: Text(context.l10n.couldNotAccessStorage)),
         );
       }
     } finally {
@@ -151,7 +152,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to update bookmark.')),
+        SnackBar(content: Text(context.l10n.unableToUpdateBookmark)),
       );
     }
   }
@@ -161,7 +162,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
       if (!await File(document.path).exists()) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('This Word document is unavailable.')),
+            SnackBar(content: Text(context.l10n.wordDocumentUnavailable)),
           );
           await _loadDocuments(forceRefresh: true);
         }
@@ -181,7 +182,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
       debugPrint('Could not open selected Word document: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to open this Word document.')),
+          SnackBar(content: Text(context.l10n.unableToOpenWordDocument)),
         );
       }
     }
@@ -220,9 +221,11 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
                             color: AppTheme.textPrimaryOf(context),
                           ),
                           cursorColor: AppColors.selectedBlue,
-                          decoration: const InputDecoration(
-                            hintText: 'Search Word documents',
-                            hintStyle: TextStyle(color: AppColors.mainGrey),
+                          decoration: InputDecoration(
+                            hintText: context.l10n.searchWordDocuments,
+                            hintStyle: const TextStyle(
+                              color: AppColors.mainGrey,
+                            ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -230,7 +233,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
                           ),
                         )
                       : Text(
-                          'Word To PDF',
+                          context.l10n.toolWordToPdf,
                           style: TextStyle(
                             color: AppTheme.textPrimaryOf(context),
                             fontSize: 18,
@@ -245,7 +248,9 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
                       if (!_searchOpen) _searchController.clear();
                     });
                   },
-                  tooltip: _searchOpen ? 'Close search' : 'Search',
+                  tooltip: _searchOpen
+                      ? context.l10n.closeSearch
+                      : context.l10n.search,
                   icon: Icon(
                     _searchOpen ? Icons.close : Icons.search,
                     color: AppTheme.textPrimaryOf(context),
@@ -275,8 +280,10 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
     }
     if (!_hasAccess) {
       return _emptyState(
-        'Storage access is needed to show Word documents',
-        _requestingAccess ? 'Waiting for access…' : 'Allow storage access',
+        context.l10n.storageAccessNeededToShowWordDocuments,
+        _requestingAccess
+            ? context.l10n.waitingForAccess
+            : context.l10n.allowStorageAccess,
         _requestingAccess ? null : _requestAccess,
       );
     }
@@ -290,8 +297,8 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
             child: Center(
               child: Text(
                 _searchController.text.trim().isEmpty
-                    ? 'No Word documents found'
-                    : 'No matching Word documents found',
+                    ? context.l10n.noWordDocumentsFound
+                    : context.l10n.noMatchingWordDocumentsFound,
                 style: const TextStyle(color: AppColors.mainGrey),
               ),
             ),

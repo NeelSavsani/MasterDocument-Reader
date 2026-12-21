@@ -1712,7 +1712,7 @@ abstract class AppLocalizations {
   /// No description provided for @imagesGenerated.
   ///
   /// In en, this message translates to:
-  /// **'{count} images generated'**
+  /// **'{count, plural, =1{1 image generated} other{{count} images generated}}'**
   String imagesGenerated(int count);
 
   /// No description provided for @wordConversionDisclaimer.
@@ -2470,6 +2470,594 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch to drawing mode'**
   String get switchToDrawingMode;
+
+  /// No description provided for @signatureLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature'**
+  String get signatureLabel;
+
+  /// No description provided for @checkSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get checkSymbol;
+
+  /// No description provided for @crossSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross'**
+  String get crossSymbol;
+
+  /// No description provided for @squareSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get squareSymbol;
+
+  /// No description provided for @horizontalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal line'**
+  String get horizontalLine;
+
+  /// No description provided for @chooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image'**
+  String get chooseImage;
+
+  /// No description provided for @noGalleryImages.
+  ///
+  /// In en, this message translates to:
+  /// **'No images were found in the gallery.'**
+  String get noGalleryImages;
+
+  /// No description provided for @tapToPlaceImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere to place image'**
+  String get tapToPlaceImage;
+
+  /// No description provided for @couldNotOpenImageGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the image gallery: {error}'**
+  String couldNotOpenImageGallery(String error);
+
+  /// No description provided for @couldNotAddImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add this image.'**
+  String get couldNotAddImage;
+
+  /// No description provided for @couldNotSavePdfOriginalUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this PDF. The original was not changed.'**
+  String get couldNotSavePdfOriginalUnchanged;
+
+  /// No description provided for @couldNotSaveFilledPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the filled PDF.'**
+  String get couldNotSaveFilledPdf;
+
+  /// No description provided for @selectedPdfUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected PDF is unavailable.'**
+  String get selectedPdfUnavailable;
+
+  /// No description provided for @invalidAnnotatedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFium did not create a valid PDF.'**
+  String get invalidAnnotatedPdf;
+
+  /// No description provided for @annotatedPdfPageCountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The annotated PDF failed page-count validation.'**
+  String get annotatedPdfPageCountInvalid;
+
+  /// No description provided for @pdfCouldNotOpenForAnnotation.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF could not be opened for annotation. It may be protected or damaged.'**
+  String get pdfCouldNotOpenForAnnotation;
+
+  /// No description provided for @couldNotSaveAnnotatedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFium could not save the annotated copy.'**
+  String get couldNotSaveAnnotatedCopy;
+
+  /// No description provided for @mergedPdfsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged {count} PDFs in the order shown.'**
+  String mergedPdfsNotice(int count);
+
+  /// No description provided for @mergeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge ({count})'**
+  String mergeCount(int count);
+
+  /// No description provided for @addAtLeastTwoPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least two PDFs'**
+  String get addAtLeastTwoPdfs;
+
+  /// No description provided for @unreadablePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreadable PDF'**
+  String get unreadablePdf;
+
+  /// No description provided for @readingPdfPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading pages…'**
+  String get readingPdfPages;
+
+  /// No description provided for @pdfPageCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String pdfPageCountLabel(int count);
+
+  /// No description provided for @mergeFileAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A file with that name already exists. Try again.'**
+  String get mergeFileAlreadyExists;
+
+  /// No description provided for @couldNotSaveMergedPdfDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the merged PDF to Downloads.'**
+  String get couldNotSaveMergedPdfDownloads;
+
+  /// No description provided for @couldNotReadPdfsForMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'One or more PDFs could not be read. They may be damaged or password-protected.'**
+  String get couldNotReadPdfsForMerge;
+
+  /// No description provided for @selectValidPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'Select valid PDFs.'**
+  String get selectValidPdfs;
+
+  /// No description provided for @selectAtLeastTwoPdfsToMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least two PDF files to merge.'**
+  String get selectAtLeastTwoPdfsToMerge;
+
+  /// No description provided for @pdfSelectedMoreThanOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF has been selected more than once.'**
+  String get pdfSelectedMoreThanOnce;
+
+  /// No description provided for @invalidMergedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'The merged document is not a valid PDF.'**
+  String get invalidMergedPdf;
+
+  /// No description provided for @pdfNoReadablePages.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” has no readable pages.'**
+  String pdfNoReadablePages(String name);
+
+  /// No description provided for @editText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Text'**
+  String get editText;
+
+  /// No description provided for @scanningPdfForEditableText.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning PDF for editable text…'**
+  String get scanningPdfForEditableText;
+
+  /// No description provided for @continueWithCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue ({count})'**
+  String continueWithCount(int count);
+
+  /// No description provided for @pdfCouldNotOpenForTextDetection.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF could not be opened. It may be damaged or password-protected.'**
+  String get pdfCouldNotOpenForTextDetection;
+
+  /// No description provided for @outputFilenameAlreadyUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Another output already uses this filename.'**
+  String get outputFilenameAlreadyUsed;
+
+  /// No description provided for @splitPdfsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Split into 1 PDF. It is saved in Downloads.} other{Split into {count} PDFs. They are saved in Downloads.}}'**
+  String splitPdfsNotice(int count);
+
+  /// No description provided for @splitFileAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A file with that name already exists.'**
+  String get splitFileAlreadyExists;
+
+  /// No description provided for @couldNotSaveSplitPdfsDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the split PDFs to Downloads.'**
+  String get couldNotSaveSplitPdfsDownloads;
+
+  /// No description provided for @couldNotSplitPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not split the PDF. It may be damaged or protected.'**
+  String get couldNotSplitPdf;
+
+  /// No description provided for @invalidSelectedPageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'A selected page number is invalid.'**
+  String get invalidSelectedPageNumber;
+
+  /// No description provided for @invalidExtractedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'The extracted document is not a valid PDF.'**
+  String get invalidExtractedPdf;
+
+  /// No description provided for @splitPartialFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'{message} {completed, plural, =1{1 output PDF was already saved in Downloads.} other{{completed} output PDFs were already saved in Downloads.}}'**
+  String splitPartialFailure(String message, int completed);
+
+  /// No description provided for @pageRangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages: {start}–{end}'**
+  String pageRangeLabel(int start, int end);
+
+  /// No description provided for @noOutputPdfsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No output PDFs selected'**
+  String get noOutputPdfsSelected;
+
+  /// No description provided for @creatingPdfProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating {completed}/{total}'**
+  String creatingPdfProgress(int completed, int total);
+
+  /// No description provided for @splitCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Split ({count})'**
+  String splitCount(int count);
+
+  /// No description provided for @couldNotLoadPdfPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load pages from this PDF.'**
+  String get couldNotLoadPdfPages;
+
+  /// No description provided for @couldNotSaveExtractedPdfDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the extracted PDF to Downloads.'**
+  String get couldNotSaveExtractedPdfDownloads;
+
+  /// No description provided for @couldNotExtractPdfPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not extract those PDF pages.'**
+  String get couldNotExtractPdfPages;
+
+  /// No description provided for @extractedSelectedPagesNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Extracted 1 selected page from {name}.} other{Extracted {count} selected pages from {name}.}}'**
+  String extractedSelectedPagesNotice(int count, String name);
+
+  /// No description provided for @couldNotOpenPdfDamagedOrProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this PDF. It may be damaged or protected.'**
+  String get couldNotOpenPdfDamagedOrProtected;
+
+  /// No description provided for @decreaseSplitCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease number of PDFs'**
+  String get decreaseSplitCount;
+
+  /// No description provided for @increaseSplitCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase number of PDFs'**
+  String get increaseSplitCount;
+
+  /// No description provided for @wordDocumentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Word document'**
+  String get wordDocumentLabel;
+
+  /// No description provided for @imagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'images'**
+  String get imagesLabel;
+
+  /// No description provided for @editOrDeleteTextBeforeSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit or delete text before saving.'**
+  String get editOrDeleteTextBeforeSaving;
+
+  /// No description provided for @editedPdfPageCountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The edited PDF failed page-count validation.'**
+  String get editedPdfPageCountInvalid;
+
+  /// No description provided for @pdfCouldNotOpenForTextEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF could not be opened for text editing.'**
+  String get pdfCouldNotOpenForTextEditing;
+
+  /// No description provided for @couldNotSaveEditedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the edited PDF.'**
+  String get couldNotSaveEditedPdf;
+
+  /// No description provided for @convertAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert'**
+  String get convertAction;
+
+  /// No description provided for @converting.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting…'**
+  String get converting;
+
+  /// No description provided for @convertSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert ({count})'**
+  String convertSelectedCount(int count);
+
+  /// No description provided for @convertingPageOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting page {current} of {total}'**
+  String convertingPageOfTotal(int current, int total);
+
+  /// No description provided for @couldNotConvertPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not convert this PDF. Please try again.'**
+  String get couldNotConvertPdf;
+
+  /// No description provided for @couldNotSaveConvertedImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the converted images.'**
+  String get couldNotSaveConvertedImages;
+
+  /// No description provided for @imageAlreadyExistsDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'An image with this name already exists in Downloads.'**
+  String get imageAlreadyExistsDownloads;
+
+  /// No description provided for @selectAtLeastOnePdfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one PDF page.'**
+  String get selectAtLeastOnePdfPage;
+
+  /// No description provided for @couldNotRenderPdfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not render PDF page {page}.'**
+  String couldNotRenderPdfPage(int page);
+
+  /// No description provided for @couldNotEncodePdfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not encode PDF page {page}.'**
+  String couldNotEncodePdfPage(int page);
+
+  /// No description provided for @presentationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This presentation is unavailable.'**
+  String get presentationUnavailable;
+
+  /// No description provided for @unableToOpenPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open this presentation.'**
+  String get unableToOpenPresentation;
+
+  /// No description provided for @storageAccessNeededToShowPresentations.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage access is needed to show presentations'**
+  String get storageAccessNeededToShowPresentations;
+
+  /// No description provided for @noPowerPointFilesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No PowerPoint files found'**
+  String get noPowerPointFilesFound;
+
+  /// No description provided for @noMatchingPresentationsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching presentations found'**
+  String get noMatchingPresentationsFound;
+
+  /// No description provided for @noCameraAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera is available.'**
+  String get noCameraAvailable;
+
+  /// No description provided for @otherCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The other camera is unavailable.'**
+  String get otherCameraUnavailable;
+
+  /// No description provided for @couldNotSwitchCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch camera. Try again.'**
+  String get couldNotSwitchCamera;
+
+  /// No description provided for @flashUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash is unavailable.'**
+  String get flashUnavailable;
+
+  /// No description provided for @couldNotCaptureImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not capture the image. Try again.'**
+  String get couldNotCaptureImage;
+
+  /// No description provided for @captureAtLeastOneImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture at least one image first.'**
+  String get captureAtLeastOneImage;
+
+  /// No description provided for @couldNotContinueWithImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not continue with these images.'**
+  String get couldNotContinueWithImages;
+
+  /// No description provided for @scannedPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned pages'**
+  String get scannedPages;
+
+  /// No description provided for @closeCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Close camera'**
+  String get closeCamera;
+
+  /// No description provided for @turnFlashOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flash off'**
+  String get turnFlashOff;
+
+  /// No description provided for @turnFlashOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flash on'**
+  String get turnFlashOn;
+
+  /// No description provided for @hideGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide grid'**
+  String get hideGrid;
+
+  /// No description provided for @showGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Show grid'**
+  String get showGrid;
+
+  /// No description provided for @switchCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch camera'**
+  String get switchCamera;
+
+  /// No description provided for @capturePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture page'**
+  String get capturePage;
+
+  /// No description provided for @editSelectedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit selected text'**
+  String get editSelectedText;
+
+  /// No description provided for @deleteSelectedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected text'**
+  String get deleteSelectedText;
+
+  /// No description provided for @couldNotExportTextOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the text overlay.'**
+  String get couldNotExportTextOverlay;
+
+  /// No description provided for @wordDocumentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This Word document is unavailable.'**
+  String get wordDocumentUnavailable;
+
+  /// No description provided for @unableToOpenWordDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open this Word document.'**
+  String get unableToOpenWordDocument;
+
+  /// No description provided for @storageAccessNeededToShowWordDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage access is needed to show Word documents'**
+  String get storageAccessNeededToShowWordDocuments;
+
+  /// No description provided for @noWordDocumentsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No Word documents found'**
+  String get noWordDocumentsFound;
+
+  /// No description provided for @noMatchingWordDocumentsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching Word documents found'**
+  String get noMatchingWordDocumentsFound;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

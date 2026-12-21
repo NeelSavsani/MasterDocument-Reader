@@ -64,8 +64,9 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
     PdfSuccessDocumentType.word => '.docx',
     PdfSuccessDocumentType.images => '.jpg',
   };
-  String get _fileTypeLabel =>
-      _isWord ? 'Word document' : (_isImages ? 'images' : 'PDF');
+  String get _fileTypeLabel => _isWord
+      ? context.l10n.wordDocumentLabel
+      : (_isImages ? context.l10n.imagesLabel : context.l10n.categoryPdf);
 
   @override
   void initState() {
@@ -369,7 +370,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: IconButton(
-                  tooltip: 'Back to dashboard',
+                  tooltip: context.l10n.backToDashboard,
                   onPressed: _goToDashboard,
                   icon: Icon(
                     Icons.arrow_back,
@@ -678,7 +679,11 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${context.l10n.compressionLabel} · ${result.profile.label}',
+            '${context.l10n.compressionLabel} · ${switch (result.profile) {
+              PdfCompressionProfile.small => context.l10n.smallSize,
+              PdfCompressionProfile.medium => context.l10n.mediumSize,
+              PdfCompressionProfile.large => context.l10n.largeSize,
+            }}',
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontWeight: FontWeight.w600,

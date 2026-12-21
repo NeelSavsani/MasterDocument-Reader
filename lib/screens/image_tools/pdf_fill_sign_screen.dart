@@ -71,14 +71,16 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     PdfFillSignTool.square,
     PdfFillSignTool.line,
   ];
-  static const _toolLabels = <PdfFillSignTool, String>{
-    PdfFillSignTool.signature: 'Signature',
-    PdfFillSignTool.date: 'Date',
-    PdfFillSignTool.check: 'Check',
-    PdfFillSignTool.cross: 'Cross',
-    PdfFillSignTool.square: 'Square',
-    PdfFillSignTool.line: 'Line',
-  };
+  String _toolLabel(BuildContext context, PdfFillSignTool tool) =>
+      switch (tool) {
+        PdfFillSignTool.signature => context.l10n.signatureLabel,
+        PdfFillSignTool.date => context.l10n.sortDate,
+        PdfFillSignTool.check => context.l10n.checkSymbol,
+        PdfFillSignTool.cross => context.l10n.crossSymbol,
+        PdfFillSignTool.square => context.l10n.squareSymbol,
+        PdfFillSignTool.line => context.l10n.lineTool,
+        PdfFillSignTool.circle => context.l10n.circleTool,
+      };
   static const _toolIcons = <PdfFillSignTool, IconData>{
     PdfFillSignTool.signature: Icons.draw_outlined,
     PdfFillSignTool.date: Icons.calendar_month_outlined,
@@ -241,9 +243,9 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Tap anywhere to add a symbol'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(context.l10n.tapToAddSymbol),
+          duration: const Duration(seconds: 2),
         ),
       );
   }
@@ -585,27 +587,66 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
         outputSuffix: '_Filled',
       );
       if (!mounted) return;
+      final successTitle = context.l10n.pdfFilledSignedSuccessfully;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: path,
             fileName: p.basename(path),
-            successTitle: 'PDF Filled & Signed Successfully',
+            successTitle: successTitle,
           ),
         ),
       );
     } on FormatException catch (error) {
-      _message(error.message);
+      _message(_localizedSaveError(error.message));
     } on FileSystemException catch (error) {
-      _message(error.message);
+      _message(_localizedSaveError(error.message));
     } on PlatformException catch (error) {
-      _message(error.message ?? 'Could not save the filled PDF.');
+      if (!mounted) return;
+      _message(
+        error.message == null
+            ? context.l10n.couldNotSaveFilledPdf
+            : _localizedSaveError(error.message!),
+      );
     } catch (error) {
       debugPrint('Fill & Sign export failed: $error');
-      _message('Could not save this PDF. The original file was not changed.');
+      if (mounted) _message(context.l10n.couldNotSavePdfOriginalUnchanged);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  String _localizedSaveError(String message) {
+    if (!mounted) return message;
+    final l10n = context.l10n;
+    return switch (message) {
+      'Add an annotation before saving.' => l10n.addAnnotationBeforeSaving,
+      'The selected PDF is unavailable.' => l10n.selectedPdfUnavailable,
+      'PDFium did not create a valid PDF.' => l10n.invalidAnnotatedPdf,
+      'The annotated PDF failed page-count validation.' =>
+        l10n.annotatedPdfPageCountInvalid,
+      'This PDF could not be opened for annotation. It may be protected or damaged.' =>
+        l10n.pdfCouldNotOpenForAnnotation,
+      'The PDF pages changed while the annotation editor was open.' =>
+        l10n.pdfPagesChangedDuringAnnotation,
+      'PDFium could not save the annotated copy.' =>
+        l10n.couldNotSaveAnnotatedCopy,
+      _ => _localizedPageError(message) ?? message,
+    };
+  }
+
+  String? _localizedPageError(String message) {
+    final load = RegExp(r'^Could not load PDF page (\d+)\.$')
+        .firstMatch(message);
+    if (load != null) {
+      return context.l10n.couldNotLoadPdfPage(int.parse(load[1]!));
+    }
+    final finalize = RegExp(r'^Could not finalize page (\d+)\.$')
+        .firstMatch(message);
+    if (finalize != null) {
+      return context.l10n.couldNotFinalizePdfPage(int.parse(finalize[1]!));
+    }
+    return null;
   }
 
   void _message(String text) {
@@ -741,7 +782,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                _toolLabels[tool]!,
+                _toolLabel(context, tool),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -775,6 +816,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: context.l10n.back,
                       onPressed: _saving
                           ? null
                           : () => Navigator.of(context).maybePop(),
@@ -981,11 +1023,11 @@ class _PdfSignatureDialogState extends State<PdfSignatureDialog> {
       actions: [
         TextButton(
           onPressed: () => setState(_paths.clear),
-          child: const Text('Clear'),
+          child: Text(context.l10n.clear),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: _paths.isEmpty

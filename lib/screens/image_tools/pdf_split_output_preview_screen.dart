@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/pdf_split_output.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
@@ -70,7 +71,7 @@ class _PdfSplitOutputPreviewScreenState
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: AppTheme.cardOf(context),
           title: Text(
-            'File name',
+            context.l10n.fileName,
             style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
           content: TextField(
@@ -87,30 +88,30 @@ class _PdfSplitOutputPreviewScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: () {
                 final candidate = _baseName(controller.text);
                 if (candidate.isEmpty) {
-                  errorText = 'Enter a filename.';
+                  errorText = context.l10n.enterFileName;
                 } else if (RegExp(r'[<>:"/\\|?*\x00-\x1F]')
                     .hasMatch(candidate)) {
-                  errorText = 'This filename contains invalid characters.';
+                  errorText = context.l10n.invalidFileNameCharacters;
                 } else if (_outputs.asMap().entries.any(
                   (entry) =>
                       entry.key != index &&
                       _baseName(entry.value.fileName).toLowerCase() ==
                           candidate.toLowerCase(),
                 )) {
-                  errorText = 'Another output already uses this filename.';
+                  errorText = context.l10n.outputFilenameAlreadyUsed;
                 }
                 setDialogState(() {});
                 if (errorText == null) {
                   Navigator.of(dialogContext).pop(candidate);
                 }
               },
-              child: const Text('Save'),
+              child: Text(context.l10n.save),
             ),
           ],
         ),
@@ -140,40 +141,47 @@ class _PdfSplitOutputPreviewScreenState
       }
       if (!mounted || generatedPaths.isEmpty) return;
       final firstName = generatedPaths.first.split(Platform.pathSeparator).last;
+      final notice = context.l10n.splitPdfsNotice(generatedPaths.length);
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: generatedPaths.first,
             fileName: firstName,
             generatedPdfPaths: List<String>.unmodifiable(generatedPaths),
-            conversionNotice:
-                'Split into ${generatedPaths.length} PDFs. They are saved in Downloads.',
+            conversionNotice: notice,
           ),
         ),
       );
     } on FileSystemException catch (error) {
       if (mounted) {
-        _showMessage(_partialFailure(error.message, generatedPaths.length));
+        _showMessage(
+          _partialFailure(
+            _localizedSplitError(error.message),
+            generatedPaths.length,
+          ),
+        );
       }
     } on FormatException catch (error) {
       if (mounted) {
-        _showMessage(_partialFailure(error.message, generatedPaths.length));
+        _showMessage(
+          _partialFailure(
+            _localizedSplitError(error.message),
+            generatedPaths.length,
+          ),
+        );
       }
     } on PlatformException catch (error) {
-      final message = error.code == 'FILE_EXISTS'
-          ? 'A file with that name already exists.'
-          : 'Could not save the split PDFs to Downloads.';
       if (mounted) {
+        final message = error.code == 'FILE_EXISTS'
+            ? context.l10n.splitFileAlreadyExists
+            : context.l10n.couldNotSaveSplitPdfsDownloads;
         _showMessage(_partialFailure(message, generatedPaths.length));
       }
     } catch (error) {
       debugPrint('PDF splitting failed: $error');
       if (mounted) {
         _showMessage(
-          _partialFailure(
-            'Could not split the PDF. It may be damaged or protected.',
-            generatedPaths.length,
-          ),
+          _partialFailure(context.l10n.couldNotSplitPdf, generatedPaths.length),
         );
       }
     } finally {
@@ -181,17 +189,27 @@ class _PdfSplitOutputPreviewScreenState
     }
   }
 
+  String _localizedSplitError(String message) {
+    final l10n = context.l10n;
+    return switch (message) {
+      'The selected PDF is unavailable.' => l10n.selectedPdfUnavailable,
+      'A selected page number is invalid.' => l10n.invalidSelectedPageNumber,
+      'The extracted document is not a valid PDF.' => l10n.invalidExtractedPdf,
+      _ => message,
+    };
+  }
+
   String _partialFailure(String message, int completed) => completed == 0
       ? message
-      : '$message $completed output ${completed == 1 ? 'PDF was' : 'PDFs were'} already saved in Downloads.';
+      : context.l10n.splitPartialFailure(message, completed);
 
   void _showMessage(String message) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 
   String _pageLabel(List<int> pages) => pages.length == 1
-      ? 'Page: ${pages.single}'
-      : 'Pages: ${pages.first}–${pages.last}';
+      ? context.l10n.pageNumber(pages.single)
+      : context.l10n.pageRangeLabel(pages.first, pages.last);
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -206,6 +224,7 @@ class _PdfSplitOutputPreviewScreenState
               child: Row(
                 children: [
                   IconButton(
+                    tooltip: context.l10n.back,
                     onPressed: _splitting
                         ? null
                         : () => Navigator.of(context).pop(),
@@ -214,7 +233,7 @@ class _PdfSplitOutputPreviewScreenState
                   ),
                   Expanded(
                     child: Text(
-                      'Split PDF',
+                      context.l10n.toolSplitPdf,
                       style: TextStyle(
                         color: AppTheme.textPrimaryOf(context),
                         fontSize: 18,
@@ -227,11 +246,11 @@ class _PdfSplitOutputPreviewScreenState
               ),
             ),
             if (_outputs.isEmpty)
-              const Expanded(
+              Expanded(
                 child: Center(
                   child: Text(
-                    'No output PDFs selected',
-                    style: TextStyle(color: AppColors.mainGrey),
+                    context.l10n.noOutputPdfsSelected,
+                    style: const TextStyle(color: AppColors.mainGrey),
                   ),
                 ),
               )
@@ -255,7 +274,7 @@ class _PdfSplitOutputPreviewScreenState
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Remove output',
+                            tooltip: context.l10n.removeOutput,
                             onPressed: _splitting
                                 ? null
                                 : () =>
@@ -284,14 +303,16 @@ class _PdfSplitOutputPreviewScreenState
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          color: AppTheme.textPrimaryOf(context),
+                                          color: AppTheme.textPrimaryOf(
+                                            context,
+                                          ),
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Edit filename',
+                                      tooltip: context.l10n.editFilename,
                                       onPressed: _splitting
                                           ? null
                                           : () => _renameOutput(index),
@@ -305,7 +326,7 @@ class _PdfSplitOutputPreviewScreenState
                                   ],
                                 ),
                                 Text(
-                                  '${_pageLabel(output.pageNumbers)} · ${output.pageNumbers.length} ${output.pageNumbers.length == 1 ? 'page' : 'pages'}',
+                                  '${_pageLabel(output.pageNumbers)} · ${context.l10n.pdfPageCountLabel(output.pageNumbers.length)}',
                                   style: const TextStyle(
                                     color: AppColors.mainGrey,
                                     fontSize: 12,
@@ -343,14 +364,17 @@ class _PdfSplitOutputPreviewScreenState
               ),
               child: _splitting
                   ? Text(
-                      'Creating $_completed/${_outputs.length}',
+                      context.l10n.creatingPdfProgress(
+                        _completed,
+                        _outputs.length,
+                      ),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     )
                   : Text(
-                      'Split (${_outputs.length})',
+                      context.l10n.splitCount(_outputs.length),
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,

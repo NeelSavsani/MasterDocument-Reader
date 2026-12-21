@@ -1239,4 +1239,354 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get switchToDrawingMode => '描画モードに切り替え';
+
+  @override
+  String get signatureLabel => '署名';
+
+  @override
+  String get checkSymbol => 'チェック';
+
+  @override
+  String get crossSymbol => 'バツ印';
+
+  @override
+  String get squareSymbol => '四角形';
+
+  @override
+  String get horizontalLine => '水平線';
+
+  @override
+  String get chooseImage => '画像を選択';
+
+  @override
+  String get noGalleryImages => 'ギャラリーに画像が見つかりませんでした。';
+
+  @override
+  String get tapToPlaceImage => '画像を配置する場所をタップしてください';
+
+  @override
+  String couldNotOpenImageGallery(String error) {
+    return '画像ギャラリーを開けませんでした：$error';
+  }
+
+  @override
+  String get couldNotAddImage => 'この画像を追加できませんでした。';
+
+  @override
+  String get couldNotSavePdfOriginalUnchanged => 'このPDFを保存できませんでした。元のファイルは変更されていません。';
+
+  @override
+  String get couldNotSaveFilledPdf => '入力済みのPDFを保存できませんでした。';
+
+  @override
+  String get selectedPdfUnavailable => '選択したPDFを利用できません。';
+
+  @override
+  String get invalidAnnotatedPdf => 'PDFiumが有効なPDFを作成できませんでした。';
+
+  @override
+  String get annotatedPdfPageCountInvalid => '注釈付きPDFのページ数の検証に失敗しました。';
+
+  @override
+  String get pdfCouldNotOpenForAnnotation => '注釈を追加するためにPDFを開けませんでした。保護されているか、破損している可能性があります。';
+
+  @override
+  String get couldNotSaveAnnotatedCopy => 'PDFiumが注釈付きのコピーを保存できませんでした。';
+
+  @override
+  String mergedPdfsNotice(int count) {
+    return '表示された順序で$count個のPDFを結合しました。';
+  }
+
+  @override
+  String mergeCount(int count) {
+    return '結合（$count）';
+  }
+
+  @override
+  String get addAtLeastTwoPdfs => 'PDFを2つ以上追加してください';
+
+  @override
+  String get unreadablePdf => '読み取れないPDF';
+
+  @override
+  String get readingPdfPages => 'ページを読み込み中…';
+
+  @override
+  String pdfPageCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countページ',
+      one: '1ページ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mergeFileAlreadyExists => '同じ名前のファイルが既にあります。もう一度お試しください。';
+
+  @override
+  String get couldNotSaveMergedPdfDownloads => '結合したPDFをダウンロードに保存できませんでした。';
+
+  @override
+  String get couldNotReadPdfsForMerge => '1つ以上のPDFを読み取れませんでした。破損しているか、パスワードで保護されている可能性があります。';
+
+  @override
+  String get selectValidPdfs => '有効なPDFを選択してください。';
+
+  @override
+  String get selectAtLeastTwoPdfsToMerge => '結合するPDFファイルを2つ以上選択してください。';
+
+  @override
+  String get pdfSelectedMoreThanOnce => '同じPDFが複数回選択されています。';
+
+  @override
+  String get invalidMergedPdf => '結合した文書は有効なPDFではありません。';
+
+  @override
+  String pdfNoReadablePages(String name) {
+    return '「$name」に読み取り可能なページがありません。';
+  }
+
+  @override
+  String get editText => 'テキストを編集';
+
+  @override
+  String get scanningPdfForEditableText => '編集可能なテキストをPDF内で検索中…';
+
+  @override
+  String continueWithCount(int count) {
+    return '続行（$count）';
+  }
+
+  @override
+  String get pdfCouldNotOpenForTextDetection => 'このPDFを開けませんでした。破損しているか、パスワードで保護されている可能性があります。';
+
+  @override
+  String get outputFilenameAlreadyUsed => '別の出力でこのファイル名が既に使用されています。';
+
+  @override
+  String splitPdfsNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'PDFを$count個作成し、ダウンロードに保存しました。',
+      one: 'PDFを1個作成し、ダウンロードに保存しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitFileAlreadyExists => '同じ名前のファイルが既にあります。';
+
+  @override
+  String get couldNotSaveSplitPdfsDownloads => '分割したPDFをダウンロードに保存できませんでした。';
+
+  @override
+  String get couldNotSplitPdf => 'PDFを分割できませんでした。破損しているか、保護されている可能性があります。';
+
+  @override
+  String get invalidSelectedPageNumber => '選択したページ番号のいずれかが無効です。';
+
+  @override
+  String get invalidExtractedPdf => '抽出した文書は有効なPDFではありません。';
+
+  @override
+  String splitPartialFailure(String message, int completed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      completed,
+      locale: localeName,
+      other: '出力PDF $completed個は既にダウンロードに保存されています。',
+      one: '出力PDF 1個は既にダウンロードに保存されています。',
+    );
+    return '$message $_temp0';
+  }
+
+  @override
+  String pageRangeLabel(int start, int end) {
+    return 'ページ：$start–$end';
+  }
+
+  @override
+  String get noOutputPdfsSelected => '出力PDFが選択されていません';
+
+  @override
+  String creatingPdfProgress(int completed, int total) {
+    return '作成中 $completed/$total';
+  }
+
+  @override
+  String splitCount(int count) {
+    return '分割（$count）';
+  }
+
+  @override
+  String get couldNotLoadPdfPages => 'このPDFのページを読み込めませんでした。';
+
+  @override
+  String get couldNotSaveExtractedPdfDownloads => '抽出したPDFをダウンロードに保存できませんでした。';
+
+  @override
+  String get couldNotExtractPdfPages => '指定されたPDFページを抽出できませんでした。';
+
+  @override
+  String extractedSelectedPagesNotice(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name から選択した$countページを抽出しました。',
+      one: '$name から選択した1ページを抽出しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotOpenPdfDamagedOrProtected => 'このPDFを開けませんでした。破損しているか、保護されている可能性があります。';
+
+  @override
+  String get decreaseSplitCount => 'PDFの数を減らす';
+
+  @override
+  String get increaseSplitCount => 'PDFの数を増やす';
+
+  @override
+  String get wordDocumentLabel => 'Word 文書';
+
+  @override
+  String get imagesLabel => '画像';
+
+  @override
+  String get editOrDeleteTextBeforeSaving => '保存する前にテキストを編集または削除してください。';
+
+  @override
+  String get editedPdfPageCountInvalid => '編集したPDFのページ数の検証に失敗しました。';
+
+  @override
+  String get pdfCouldNotOpenForTextEditing => 'テキスト編集のためにこのPDFを開けませんでした。';
+
+  @override
+  String get couldNotSaveEditedPdf => '編集したPDFを保存できませんでした。';
+
+  @override
+  String get convertAction => '変換';
+
+  @override
+  String get converting => '変換中…';
+
+  @override
+  String convertSelectedCount(int count) {
+    return '変換（$count）';
+  }
+
+  @override
+  String convertingPageOfTotal(int current, int total) {
+    return '$totalページ中$currentページを変換中';
+  }
+
+  @override
+  String get couldNotConvertPdf => 'このPDFを変換できませんでした。もう一度お試しください。';
+
+  @override
+  String get couldNotSaveConvertedImages => '変換した画像を保存できませんでした。';
+
+  @override
+  String get imageAlreadyExistsDownloads => '同じ名前の画像がダウンロードに既に存在します。';
+
+  @override
+  String get selectAtLeastOnePdfPage => 'PDFのページを少なくとも1つ選択してください。';
+
+  @override
+  String couldNotRenderPdfPage(int page) {
+    return 'PDFの$pageページをレンダリングできませんでした。';
+  }
+
+  @override
+  String couldNotEncodePdfPage(int page) {
+    return 'PDFの$pageページをエンコードできませんでした。';
+  }
+
+  @override
+  String get presentationUnavailable => 'このプレゼンテーションは利用できません。';
+
+  @override
+  String get unableToOpenPresentation => 'このプレゼンテーションを開けませんでした。';
+
+  @override
+  String get storageAccessNeededToShowPresentations => 'プレゼンテーションを表示するにはストレージへのアクセスが必要です';
+
+  @override
+  String get noPowerPointFilesFound => 'PowerPointファイルが見つかりません';
+
+  @override
+  String get noMatchingPresentationsFound => '一致するプレゼンテーションが見つかりません';
+
+  @override
+  String get noCameraAvailable => '利用できるカメラがありません。';
+
+  @override
+  String get otherCameraUnavailable => 'もう一方のカメラは利用できません。';
+
+  @override
+  String get couldNotSwitchCamera => 'カメラを切り替えられませんでした。もう一度お試しください。';
+
+  @override
+  String get flashUnavailable => 'フラッシュは利用できません。';
+
+  @override
+  String get couldNotCaptureImage => '画像を撮影できませんでした。もう一度お試しください。';
+
+  @override
+  String get captureAtLeastOneImage => '先に画像を1枚以上撮影してください。';
+
+  @override
+  String get couldNotContinueWithImages => 'これらの画像で続行できませんでした。';
+
+  @override
+  String get scannedPages => 'スキャンしたページ';
+
+  @override
+  String get closeCamera => 'カメラを閉じる';
+
+  @override
+  String get turnFlashOff => 'フラッシュをオフにする';
+
+  @override
+  String get turnFlashOn => 'フラッシュをオンにする';
+
+  @override
+  String get hideGrid => 'グリッドを非表示にする';
+
+  @override
+  String get showGrid => 'グリッドを表示する';
+
+  @override
+  String get switchCamera => 'カメラを切り替える';
+
+  @override
+  String get capturePage => 'ページを撮影する';
+
+  @override
+  String get editSelectedText => '選択したテキストを編集';
+
+  @override
+  String get deleteSelectedText => '選択したテキストを削除';
+
+  @override
+  String get couldNotExportTextOverlay => 'テキストレイヤーをエクスポートできませんでした。';
+
+  @override
+  String get wordDocumentUnavailable => 'この Word 文書は利用できません。';
+
+  @override
+  String get unableToOpenWordDocument => 'この Word 文書を開けませんでした。';
+
+  @override
+  String get storageAccessNeededToShowWordDocuments => 'Word 文書を表示するにはストレージへのアクセスが必要です';
+
+  @override
+  String get noWordDocumentsFound => 'Word 文書が見つかりません';
+
+  @override
+  String get noMatchingWordDocumentsFound => '一致する Word 文書が見つかりません';
 }

@@ -81,11 +81,11 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     _PdfEditTool.annotate: Icons.draw_outlined,
     _PdfEditTool.fillSign: Icons.border_color_outlined,
   };
-  static const _toolNames = <_PdfEditTool, String>{
-    _PdfEditTool.text: 'Add Text',
-    _PdfEditTool.image: 'Add Image',
-    _PdfEditTool.annotate: 'Annotate',
-    _PdfEditTool.fillSign: 'Fill & Sign',
+  String _toolName(BuildContext context, _PdfEditTool tool) => switch (tool) {
+    _PdfEditTool.text => context.l10n.addText,
+    _PdfEditTool.image => context.l10n.addImage,
+    _PdfEditTool.annotate => context.l10n.annotate,
+    _PdfEditTool.fillSign => context.l10n.fillAndSign,
   };
 
   final PdfViewerController _viewer = PdfViewerController();
@@ -482,7 +482,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       final albums = await ImageGalleryService.getAlbums();
       if (!mounted) return;
       if (albums.isEmpty) {
-        return _message('No images were found in the gallery.');
+        return _message(context.l10n.noGalleryImages);
       }
       final album = await showModalBottomSheet<GalleryAlbum>(
         context: context,
@@ -493,7 +493,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
             children: [
               ListTile(
                 title: Text(
-                  'Choose an album',
+                  sheetContext.l10n.chooseAlbum,
                   style: TextStyle(color: AppTheme.textPrimaryOf(sheetContext)),
                 ),
               ),
@@ -504,13 +504,13 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                     color: AppColors.selectedBlue,
                   ),
                   title: Text(
-                    item.name,
+                    item.id == 'all' ? sheetContext.l10n.allImages : item.name,
                     style: TextStyle(
                       color: AppTheme.textPrimaryOf(sheetContext),
                     ),
                   ),
                   subtitle: Text(
-                    '${item.count} images',
+                    sheetContext.l10n.galleryImageCount(item.count),
                     style: const TextStyle(color: AppColors.mainGrey),
                   ),
                   onTap: () => Navigator.pop(sheetContext, item),
@@ -521,15 +521,14 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       );
       if (album == null || !mounted) return;
       final images = await ImageGalleryService.getImages(album.id);
-      if (!mounted || images.isEmpty) {
-        return _message('No images in this album.');
-      }
+      if (!mounted) return;
+      if (images.isEmpty) return _message(context.l10n.noImagesInAlbum);
       final selected = await showDialog<GalleryImage>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           backgroundColor: AppTheme.cardOf(dialogContext),
           title: Text(
-            'Choose an image',
+            dialogContext.l10n.chooseImage,
             style: TextStyle(color: AppTheme.textPrimaryOf(dialogContext)),
           ),
           content: SizedBox(
@@ -562,9 +561,10 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         _selectedObjectId = null;
         _selectedSignId = null;
       });
-      _hint('Tap anywhere to place image');
+      _hint(context.l10n.tapToPlaceImage);
     } catch (error) {
-      _message('Could not open the image gallery: $error');
+      if (mounted)
+        _message(context.l10n.couldNotOpenImageGallery(error.toString()));
     }
   }
 
@@ -575,13 +575,37 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       builder: (sheetContext) => SafeArea(
         child: Wrap(
           children: [
-            for (final entry in const <(PdfFillSignTool, String, IconData)>[
-              (PdfFillSignTool.signature, 'Signature', Icons.draw_outlined),
-              (PdfFillSignTool.date, 'Date', Icons.calendar_month_outlined),
-              (PdfFillSignTool.check, 'Check', Icons.check),
-              (PdfFillSignTool.cross, 'Cross', Icons.close),
-              (PdfFillSignTool.square, 'Square', Icons.check_box_outline_blank),
-              (PdfFillSignTool.line, 'Horizontal line', Icons.horizontal_rule),
+            for (final entry in <(PdfFillSignTool, String, IconData)>[
+              (
+                PdfFillSignTool.signature,
+                sheetContext.l10n.signatureLabel,
+                Icons.draw_outlined,
+              ),
+              (
+                PdfFillSignTool.date,
+                sheetContext.l10n.sortDate,
+                Icons.calendar_month_outlined,
+              ),
+              (
+                PdfFillSignTool.check,
+                sheetContext.l10n.checkSymbol,
+                Icons.check,
+              ),
+              (
+                PdfFillSignTool.cross,
+                sheetContext.l10n.crossSymbol,
+                Icons.close,
+              ),
+              (
+                PdfFillSignTool.square,
+                sheetContext.l10n.squareSymbol,
+                Icons.check_box_outline_blank,
+              ),
+              (
+                PdfFillSignTool.line,
+                sheetContext.l10n.horizontalLine,
+                Icons.horizontal_rule,
+              ),
             ])
               ListTile(
                 leading: Icon(entry.$3, color: AppColors.selectedBlue),
@@ -617,11 +641,14 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
     _hint();
   }
 
-  void _hint([String message = 'Tap anywhere to add a symbol']) {
+  void _hint([String? message]) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+        SnackBar(
+          content: Text(message ?? context.l10n.tapToAddSymbol),
+          duration: const Duration(seconds: 2),
+        ),
       );
   }
 
@@ -712,7 +739,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
       debugPrint('Could not prepare a PDF image overlay: $error');
       if (mounted) {
         setState(() => _pendingImagePath = null);
-        _message('Could not add this image.');
+        _message(context.l10n.couldNotAddImage);
       }
     }
   }
@@ -1065,17 +1092,18 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
         pageImages: images,
       );
       if (!mounted) return;
+      final successTitle = context.l10n.pdfEditedSuccessfully;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: path,
             fileName: p.basename(path),
-            successTitle: 'PDF edited successfully',
+            successTitle: successTitle,
           ),
         ),
       );
     } catch (error) {
-      _message('Could not save this PDF. The original was not changed.');
+      if (mounted) _message(context.l10n.couldNotSavePdfOriginalUnchanged);
       debugPrint('Existing PDF edit export failed: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1295,7 +1323,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              _toolNames[tool]!,
+              _toolName(context, tool),
               maxLines: 1,
               style: TextStyle(
                 color: _hasSelectedBottomTool && _tool == tool
@@ -1434,6 +1462,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
               child: Row(
                 children: [
                   IconButton(
+                    tooltip: context.l10n.back,
                     onPressed: _saving
                         ? null
                         : () => Navigator.maybePop(context),

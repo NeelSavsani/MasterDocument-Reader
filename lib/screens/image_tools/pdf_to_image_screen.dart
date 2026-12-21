@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/all_files_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
@@ -116,7 +117,7 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
       await FileAccessPermissionService.requestFileAccess();
       if (mounted) await _loadDocuments();
     } catch (error) {
-      if (mounted) _showMessage('Could not access storage.');
+      if (mounted) _showMessage(context.l10n.couldNotAccessStorage);
     } finally {
       if (mounted) setState(() => _isRequestingAccess = false);
     }
@@ -142,13 +143,13 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
           _bookmarkedPaths.add(document.path);
         }
       });
-      _showMessage('Unable to update bookmark.');
+      _showMessage(context.l10n.unableToUpdateBookmark);
     }
   }
 
   Future<void> _selectPdf(SupportedDocument document) async {
     if (!await File(document.path).exists()) {
-      if (mounted) _showMessage('This PDF is no longer available.');
+      if (mounted) _showMessage(context.l10n.pdfNoLongerAvailable);
       await _loadDocuments();
       return;
     }
@@ -194,6 +195,7 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
               child: Row(
                 children: [
                   IconButton(
+                    tooltip: context.l10n.back,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                     color: AppTheme.textPrimaryOf(context),
@@ -209,9 +211,11 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
                               color: AppTheme.textPrimaryOf(context),
                             ),
                             cursorColor: AppColors.selectedBlue,
-                            decoration: const InputDecoration(
-                              hintText: 'Search PDFs',
-                              hintStyle: TextStyle(color: AppColors.mainGrey),
+                            decoration: InputDecoration(
+                              hintText: context.l10n.searchPdfs,
+                              hintStyle: const TextStyle(
+                                color: AppColors.mainGrey,
+                              ),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
@@ -219,7 +223,7 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
                             ),
                           )
                         : Text(
-                            'PDF to Image',
+                            context.l10n.toolPdfToImage,
                             style: TextStyle(
                               color: AppTheme.textPrimaryOf(context),
                               fontSize: 18,
@@ -229,7 +233,9 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
                   ),
                   IconButton(
                     onPressed: _toggleSearch,
-                    tooltip: _isSearchOpen ? 'Close search' : 'Search',
+                    tooltip: _isSearchOpen
+                        ? context.l10n.closeSearch
+                        : context.l10n.search,
                     icon: Icon(
                       _isSearchOpen ? Icons.close : Icons.search,
                       color: AppTheme.textPrimaryOf(context),
@@ -260,13 +266,13 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
     }
     if (!_hasAccess) {
       return _emptyList(
-        'Storage access is needed to show PDFs',
+        context.l10n.storageAccessNeededToShowPdfs,
         button: TextButton(
           onPressed: _isRequestingAccess ? null : _requestAccess,
           child: Text(
             _isRequestingAccess
-                ? 'Waiting for access…'
-                : 'Allow storage access',
+                ? context.l10n.waitingForAccess
+                : context.l10n.allowStorageAccess,
           ),
         ),
       );
@@ -275,8 +281,8 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
     if (documents.isEmpty) {
       return _emptyList(
         _searchController.text.trim().isEmpty
-            ? 'No PDF files found'
-            : 'No matching PDFs found',
+            ? context.l10n.noPdfFilesFound
+            : context.l10n.noMatchingPdfsFound,
       );
     }
     return ListView.builder(
@@ -381,10 +387,15 @@ class _PdfToImagePageSelectionScreenState
     } catch (error) {
       if (mounted) {
         setState(() {
-          _loadError = 'Could not open this PDF: $error';
+          _loadError =
+              error is FormatException &&
+                  error.message == 'This PDF has no pages.'
+              ? context.l10n.pdfHasNoPages
+              : context.l10n.couldNotOpenPdfDamagedOrProtected;
           _loading = false;
         });
       }
+      debugPrint('Could not open PDF for image conversion: $error');
     }
   }
 
@@ -486,16 +497,46 @@ class _PdfToImagePageSelectionScreenState
       if (mounted) {
         _showMessage(
           error.code == 'FILE_EXISTS'
-              ? error.message ??
-                    'An image with this name already exists in Downloads.'
-              : error.message ?? 'Could not save the converted images.',
+              ? context.l10n.imageAlreadyExistsDownloads
+              : context.l10n.couldNotSaveConvertedImages,
         );
       }
     } catch (error) {
-      if (mounted) _showMessage('Could not convert this PDF: $error');
+      debugPrint('PDF to image conversion failed: $error');
+      if (mounted) _showMessage(_localizedConversionError(error));
     } finally {
       if (mounted) setState(() => _converting = false);
     }
+  }
+
+  String _localizedConversionError(Object error) {
+    final l10n = context.l10n;
+    if (error is FileSystemException &&
+        error.message == 'The selected PDF is unavailable.') {
+      return l10n.selectedPdfUnavailable;
+    }
+    if (error is FormatException) {
+      final message = error.message;
+      switch (message) {
+        case 'Select at least one PDF page.':
+          return l10n.selectAtLeastOnePdfPage;
+        case 'A selected page number is invalid.':
+          return l10n.invalidSelectedPageNumber;
+        case 'The PDF filename is invalid.':
+          return l10n.validPdfFilename;
+      }
+      final render = RegExp(r'^Could not render PDF page (\d+)\.$')
+          .firstMatch(message);
+      if (render != null) {
+        return l10n.couldNotRenderPdfPage(int.parse(render.group(1)!));
+      }
+      final encode = RegExp(r'^Could not encode PDF page (\d+)\.$')
+          .firstMatch(message);
+      if (encode != null) {
+        return l10n.couldNotEncodePdfPage(int.parse(encode.group(1)!));
+      }
+    }
+    return l10n.couldNotConvertPdf;
   }
 
   void _showMessage(String message) {
@@ -518,6 +559,7 @@ class _PdfToImagePageSelectionScreenState
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: context.l10n.back,
                         onPressed: _converting
                             ? null
                             : () => Navigator.of(context).pop(),
@@ -526,7 +568,7 @@ class _PdfToImagePageSelectionScreenState
                       ),
                       Expanded(
                         child: Text(
-                          'PDF to Image',
+                          context.l10n.toolPdfToImage,
                           style: TextStyle(
                             color: AppTheme.textPrimaryOf(context),
                             fontSize: 18,
@@ -544,7 +586,9 @@ class _PdfToImagePageSelectionScreenState
                               : null,
                           onChanged: _converting ? null : _toggleAll,
                           activeColor: AppColors.selectedBlue,
-                          side: BorderSide(color: AppTheme.textMutedOf(context)),
+                          side: BorderSide(
+                            color: AppTheme.textMutedOf(context),
+                          ),
                         ),
                       const SizedBox(width: 8),
                     ],
@@ -573,7 +617,10 @@ class _PdfToImagePageSelectionScreenState
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            'Converting page $_completedPages of $_conversionPageCount',
+                            context.l10n.convertingPageOfTotal(
+                              _completedPages,
+                              _conversionPageCount,
+                            ),
                             style: TextStyle(
                               color: AppTheme.textPrimaryOf(context),
                             ),
@@ -609,8 +656,10 @@ class _PdfToImagePageSelectionScreenState
               ),
               child: Text(
                 _converting
-                    ? 'Converting…'
-                    : 'Convert${_selectedPages.isEmpty ? '' : ' ($_selectedCount)'}',
+                    ? context.l10n.converting
+                    : _selectedPages.isEmpty
+                    ? context.l10n.convertAction
+                    : context.l10n.convertSelectedCount(_selectedCount),
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -637,12 +686,15 @@ class _PdfToImagePageSelectionScreenState
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _loadError ?? 'Could not load the PDF.',
+                _loadError ?? context.l10n.couldNotOpenPdfDamagedOrProtected,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.mainGrey),
               ),
               const SizedBox(height: 12),
-              TextButton(onPressed: _openPdf, child: const Text('Try again')),
+              TextButton(
+                onPressed: _openPdf,
+                child: Text(context.l10n.tryAgain),
+              ),
             ],
           ),
         ),
@@ -766,7 +818,7 @@ class _PdfPageThumbnailState extends State<_PdfPageThumbnail> {
                   alignment: Alignment.center,
                   color: Colors.black.withValues(alpha: .68),
                   child: Text(
-                    'Page ${widget.page.pageNumber}',
+                    context.l10n.pageNumber(widget.page.pageNumber),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,

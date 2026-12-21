@@ -59,13 +59,15 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
   bool _returningSelection = false;
 
   String _operationTitle(BuildContext context) {
-    if (widget.annotatePdfMode) return 'Annotate PDF';
-    if (widget.fillSignPdfMode) return 'Fill & Sign PDF';
-    if (widget.documentEditPdfMode) return 'Add Text';
-    if (widget.editTextPdfMode) return 'Edit Text';
-    if (widget.managePagesMode) return 'Manage Pages';
-    if (widget.compressPdfMode) return 'Compress PDF';
-    return widget.singleSelection ? 'Split PDF' : 'Merge PDF';
+    if (widget.annotatePdfMode) return context.l10n.toolAnnotatePdf;
+    if (widget.fillSignPdfMode) return context.l10n.toolFillSignPdf;
+    if (widget.documentEditPdfMode) return context.l10n.addText;
+    if (widget.editTextPdfMode) return context.l10n.editText;
+    if (widget.managePagesMode) return context.l10n.toolManagePages;
+    if (widget.compressPdfMode) return context.l10n.toolCompressPdf;
+    return widget.singleSelection
+        ? context.l10n.toolSplitPdf
+        : context.l10n.toolMergePdf;
   }
 
   bool get _hasSelectionChanges {
@@ -207,12 +209,13 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         ),
       );
       if (!mounted || result?.pdfPath == null) return;
+      final notice = context.l10n.pdfPagesUpdatedNotice;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: result!.pdfPath!,
             fileName: result.pdfPath!.split(Platform.pathSeparator).last,
-            conversionNotice: 'PDF pages updated and saved in Downloads.',
+            conversionNotice: notice,
           ),
         ),
       );
@@ -221,8 +224,8 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       if (mounted) {
         _showMessage(
           error is FormatException
-              ? error.message
-              : 'Could not open this PDF for page management.',
+              ? _localizedPdfError(error.message)
+              : context.l10n.couldNotOpenManagePages,
         );
       }
     } finally {
@@ -245,7 +248,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       );
     } catch (error) {
       debugPrint('Could not open PDF annotator: $error');
-      if (mounted) _showMessage('Could not open this PDF for annotation.');
+      if (mounted) _showMessage(context.l10n.couldNotOpenAnnotate);
     } finally {
       if (mounted) setState(() => _openingManagePages = false);
     }
@@ -265,7 +268,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       );
     } catch (error) {
       debugPrint('Could not open PDF Fill & Sign: $error');
-      if (mounted) _showMessage('Could not open this PDF for Fill & Sign.');
+      if (mounted) _showMessage(context.l10n.couldNotOpenFillSign);
     } finally {
       if (mounted) setState(() => _openingManagePages = false);
     }
@@ -285,7 +288,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       );
     } catch (error) {
       debugPrint('Could not open PDF editor: $error');
-      if (mounted) _showMessage('Could not open this PDF for editing.');
+      if (mounted) _showMessage(context.l10n.couldNotOpenAddText);
     } finally {
       if (mounted) setState(() => _openingManagePages = false);
     }
@@ -314,7 +317,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
-                  'Scanning PDF for editable text…',
+                  dialogContext.l10n.scanningPdfForEditableText,
                   style: TextStyle(
                     color: AppTheme.textPrimaryOf(dialogContext),
                   ),
@@ -375,8 +378,8 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       if (mounted) {
         _showMessage(
           error is FormatException
-              ? error.message
-              : 'Could not scan this PDF for editable text.',
+              ? _localizedPdfError(error.message)
+              : context.l10n.couldNotScanEditableText,
         );
       }
     } finally {
@@ -420,10 +423,21 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       if (mounted) await _loadDocuments(forceRefresh: true);
     } catch (error) {
       debugPrint('Could not request file access: $error');
-      if (mounted) _showMessage('Could not access device files.');
+      if (mounted) _showMessage(context.l10n.couldNotAccessDeviceFiles);
     } finally {
       if (mounted) setState(() => _requestingAccess = false);
     }
+  }
+
+  String _localizedPdfError(String message) {
+    final l10n = context.l10n;
+    return switch (message) {
+      'The selected PDF contains no pages.' ||
+      'This PDF does not contain any pages.' => l10n.pdfHasNoPages,
+      'This PDF could not be opened. It may be damaged or password-protected.' =>
+        l10n.pdfCouldNotOpenForTextDetection,
+      _ => message,
+    };
   }
 
   void _showMessage(String message) =>
@@ -446,6 +460,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: context.l10n.back,
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                       color: AppTheme.textPrimaryOf(context),
@@ -515,8 +530,9 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                               setState(() => _returningSelection = true);
                               final selected = _selectionInOrder();
                               WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted)
+                                if (mounted) {
                                   Navigator.of(context).pop(selected);
+                                }
                               });
                             },
                       style: FilledButton.styleFrom(
@@ -529,7 +545,11 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                         ),
                       ),
                       child: Text(
-                        'Continue${_selectedPaths.isEmpty ? '' : ' (${_selectedPaths.length})'}',
+                        _selectedPaths.isEmpty
+                            ? context.l10n.continueAction
+                            : context.l10n.continueWithCount(
+                                _selectedPaths.length,
+                              ),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -554,16 +574,16 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Storage access is needed to show PDFs',
-              style: TextStyle(color: AppColors.mainGrey),
+            Text(
+              context.l10n.storageAccessNeededToShowPdfs,
+              style: const TextStyle(color: AppColors.mainGrey),
             ),
             TextButton(
               onPressed: _requestingAccess ? null : _requestAccess,
               child: Text(
                 _requestingAccess
-                    ? 'Waiting for access…'
-                    : 'Allow storage access',
+                    ? context.l10n.waitingForAccess
+                    : context.l10n.allowStorageAccess,
               ),
             ),
           ],
@@ -575,8 +595,8 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
       return Center(
         child: Text(
           _searchController.text.isEmpty
-              ? 'No PDF files found'
-              : 'No matching PDFs found',
+              ? context.l10n.noPdfFilesFound
+              : context.l10n.noMatchingPdfsFound,
           style: const TextStyle(color: AppColors.mainGrey),
         ),
       );

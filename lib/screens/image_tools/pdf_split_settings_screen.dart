@@ -30,7 +30,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
   int _pageCount = 0;
   Uint8List? _cover;
   bool _loading = true;
-  String? _loadError;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -41,7 +41,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
   Future<void> _loadPdfDetails() async {
     setState(() {
       _loading = true;
-      _loadError = null;
+      _loadFailed = false;
     });
     PdfDocument? document;
     try {
@@ -85,8 +85,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _loadError =
-              'Could not open this PDF. It may be damaged or protected.';
+          _loadFailed = true;
           _loading = false;
         });
       }
@@ -165,13 +164,14 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
               child: Row(
                 children: [
                   IconButton(
+                    tooltip: context.l10n.back,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                     color: AppTheme.textPrimaryOf(context),
                   ),
                   Expanded(
                     child: Text(
-                      'Split PDF',
+                      context.l10n.toolSplitPdf,
                       style: TextStyle(
                         color: AppTheme.textPrimaryOf(context),
                         fontSize: 18,
@@ -191,7 +191,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
                   ),
                 ),
               )
-            else if (_loadError != null)
+            else if (_loadFailed)
               Expanded(
                 child: Center(
                   child: Padding(
@@ -200,13 +200,13 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          _loadError!,
+                          context.l10n.couldNotOpenPdfDamagedOrProtected,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppColors.mainGrey),
                         ),
                         TextButton(
                           onPressed: _loadPdfDetails,
-                          child: const Text('Try again'),
+                          child: Text(context.l10n.tryAgain),
                         ),
                       ],
                     ),
@@ -254,7 +254,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
           child: SizedBox(
             height: 54,
             child: FilledButton(
-              onPressed: _loading || _loadError != null ? null : _continue,
+              onPressed: _loading || _loadFailed ? null : _continue,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.selectedBlue,
                 disabledBackgroundColor: AppTheme.cardOf(context),
@@ -326,7 +326,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
               ),
               const SizedBox(height: 7),
               Text(
-                '$_pageCount ${_pageCount == 1 ? 'page' : 'pages'}',
+                context.l10n.pdfPageCountLabel(_pageCount),
                 style: const TextStyle(color: AppColors.mainGrey, fontSize: 13),
               ),
               const SizedBox(height: 5),
@@ -420,6 +420,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
           ),
         ),
         IconButton(
+          tooltip: context.l10n.decreaseSplitCount,
           onPressed: _interval <= 1 ? null : () => setState(() => _interval--),
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.remove_circle_outline),
@@ -439,6 +440,7 @@ class _PdfSplitSettingsScreenState extends State<PdfSplitSettingsScreen> {
           ),
         ),
         IconButton(
+          tooltip: context.l10n.increaseSplitCount,
           onPressed: _interval >= _pageCount
               ? null
               : () => setState(() => _interval++),
