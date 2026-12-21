@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
@@ -23,6 +24,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   String _query = '';
+  String _appVersion = '';
   bool? _hasFileAccess;
 
   @override
@@ -30,6 +32,16 @@ class _SettingsScreenState extends State<SettingsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _refreshFileAccess();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      if (mounted) setState(() => _appVersion = packageInfo.version);
+    } catch (error) {
+      debugPrint('Could not load app version: $error');
+    }
   }
 
   @override
@@ -52,9 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.unableOpenFileAccessSettings),
-        ),
+        SnackBar(content: Text(context.l10n.unableOpenFileAccessSettings)),
       );
     }
   }
@@ -107,7 +117,13 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ),
           ),
-          _SettingsEntry(icon: Icons.star_border, title: l10n.rateUs),
+          _SettingsEntry(
+            icon: Icons.star_border,
+            title: l10n.rateUs,
+            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Feature coming soon...")),
+            ),
+          ),
           _SettingsEntry(
             icon: Icons.feedback_outlined,
             title: l10n.feedbackOrSuggestions,
@@ -125,122 +141,150 @@ class _SettingsScreenState extends State<SettingsScreen>
           _SettingsEntry(
             icon: Icons.policy_outlined,
             title: l10n.privacyAndPolicy,
+            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Feature coming soon...")),
+            ),
           ),
-          _SettingsEntry(icon: Icons.share_outlined, title: l10n.shareApp),
+          _SettingsEntry(
+            icon: Icons.share_outlined,
+            title: l10n.shareApp,
+            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Feature coming soon...")),
+            ),
+          ),
         ];
-    final query = _query.trim().toLowerCase();
-    bool matches(_SettingsEntry item) =>
-        query.isEmpty ||
-        item.title.toLowerCase().contains(query) ||
-        (item.subtitle?.toLowerCase().contains(query) ?? false);
-    final visibleGeneral = generalItems.where(matches).toList();
-    final visibleOthers = otherItems.where(matches).toList();
+        final query = _query.trim().toLowerCase();
+        bool matches(_SettingsEntry item) =>
+            query.isEmpty ||
+            item.title.toLowerCase().contains(query) ||
+            (item.subtitle?.toLowerCase().contains(query) ?? false);
+        final visibleGeneral = generalItems.where(matches).toList();
+        final visibleOthers = otherItems.where(matches).toList();
 
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
-            child: SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  if (_isSearching)
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        autofocus: true,
-                        onChanged: (value) => setState(() => _query = value),
-                        textAlignVertical: TextAlignVertical.center,
-                        style: TextStyle(color: textPrimary),
-                        cursorColor: AppColors.selectedBlue,
-                        decoration: InputDecoration(
-                          hintText: l10n.searchSettings,
-                          hintStyle: const TextStyle(color: AppColors.mainGrey),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
+        return SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      if (_isSearching)
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            onChanged: (value) =>
+                                setState(() => _query = value),
+                            textAlignVertical: TextAlignVertical.center,
+                            style: TextStyle(color: textPrimary),
+                            cursorColor: AppColors.selectedBlue,
+                            decoration: InputDecoration(
+                              hintText: l10n.searchSettings,
+                              hintStyle: const TextStyle(
+                                color: AppColors.mainGrey,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                            ),
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: Text(
+                            l10n.settings,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
-                    )
-                  else
-                    Expanded(
-                      child: Text(
-                        l10n.settings,
-                        style: TextStyle(
+                      IconButton(
+                        onPressed: () {
+                          if (_isSearching) {
+                            _searchController.clear();
+                            setState(() {
+                              _query = '';
+                              _isSearching = false;
+                            });
+                          } else {
+                            setState(() => _isSearching = true);
+                          }
+                        },
+                        tooltip: _isSearching
+                            ? l10n.closeSearch
+                            : l10n.searchSettings,
+                        icon: Icon(
+                          _isSearching ? Icons.close : Icons.search,
                           color: textPrimary,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w600,
+                          size: 26,
                         ),
                       ),
-                    ),
-                  IconButton(
-                    onPressed: () {
-                      if (_isSearching) {
-                        _searchController.clear();
-                        setState(() {
-                          _query = '';
-                          _isSearching = false;
-                        });
-                      } else {
-                        setState(() => _isSearching = true);
-                      }
-                    },
-                    tooltip: _isSearching ? l10n.closeSearch : l10n.searchSettings,
-                    icon: Icon(
-                      _isSearching ? Icons.close : Icons.search,
-                      color: textPrimary,
-                      size: 26,
+                    ],
+                  ),
+                ),
+              ),
+              if (query.isNotEmpty &&
+                  visibleGeneral.isEmpty &&
+                  visibleOthers.isEmpty)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      l10n.noMatchingSettings,
+                      style: const TextStyle(color: AppColors.mainGrey),
                     ),
                   ),
-                ],
+                )
+              else
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (visibleGeneral.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                            child: _SettingsSectionLabel(l10n.generalSection),
+                          ),
+                          for (final item in visibleGeneral)
+                            _SettingsItem.fromEntry(item),
+                        ],
+                        if (visibleOthers.isNotEmpty) ...[
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              14,
+                              visibleGeneral.isEmpty ? 10 : 20,
+                              14,
+                              12,
+                            ),
+                            child: _SettingsSectionLabel(l10n.othersSection),
+                          ),
+                          for (final item in visibleOthers)
+                            _SettingsItem.fromEntry(item),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 40),
+                child: Center(
+                  child: Text(
+                    'Version: ${_appVersion.isEmpty ? '...' : _appVersion}',
+                    style: const TextStyle(
+                      color: AppColors.mainGrey,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          if (query.isNotEmpty && visibleGeneral.isEmpty && visibleOthers.isEmpty)
-            Expanded(
-              child: Center(
-                child: Text(
-                  l10n.noMatchingSettings,
-                  style: const TextStyle(color: AppColors.mainGrey),
-                ),
-              ),
-            )
-          else
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (visibleGeneral.isNotEmpty) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                        child: _SettingsSectionLabel(l10n.generalSection),
-                      ),
-                      for (final item in visibleGeneral)
-                        _SettingsItem.fromEntry(item),
-                    ],
-                    if (visibleOthers.isNotEmpty) ...[
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          14,
-                          visibleGeneral.isEmpty ? 10 : 20,
-                          14,
-                          12,
-                        ),
-                        child: _SettingsSectionLabel(l10n.othersSection),
-                      ),
-                      for (final item in visibleOthers)
-                        _SettingsItem.fromEntry(item),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
+        );
       },
     );
   }
@@ -260,15 +304,10 @@ class _SettingsEntry {
   final VoidCallback? onTap;
 }
 
-
 Future<void> _openFeedbackEmail(BuildContext context) async {
-  final subject = Uri.encodeComponent(
-    context.l10n.feedbackEmailSubject,
-  );
+  final subject = Uri.encodeComponent(context.l10n.feedbackEmailSubject);
 
-  final emailUri = Uri.parse(
-    'mailto:neelsavsani7@gmail.com?subject=$subject',
-  );
+  final emailUri = Uri.parse('mailto:neelsavsani7@gmail.com?subject=$subject');
 
   try {
     final opened = await launchUrl(
@@ -277,23 +316,18 @@ Future<void> _openFeedbackEmail(BuildContext context) async {
     );
 
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.noEmailAppAvailable),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.noEmailAppAvailable)));
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.unableOpenEmailApp),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.unableOpenEmailApp)));
     }
   }
 }
-
 
 class _SettingsSectionLabel extends StatelessWidget {
   const _SettingsSectionLabel(this.label);
