@@ -190,7 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _openAllFiles({
-    String title = 'All Files',
+    required String title,
     String categoryKey = 'all',
   }) async {
     await Navigator.of(context).push<void>(
@@ -652,7 +652,7 @@ class _CategoryTile extends StatelessWidget {
                 ? ''
                 : !hasStorageAccess
                 ? context.l10n.accessNeeded
-                : context.l10n.filesCount(_formatCount(fileCount)),
+                : context.l10n.filesCount(fileCount),
             style: const TextStyle(
               color: AppColors.mainGrey,
               fontSize: 8,
@@ -757,10 +757,3 @@ String _localizedToolLabel(AppLocalizations l10n, String id) => switch (id) {
   'Compress PDF' => l10n.toolCompressPdf,
   _ => id,
 };
-
-String _formatCount(int count) {
-  return count.toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => ',',
-  );
-}

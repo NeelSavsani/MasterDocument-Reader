@@ -66,7 +66,8 @@
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "Akses penyimpanan diperlukan untuk menampilkan dokumen Word",
   "noWordDocumentsFound": "Tidak ada dokumen Word ditemukan",
   "noMatchingWordDocumentsFound": "Tidak ada dokumen Word yang cocok",
-  "permissionRequiredBody": "Untuk membaca dan mengedit dokumen di perangkat Anda, izinkan {appName} mengakses semua file Anda."
+  "permissionRequiredBody": "Untuk membaca dan mengedit dokumen di perangkat Anda, izinkan {appName} mengakses semua file Anda.",
+  "feedbackEmailSubject": "Umpan balik atau saran - Master Document Reader"
 }

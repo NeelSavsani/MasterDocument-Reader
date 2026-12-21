@@ -62,11 +62,12 @@
   "directories": "Dossiers",
   "settings": "Paramètres",
   "toolsSection": "Outils",
-  "filesCount": "{count} fichiers",
+  "filesCount": "{count, plural, one{{count} fichier} other{{count} fichiers}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "L’accès au stockage est nécessaire pour afficher les documents Word",
   "noWordDocumentsFound": "Aucun document Word trouvé",
   "noMatchingWordDocumentsFound": "Aucun document Word correspondant trouvé",
-  "permissionRequiredBody": "Pour lire et modifier des documents sur votre appareil, veuillez autoriser {appName} à accéder à tous vos fichiers."
+  "permissionRequiredBody": "Pour lire et modifier des documents sur votre appareil, veuillez autoriser {appName} à accéder à tous vos fichiers.",
+  "feedbackEmailSubject": "Commentaires ou suggestions - Master Document Reader"
 }

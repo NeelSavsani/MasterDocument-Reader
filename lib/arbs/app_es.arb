@@ -62,11 +62,12 @@
   "directories": "Carpetas",
   "settings": "Ajustes",
   "toolsSection": "Herramientas",
-  "filesCount": "{count} archivos",
+  "filesCount": "{count, plural, one{{count} archivo} other{{count} archivos}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "Se necesita acceso al almacenamiento para mostrar documentos de Word",
   "noWordDocumentsFound": "No se encontraron documentos de Word",
   "noMatchingWordDocumentsFound": "No se encontraron documentos de Word coincidentes",
-  "permissionRequiredBody": "Para leer y editar documentos en tu dispositivo, permite que {appName} acceda a todos tus archivos."
+  "permissionRequiredBody": "Para leer y editar documentos en tu dispositivo, permite que {appName} acceda a todos tus archivos.",
+  "feedbackEmailSubject": "Comentarios o sugerencias - Master Document Reader"
 }

@@ -62,11 +62,12 @@
   "directories": "Cartelle",
   "settings": "Impostazioni",
   "toolsSection": "Strumenti",
-  "filesCount": "{count} file",
+  "filesCount": "{count, plural, one{{count} file} other{{count} file}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "Per mostrare i documenti Word è necessario l’accesso alla memoria",
   "noWordDocumentsFound": "Nessun documento Word trovato",
   "noMatchingWordDocumentsFound": "Nessun documento Word corrispondente trovato",
-  "permissionRequiredBody": "Per leggere e modificare documenti sul dispositivo, consenti a {appName} di accedere a tutti i file."
+  "permissionRequiredBody": "Per leggere e modificare documenti sul dispositivo, consenti a {appName} di accedere a tutti i file.",
+  "feedbackEmailSubject": "Feedback o suggerimenti - Master Document Reader"
 }

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -176,8 +177,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get toolsSection => '도구';
 
   @override
-  String filesCount(String count) {
-    return '파일 $count개';
+  String filesCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '파일 $countString개';
   }
 
   @override
@@ -807,7 +812,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get editorTips => '편집기 팁';
 
   @override
-  String get editorTipsDescription => '도구 모음에서 텍스트, 이미지, 자유형 주석 또는 서명을 추가하세요. 개체를 탭해 선택하고 드래그해 이동한 다음 모서리 핸들로 크기를 조정하세요. 실행 취소와 다시 실행은 상단 바에 있습니다. 확인하면 PDF가 생성됩니다.';
+  String get editorTipsDescription =>
+      '도구 모음에서 텍스트, 이미지, 자유형 주석 또는 서명을 추가하세요. 개체를 탭해 선택하고 드래그해 이동한 다음 모서리 핸들로 크기를 조정하세요. 실행 취소와 다시 실행은 상단 바에 있습니다. 확인하면 PDF가 생성됩니다.';
 
   @override
   String pageOfTotal(int current, int total) {
@@ -823,7 +829,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get wordConversionDisclaimer => '텍스트와 문단은 이 기기에서 변환되었습니다. 이미지와 복잡한 레이아웃은 다를 수 있습니다.';
+  String get wordConversionDisclaimer =>
+      '텍스트와 문단은 이 기기에서 변환되었습니다. 이미지와 복잡한 레이아웃은 다를 수 있습니다.';
 
   @override
   String renameFileType(String fileType) {
@@ -992,7 +999,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldNotChooseUnusedFilename => '사용되지 않은 출력 파일 이름을 선택할 수 없습니다.';
 
   @override
-  String get couldNotSafelyCompressPdf => '이 PDF를 안전하게 압축할 수 없습니다. 원본 파일은 변경되지 않았습니다.';
+  String get couldNotSafelyCompressPdf =>
+      '이 PDF를 안전하게 압축할 수 없습니다. 원본 파일은 변경되지 않았습니다.';
 
   @override
   String get wordFileAlreadyExists => '같은 이름의 Word 파일이 이미 있습니다. 다른 이름을 선택하세요.';
@@ -1010,7 +1018,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pdfToWordConversionFailed => 'PDF를 Word로 변환하지 못했습니다.';
 
   @override
-  String get couldNotReadPdfForWord => '이 PDF를 읽을 수 없습니다. 파일이 손상되었거나 암호로 보호되어 있을 수 있습니다.';
+  String get couldNotReadPdfForWord =>
+      '이 PDF를 읽을 수 없습니다. 파일이 손상되었거나 암호로 보호되어 있을 수 있습니다.';
 
   @override
   String get convertingToWord => 'Word로 변환 중...';
@@ -1027,16 +1036,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get readingLayoutAndAppearance => '읽기 레이아웃 및 모양';
 
   @override
-  String get compressionNoReduction => '파일 크기가 충분히 줄어들지 않았습니다. PDF가 이미 최적화되었거나 지원되지 않는 기능을 포함할 수 있습니다. 원본 파일은 변경되지 않았습니다.';
+  String get compressionNoReduction =>
+      '파일 크기가 충분히 줄어들지 않았습니다. PDF가 이미 최적화되었거나 지원되지 않는 기능을 포함할 수 있습니다. 원본 파일은 변경되지 않았습니다.';
 
   @override
-  String get pptSlidesExportNotice => '슬라이드는 렌더링된 이미지로 내보내집니다. PDF의 텍스트는 선택할 수 없습니다.';
+  String get pptSlidesExportNotice =>
+      '슬라이드는 렌더링된 이미지로 내보내집니다. PDF의 텍스트는 선택할 수 없습니다.';
 
   @override
   String get couldNotReadPresentation => '선택한 프레젠테이션을 읽을 수 없습니다.';
 
   @override
-  String get passwordProtectedPresentationCannotConvert => '암호로 보호된 프레젠테이션은 변환할 수 없습니다.';
+  String get passwordProtectedPresentationCannotConvert =>
+      '암호로 보호된 프레젠테이션은 변환할 수 없습니다.';
 
   @override
   String get couldNotConvertPresentation => '이 프레젠테이션을 변환할 수 없습니다. 다시 시도하세요.';
@@ -1062,13 +1074,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get unableToReadRtfFile => '이 RTF 파일을 읽을 수 없습니다.';
 
   @override
-  String get wordViewerPdfExportNotice => '이 뷰어는 렌더링된 페이지를 내보냅니다. PDF의 텍스트는 선택할 수 없습니다.';
+  String get wordViewerPdfExportNotice =>
+      '이 뷰어는 렌더링된 페이지를 내보냅니다. PDF의 텍스트는 선택할 수 없습니다.';
 
   @override
   String get couldNotReadWordDocument => '선택한 Word 문서를 읽을 수 없습니다.';
 
   @override
-  String get passwordProtectedWordCannotConvert => '암호로 보호된 Word 문서는 변환할 수 없습니다.';
+  String get passwordProtectedWordCannotConvert =>
+      '암호로 보호된 Word 문서는 변환할 수 없습니다.';
 
   @override
   String get couldNotConvertWordDocument => '이 Word 문서를 변환할 수 없습니다. 다시 시도하세요.';
@@ -1162,7 +1176,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldNotProcessImage => '이 이미지를 처리할 수 없습니다.';
 
   @override
-  String get couldNotLoadGalleryImages => '이미지를 불러올 수 없습니다. 사진 접근 권한을 확인하고 다시 시도하세요.';
+  String get couldNotLoadGalleryImages =>
+      '이미지를 불러올 수 없습니다. 사진 접근 권한을 확인하고 다시 시도하세요.';
 
   @override
   String get closeAlbums => '앨범 닫기';
@@ -1194,7 +1209,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get invalidPageOrder => '선택한 페이지 순서가 올바르지 않습니다.';
 
   @override
-  String get couldNotSafelyReorderPdf => '이 PDF의 페이지를 안전하게 재정렬할 수 없습니다. 원본은 변경되지 않았습니다.';
+  String get couldNotSafelyReorderPdf =>
+      '이 PDF의 페이지를 안전하게 재정렬할 수 없습니다. 원본은 변경되지 않았습니다.';
 
   @override
   String get couldNotSavePdf => 'PDF를 저장할 수 없습니다. 다시 시도하세요.';
@@ -1219,7 +1235,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addAnnotationBeforeSaving => '저장하기 전에 주석을 추가하세요.';
 
   @override
-  String get pdfPagesChangedDuringAnnotation => '주석 편집기가 열려 있는 동안 PDF 페이지가 변경되었습니다.';
+  String get pdfPagesChangedDuringAnnotation =>
+      '주석 편집기가 열려 있는 동안 PDF 페이지가 변경되었습니다.';
 
   @override
   String couldNotLoadPdfPage(int page) {
@@ -1232,7 +1249,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get couldNotSafelySaveAnnotatedPdf => '주석이 있는 PDF를 저장할 수 없습니다. 원본은 변경되지 않았습니다.';
+  String get couldNotSafelySaveAnnotatedPdf =>
+      '주석이 있는 PDF를 저장할 수 없습니다. 원본은 변경되지 않았습니다.';
 
   @override
   String get switchToNavigationMode => '탐색 모드로 전환';
@@ -1273,7 +1291,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldNotAddImage => '이 이미지를 추가할 수 없습니다.';
 
   @override
-  String get couldNotSavePdfOriginalUnchanged => '이 PDF를 저장할 수 없습니다. 원본은 변경되지 않았습니다.';
+  String get couldNotSavePdfOriginalUnchanged =>
+      '이 PDF를 저장할 수 없습니다. 원본은 변경되지 않았습니다.';
 
   @override
   String get couldNotSaveFilledPdf => '작성한 PDF를 저장할 수 없습니다.';
@@ -1288,7 +1307,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get annotatedPdfPageCountInvalid => '주석이 달린 PDF의 페이지 수 검증에 실패했습니다.';
 
   @override
-  String get pdfCouldNotOpenForAnnotation => '주석을 추가하기 위해 PDF를 열 수 없습니다. 보호되었거나 손상되었을 수 있습니다.';
+  String get pdfCouldNotOpenForAnnotation =>
+      '주석을 추가하기 위해 PDF를 열 수 없습니다. 보호되었거나 손상되었을 수 있습니다.';
 
   @override
   String get couldNotSaveAnnotatedCopy => 'PDFium이 주석이 달린 사본을 저장하지 못했습니다.';
@@ -1330,7 +1350,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldNotSaveMergedPdfDownloads => '병합한 PDF를 다운로드에 저장할 수 없습니다.';
 
   @override
-  String get couldNotReadPdfsForMerge => '하나 이상의 PDF를 읽을 수 없습니다. 손상되었거나 암호로 보호되어 있을 수 있습니다.';
+  String get couldNotReadPdfsForMerge =>
+      '하나 이상의 PDF를 읽을 수 없습니다. 손상되었거나 암호로 보호되어 있을 수 있습니다.';
 
   @override
   String get selectValidPdfs => '유효한 PDF를 선택하세요.';
@@ -1361,7 +1382,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get pdfCouldNotOpenForTextDetection => '이 PDF를 열 수 없습니다. 손상되었거나 암호로 보호되어 있을 수 있습니다.';
+  String get pdfCouldNotOpenForTextDetection =>
+      '이 PDF를 열 수 없습니다. 손상되었거나 암호로 보호되어 있을 수 있습니다.';
 
   @override
   String get outputFilenameAlreadyUsed => '다른 출력에서 이 파일 이름을 이미 사용하고 있습니다.';
@@ -1442,7 +1464,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get couldNotOpenPdfDamagedOrProtected => '이 PDF를 열 수 없습니다. 손상되었거나 보호된 파일일 수 있습니다.';
+  String get couldNotOpenPdfDamagedOrProtected =>
+      '이 PDF를 열 수 없습니다. 손상되었거나 보호된 파일일 수 있습니다.';
 
   @override
   String get decreaseSplitCount => 'PDF 수 줄이기';
@@ -1513,7 +1536,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get unableToOpenPresentation => '이 프레젠테이션을 열 수 없습니다.';
 
   @override
-  String get storageAccessNeededToShowPresentations => '프레젠테이션을 표시하려면 저장소 접근 권한이 필요합니다';
+  String get storageAccessNeededToShowPresentations =>
+      '프레젠테이션을 표시하려면 저장소 접근 권한이 필요합니다';
 
   @override
   String get noPowerPointFilesFound => 'PowerPoint 파일을 찾을 수 없습니다';
@@ -1582,7 +1606,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get unableToOpenWordDocument => '이 Word 문서를 열 수 없습니다.';
 
   @override
-  String get storageAccessNeededToShowWordDocuments => 'Word 문서를 표시하려면 저장소 접근 권한이 필요합니다';
+  String get storageAccessNeededToShowWordDocuments =>
+      'Word 문서를 표시하려면 저장소 접근 권한이 필요합니다';
 
   @override
   String get noWordDocumentsFound => 'Word 문서를 찾을 수 없습니다';
@@ -1594,4 +1619,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String permissionRequiredBody(String appName) {
     return '기기에서 문서를 읽고 편집하려면 $appName에 모든 파일에 대한 액세스를 허용하세요.';
   }
+
+  @override
+  String get feedbackEmailSubject => '피드백 또는 제안 - Master Document Reader';
 }

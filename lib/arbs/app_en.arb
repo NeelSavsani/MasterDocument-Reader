@@ -62,11 +62,12 @@
   "directories": "Directories",
   "settings": "Settings",
   "toolsSection": "Tools",
-  "filesCount": "{count} files",
+  "filesCount": "{count, plural, one{{count} file} other{{count} files}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -622,5 +623,6 @@
   "noWordDocumentsFound": "No Word documents found",
   "noMatchingWordDocumentsFound": "No matching Word documents found",
   "permissionRequiredBody": "To read and edit documents on your device, please allow {appName} to access all your files.",
-  "@permissionRequiredBody": {"placeholders": {"appName": {"type": "String"}}}
+  "@permissionRequiredBody": {"placeholders": {"appName": {"type": "String"}}},
+  "feedbackEmailSubject": "Feedback or Suggestions - Master Document Reader"
 }

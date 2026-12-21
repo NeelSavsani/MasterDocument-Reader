@@ -66,7 +66,8 @@
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "Word 문서를 표시하려면 저장소 접근 권한이 필요합니다",
   "noWordDocumentsFound": "Word 문서를 찾을 수 없습니다",
   "noMatchingWordDocumentsFound": "일치하는 Word 문서를 찾을 수 없습니다",
-  "permissionRequiredBody": "기기에서 문서를 읽고 편집하려면 {appName}에 모든 파일에 대한 액세스를 허용하세요."
+  "permissionRequiredBody": "기기에서 문서를 읽고 편집하려면 {appName}에 모든 파일에 대한 액세스를 허용하세요.",
+  "feedbackEmailSubject": "피드백 또는 제안 - Master Document Reader"
 }

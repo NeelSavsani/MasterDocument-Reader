@@ -62,11 +62,12 @@
   "directories": "फ़ोल्डर",
   "settings": "सेटिंग्स",
   "toolsSection": "टूल्स",
-  "filesCount": "{count} फ़ाइलें",
+  "filesCount": "{count, plural, one{{count} फ़ाइल} other{{count} फ़ाइलें}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "Word दस्तावेज़ दिखाने के लिए स्टोरेज की अनुमति चाहिए",
   "noWordDocumentsFound": "कोई Word दस्तावेज़ नहीं मिला",
   "noMatchingWordDocumentsFound": "कोई मेल खाता Word दस्तावेज़ नहीं मिला",
-  "permissionRequiredBody": "अपने डिवाइस पर दस्तावेज़ पढ़ने और संपादित करने के लिए, कृपया {appName} को अपनी सभी फ़ाइलों तक पहुँचने की अनुमति दें।"
+  "permissionRequiredBody": "अपने डिवाइस पर दस्तावेज़ पढ़ने और संपादित करने के लिए, कृपया {appName} को अपनी सभी फ़ाइलों तक पहुँचने की अनुमति दें।",
+  "feedbackEmailSubject": "प्रतिक्रिया या सुझाव - Master Document Reader"
 }

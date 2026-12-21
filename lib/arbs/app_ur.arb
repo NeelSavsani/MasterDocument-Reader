@@ -62,11 +62,12 @@
   "directories": "فولڈرز",
   "settings": "ترتیبات",
   "toolsSection": "ٹولز",
-  "filesCount": "{count} فائلیں",
+  "filesCount": "{count, plural, one{{count} فائل} other{{count} فائلیں}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "Word دستاویزات دکھانے کے لیے اسٹوریج تک رسائی درکار ہے",
   "noWordDocumentsFound": "کوئی Word دستاویز نہیں ملی",
   "noMatchingWordDocumentsFound": "کوئی مماثل Word دستاویز نہیں ملی",
-  "permissionRequiredBody": "اپنے آلے پر دستاویزات پڑھنے اور ترمیم کرنے کے لیے، براہ کرم {appName} کو اپنی تمام فائلوں تک رسائی کی اجازت دیں۔"
+  "permissionRequiredBody": "اپنے آلے پر دستاویزات پڑھنے اور ترمیم کرنے کے لیے، براہ کرم {appName} کو اپنی تمام فائلوں تک رسائی کی اجازت دیں۔",
+  "feedbackEmailSubject": "رائے یا تجاویز - Master Document Reader"
 }

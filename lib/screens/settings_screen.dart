@@ -263,7 +263,7 @@ class _SettingsEntry {
 
 Future<void> _openFeedbackEmail(BuildContext context) async {
   final subject = Uri.encodeComponent(
-    'Feedback or Suggestions - Master Document Reader',
+    context.l10n.feedbackEmailSubject,
   );
 
   final emailUri = Uri.parse(

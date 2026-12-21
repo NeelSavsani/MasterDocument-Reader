@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
@@ -364,7 +365,7 @@ class _SearchResultRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${_formatDate(document.modified)} · ${_formatBytes(document.sizeBytes)}',
+                    '${_formatDate(document.modified, Localizations.localeOf(context).toString())} · ${_formatBytes(document.sizeBytes, Localizations.localeOf(context).toString())}',
                     style: const TextStyle(
                       color: AppColors.mainGrey,
                       fontSize: 14,
@@ -446,14 +447,18 @@ Color _categoryColor(String category) => switch (category) {
   _ => const Color(0xFFFFB000),
 };
 
-String _formatDate(DateTime date) =>
-    '${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year}';
+String _formatDate(DateTime date, String localeName) =>
+    DateFormat.yMd(localeName).format(date);
 
-String _formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-  if (bytes < 1024 * 1024 * 1024) {
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+String _formatBytes(int bytes, String localeName) {
+  final numberFormat = NumberFormat.decimalPattern(localeName)
+    ..maximumFractionDigits = 1;
+  if (bytes < 1024) return '${numberFormat.format(bytes)} B';
+  if (bytes < 1024 * 1024) {
+    return '${numberFormat.format(bytes / 1024)} KB';
   }
-  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${numberFormat.format(bytes / (1024 * 1024))} MB';
+  }
+  return '${numberFormat.format(bytes / (1024 * 1024 * 1024))} GB';
 }

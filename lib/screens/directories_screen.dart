@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/directory_scanner_service.dart';
@@ -126,7 +127,10 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
   }
 
   List<StorageDirectory> get _visibleDirectories => _directories
-      .where((directory) => directory.name.toLowerCase().contains(_query.toLowerCase()))
+      .where(
+        (directory) =>
+            directory.name.toLowerCase().contains(_query.toLowerCase()),
+      )
       .toList();
 
   List<SupportedDocument> get _visibleFiles => _files
@@ -193,7 +197,9 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                         autofocus: true,
                         controller: _searchController,
                         onChanged: _onDirectorySearchChanged,
-                        style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
+                        ),
                         decoration: InputDecoration(
                           hintText: context.l10n.searchFolders,
                           hintStyle: const TextStyle(color: AppColors.mainGrey),
@@ -323,27 +329,25 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                     )
                   else
                     SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          if (index < directories.length) {
-                            final directory = directories[index];
-                            return _DirectoryRow(
-                              directory: directory,
-                              onTap: () => _openDirectory(directory),
-                            );
-                          }
-                          final file = files[index - directories.length];
-                          return _DirectorySearchFileRow(
-                            document: file,
-                            onTap: () => _openFile(file),
-                            onOpen: () => _openFile(file),
-                            onShare: () => FileActionsService.share(context, file),
-                            onDetails: () =>
-                                FileActionsService.showDetails(context, file),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        if (index < directories.length) {
+                          final directory = directories[index];
+                          return _DirectoryRow(
+                            directory: directory,
+                            onTap: () => _openDirectory(directory),
                           );
-                        },
-                        childCount: directories.length + files.length,
-                      ),
+                        }
+                        final file = files[index - directories.length];
+                        return _DirectorySearchFileRow(
+                          document: file,
+                          onTap: () => _openFile(file),
+                          onOpen: () => _openFile(file),
+                          onShare: () =>
+                              FileActionsService.share(context, file),
+                          onDetails: () =>
+                              FileActionsService.showDetails(context, file),
+                        );
+                      }, childCount: directories.length + files.length),
                     ),
                 ],
               ),
@@ -400,7 +404,11 @@ class _DirectoryRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.mainGrey, size: 22),
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.mainGrey,
+                size: 22,
+              ),
             ],
           ),
         ),
@@ -465,7 +473,7 @@ class _DirectorySearchFileRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${_formatDate(document.modified)} · ${_formatBytes(document.sizeBytes)}',
+                      '${_formatDate(document.modified, Localizations.localeOf(context).toString())} · ${_formatBytes(document.sizeBytes, Localizations.localeOf(context).toString())}',
                       style: const TextStyle(
                         color: AppColors.mainGrey,
                         fontSize: 12,
@@ -496,16 +504,20 @@ String _iconForCategory(String category) => switch (category) {
   _ => 'all.png',
 };
 
-String _formatDate(DateTime date) =>
-    '${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year}';
+String _formatDate(DateTime date, String localeName) =>
+    DateFormat.yMd(localeName).format(date);
 
-String _formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-  if (bytes < 1024 * 1024 * 1024) {
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+String _formatBytes(int bytes, String localeName) {
+  final numberFormat = NumberFormat.decimalPattern(localeName)
+    ..maximumFractionDigits = 1;
+  if (bytes < 1024) return '${numberFormat.format(bytes)} B';
+  if (bytes < 1024 * 1024) {
+    return '${numberFormat.format(bytes / 1024)} KB';
   }
-  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${numberFormat.format(bytes / (1024 * 1024))} MB';
+  }
+  return '${numberFormat.format(bytes / (1024 * 1024 * 1024))} GB';
 }
 
 class _DirectoryEmptyState extends StatelessWidget {

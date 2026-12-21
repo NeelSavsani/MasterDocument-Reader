@@ -62,11 +62,12 @@
   "directories": "المجلدات",
   "settings": "الإعدادات",
   "toolsSection": "الأدوات",
-  "filesCount": "{count} ملفات",
+  "filesCount": "{count, plural, zero{لا توجد ملفات} one{ملف واحد} two{ملفان} few{{count} ملفات} many{{count} ملفًا} other{{count} ملف}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "يلزم الوصول إلى مساحة التخزين لعرض مستندات Word",
   "noWordDocumentsFound": "لم يتم العثور على مستندات Word",
   "noMatchingWordDocumentsFound": "لم يتم العثور على مستندات Word مطابقة",
-  "permissionRequiredBody": "لقراءة المستندات وتحريرها على جهازك، يرجى السماح لتطبيق {appName} بالوصول إلى جميع ملفاتك."
+  "permissionRequiredBody": "لقراءة المستندات وتحريرها على جهازك، يرجى السماح لتطبيق {appName} بالوصول إلى جميع ملفاتك.",
+  "feedbackEmailSubject": "ملاحظات أو اقتراحات - Master Document Reader"
 }

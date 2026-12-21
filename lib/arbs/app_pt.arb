@@ -62,11 +62,12 @@
   "directories": "Pastas",
   "settings": "Configurações",
   "toolsSection": "Ferramentas",
-  "filesCount": "{count} arquivos",
+  "filesCount": "{count, plural, one{{count} arquivo} other{{count} arquivos}}",
   "@filesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -606,5 +607,6 @@
   "storageAccessNeededToShowWordDocuments": "É necessário acesso ao armazenamento para mostrar documentos do Word",
   "noWordDocumentsFound": "Nenhum documento do Word encontrado",
   "noMatchingWordDocumentsFound": "Nenhum documento do Word correspondente encontrado",
-  "permissionRequiredBody": "Para ler e editar documentos no dispositivo, permita que {appName} acesse todos os seus arquivos."
+  "permissionRequiredBody": "Para ler e editar documentos no dispositivo, permita que {appName} acesse todos os seus arquivos.",
+  "feedbackEmailSubject": "Feedback ou sugestões - Master Document Reader"
 }
