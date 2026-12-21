@@ -13,7 +13,9 @@ import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
-  const ImageToPdfScreen({super.key});
+  const ImageToPdfScreen({super.key, this.returnSelectionOnly = false});
+
+  final bool returnSelectionOnly;
 
   @override
   State<ImageToPdfScreen> createState() => _ImageToPdfScreenState();
@@ -28,6 +30,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   bool _loading = true;
   bool _isAlbumDropdownOpen = false;
   bool _completedConversion = false;
+  bool _returnedSelection = false;
   NavigatorState? _albumDialogNavigator;
   ModalRoute<dynamic>? _albumDialogRoute;
   String? _error;
@@ -376,7 +379,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   void dispose() {
     // Keep camera files alive while child editor routes are using them; this
     // cleanup runs when the selection flow itself is finally closed.
-    unawaited(_deleteCameraImages());
+    if (!_returnedSelection) unawaited(_deleteCameraImages());
     super.dispose();
   }
 
@@ -576,6 +579,11 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                                 )
                                 .toList(growable: false);
                             if (selectedImages.isEmpty) return;
+                            if (widget.returnSelectionOnly) {
+                              _returnedSelection = true;
+                              Navigator.of(context).pop(selectedImages);
+                              return;
+                            }
                             _openEditor(selectedImages);
                           },
                           style: FilledButton.styleFrom(

@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/models/pdf_fill_sign_item.dart';
 import 'package:masterdocumentreader/models/pdf_ink_stroke.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_fill_sign_screen.dart'
     show PdfSignatureDialog, PdfSignatureResult;
+import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_screen.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
 import 'package:masterdocumentreader/services/create_pdf_image_layout.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
@@ -478,94 +479,20 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
   }
 
   Future<void> _addImage() async {
-    try {
-      final albums = await ImageGalleryService.getAlbums();
-      if (!mounted) return;
-      if (albums.isEmpty) {
-        return _message(context.l10n.noGalleryImages);
-      }
-      final album = await showModalBottomSheet<GalleryAlbum>(
-        context: context,
-        backgroundColor: AppTheme.cardOf(context),
-        builder: (sheetContext) => SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              ListTile(
-                title: Text(
-                  sheetContext.l10n.chooseAlbum,
-                  style: TextStyle(color: AppTheme.textPrimaryOf(sheetContext)),
-                ),
-              ),
-              for (final item in albums)
-                ListTile(
-                  leading: const Icon(
-                    Icons.photo_album_outlined,
-                    color: AppColors.selectedBlue,
-                  ),
-                  title: Text(
-                    item.id == 'all' ? sheetContext.l10n.allImages : item.name,
-                    style: TextStyle(
-                      color: AppTheme.textPrimaryOf(sheetContext),
-                    ),
-                  ),
-                  subtitle: Text(
-                    sheetContext.l10n.galleryImageCount(item.count),
-                    style: const TextStyle(color: AppColors.mainGrey),
-                  ),
-                  onTap: () => Navigator.pop(sheetContext, item),
-                ),
-            ],
-          ),
-        ),
-      );
-      if (album == null || !mounted) return;
-      final images = await ImageGalleryService.getImages(album.id);
-      if (!mounted) return;
-      if (images.isEmpty) return _message(context.l10n.noImagesInAlbum);
-      final selected = await showDialog<GalleryImage>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppTheme.cardOf(dialogContext),
-          title: Text(
-            dialogContext.l10n.chooseImage,
-            style: TextStyle(color: AppTheme.textPrimaryOf(dialogContext)),
-          ),
-          content: SizedBox(
-            width: 330,
-            height: 390,
-            child: GridView.builder(
-              itemCount: images.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 6,
-                mainAxisSpacing: 6,
-              ),
-              itemBuilder: (_, index) => InkWell(
-                onTap: () => Navigator.pop(dialogContext, images[index]),
-                child: Image.file(
-                  File(images[index].path),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      if (selected == null || !mounted) return;
-      setState(() {
-        _tool = _PdfEditTool.image;
-        _hasSelectedBottomTool = true;
-        _pendingImagePath = selected.path;
-        _selectedObjectId = null;
-        _selectedSignId = null;
-      });
-      _hint(context.l10n.tapToPlaceImage);
-    } catch (error) {
-      if (mounted)
-        _message(context.l10n.couldNotOpenImageGallery(error.toString()));
-    }
+    final selected = await Navigator.of(context).push<List<GalleryImage>>(
+      MaterialPageRoute<List<GalleryImage>>(
+        builder: (_) => const ImageToPdfScreen(returnSelectionOnly: true),
+      ),
+    );
+    if (!mounted || selected == null || selected.isEmpty) return;
+    setState(() {
+      _tool = _PdfEditTool.image;
+      _hasSelectedBottomTool = true;
+      _pendingImagePath = selected.first.path;
+      _selectedObjectId = null;
+      _selectedSignId = null;
+    });
+    _hint(context.l10n.tapToPlaceImage);
   }
 
   Future<void> _chooseFillSign() async {

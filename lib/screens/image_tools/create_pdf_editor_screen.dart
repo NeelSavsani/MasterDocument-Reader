@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/create_pdf_configuration.dart';
 import 'package:masterdocumentreader/models/document_editor_objects.dart';
 import 'package:masterdocumentreader/screens/image_tools/pdf_success_screen.dart';
+import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_screen.dart';
 import 'package:masterdocumentreader/services/create_pdf_image_layout.dart';
 import 'package:masterdocumentreader/services/create_pdf_text_layout.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
@@ -684,51 +685,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
 
   Future<void> _pickImages() async {
     try {
-      final albums = await ImageGalleryService.getAlbums();
-      if (!mounted) return;
-      if (albums.isEmpty) {
-        _showMessage(context.l10n.noFilesFound);
-        return;
-      }
-      final selectedAlbum = await showModalBottomSheet<GalleryAlbum>(
-        context: context,
-        backgroundColor: AppTheme.cardOf(context),
-        builder: (context) => SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              ListTile(
-                title: Text(
-                  context.l10n.chooseAlbum,
-                  style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-                ),
-              ),
-              for (final album in albums)
-                ListTile(
-                  leading: const Icon(
-                    Icons.photo_album_outlined,
-                    color: AppColors.selectedBlue,
-                  ),
-                  title: Text(
-                    album.name,
-                    style: TextStyle(color: AppTheme.textPrimaryOf(context)),
-                  ),
-                  subtitle: Text(
-                    context.l10n.galleryImageCount(album.count),
-                    style: const TextStyle(color: AppColors.mainGrey),
-                  ),
-                  onTap: () => Navigator.pop(context, album),
-                ),
-            ],
-          ),
+      final selectedImages = await Navigator.of(context).push<List<GalleryImage>>(
+        MaterialPageRoute<List<GalleryImage>>(
+          builder: (_) => const ImageToPdfScreen(returnSelectionOnly: true),
         ),
       );
-      if (selectedAlbum == null || !mounted) return;
-      final images = await ImageGalleryService.getImages(selectedAlbum.id);
-      if (!mounted || images.isEmpty) return;
-      final selectedPaths = await _chooseGalleryImages(images);
-      if (!mounted || selectedPaths == null || selectedPaths.isEmpty) return;
-      for (final path in selectedPaths) {
+      if (!mounted || selectedImages == null || selectedImages.isEmpty) return;
+      for (final image in selectedImages) {
+        final path = image.path;
         final bytes = await File(path).readAsBytes();
         final codec = await ui.instantiateImageCodec(bytes);
         final frame = await codec.getNextFrame();
