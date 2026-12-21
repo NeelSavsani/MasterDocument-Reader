@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "Dieses Word-Dokument konnte nicht geöffnet werden.",
   "storageAccessNeededToShowWordDocuments": "Für die Anzeige von Word-Dokumenten ist Speicherzugriff erforderlich",
   "noWordDocumentsFound": "Keine Word-Dokumente gefunden",
-  "noMatchingWordDocumentsFound": "Keine passenden Word-Dokumente gefunden"
+  "noMatchingWordDocumentsFound": "Keine passenden Word-Dokumente gefunden",
+  "permissionRequiredBody": "Um Dokumente auf Ihrem Gerät zu lesen und zu bearbeiten, erlauben Sie {appName} bitte den Zugriff auf alle Ihre Dateien."
 }

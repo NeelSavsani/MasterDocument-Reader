@@ -38,6 +38,7 @@ class PermissionRequiredScreen extends StatefulWidget {
 
 class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
     with WidgetsBindingObserver {
+  static const _appName = 'Master Document Reader';
   bool _launchingSettings = false;
   bool _checkingPermission = false;
   bool _navigated = false;
@@ -50,7 +51,7 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
 
   Future<void> _openSettings() =>
       (widget.openFileAccessSettings ??
-          FileAccessPermissionService.openFileAccessSettings)();
+      FileAccessPermissionService.openFileAccessSettings)();
 
   @override
   void initState() {
@@ -133,9 +134,7 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.couldNotOpenPermissionSettings),
-          ),
+          SnackBar(content: Text(context.l10n.couldNotOpenPermissionSettings)),
         );
     }
   }
@@ -156,6 +155,8 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
   Widget build(BuildContext context) {
     final bg = AppTheme.backgroundOf(context);
     final textPrimary = AppTheme.textPrimaryOf(context);
+    final permissionBody = context.l10n.permissionRequiredBody(_appName);
+    final appNameIndex = permissionBody.indexOf(_appName);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
@@ -197,7 +198,10 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
                                     maxHeight: illustrationMaxHeight,
                                     maxWidth: math.max(
                                       0.0,
-                                      math.min(420.0, constraints.maxWidth - 24),
+                                      math.min(
+                                        420.0,
+                                        constraints.maxWidth - 24,
+                                      ),
                                     ),
                                   ),
                                   child: SizedBox.expand(
@@ -228,23 +232,28 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
                                 fontSize: 15.5,
                                 height: 1.45,
                               ),
-                              children: [
-                                TextSpan(
-                                  text:
-                                      context.l10n.permissionRequiredBodyBefore,
-                                ),
-                                const TextSpan(
-                                  text: 'Master Document Reader',
-                                  style: TextStyle(
-                                    color: AppColors.excelHeader,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text:
-                                      context.l10n.permissionRequiredBodyAfter,
-                                ),
-                              ],
+                              children: appNameIndex < 0
+                                  ? [TextSpan(text: permissionBody)]
+                                  : [
+                                      TextSpan(
+                                        text: permissionBody.substring(
+                                          0,
+                                          appNameIndex,
+                                        ),
+                                      ),
+                                      const TextSpan(
+                                        text: _appName,
+                                        style: TextStyle(
+                                          color: AppColors.excelHeader,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: permissionBody.substring(
+                                          appNameIndex + _appName.length,
+                                        ),
+                                      ),
+                                    ],
                             ),
                           ),
                           SizedBox(height: compactHeight ? 20 : 28),

@@ -1595,4 +1595,9 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'کوئی مماثل Word دستاویز نہیں ملی';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'اپنے آلے پر دستاویزات پڑھنے اور ترمیم کرنے کے لیے، براہ کرم $appName کو اپنی تمام فائلوں تک رسائی کی اجازت دیں۔';
+  }
 }

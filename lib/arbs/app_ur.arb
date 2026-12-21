@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "یہ Word دستاویز نہیں کھولی جا سکی۔",
   "storageAccessNeededToShowWordDocuments": "Word دستاویزات دکھانے کے لیے اسٹوریج تک رسائی درکار ہے",
   "noWordDocumentsFound": "کوئی Word دستاویز نہیں ملی",
-  "noMatchingWordDocumentsFound": "کوئی مماثل Word دستاویز نہیں ملی"
+  "noMatchingWordDocumentsFound": "کوئی مماثل Word دستاویز نہیں ملی",
+  "permissionRequiredBody": "اپنے آلے پر دستاویزات پڑھنے اور ترمیم کرنے کے لیے، براہ کرم {appName} کو اپنی تمام فائلوں تک رسائی کی اجازت دیں۔"
 }

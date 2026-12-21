@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "Không thể mở tài liệu Word này.",
   "storageAccessNeededToShowWordDocuments": "Cần quyền truy cập bộ nhớ để hiển thị tài liệu Word",
   "noWordDocumentsFound": "Không tìm thấy tài liệu Word",
-  "noMatchingWordDocumentsFound": "Không tìm thấy tài liệu Word phù hợp"
+  "noMatchingWordDocumentsFound": "Không tìm thấy tài liệu Word phù hợp",
+  "permissionRequiredBody": "Để đọc và chỉnh sửa tài liệu trên thiết bị, vui lòng cho phép {appName} truy cập tất cả tệp của bạn."
 }

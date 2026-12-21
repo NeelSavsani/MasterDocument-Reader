@@ -620,5 +620,7 @@
   "unableToOpenWordDocument": "Unable to open this Word document.",
   "storageAccessNeededToShowWordDocuments": "Storage access is needed to show Word documents",
   "noWordDocumentsFound": "No Word documents found",
-  "noMatchingWordDocumentsFound": "No matching Word documents found"
+  "noMatchingWordDocumentsFound": "No matching Word documents found",
+  "permissionRequiredBody": "To read and edit documents on your device, please allow {appName} to access all your files.",
+  "@permissionRequiredBody": {"placeholders": {"appName": {"type": "String"}}}
 }

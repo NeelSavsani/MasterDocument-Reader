@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "Dokumen Word ini tidak dapat dibuka.",
   "storageAccessNeededToShowWordDocuments": "Akses penyimpanan diperlukan untuk menampilkan dokumen Word",
   "noWordDocumentsFound": "Tidak ada dokumen Word ditemukan",
-  "noMatchingWordDocumentsFound": "Tidak ada dokumen Word yang cocok"
+  "noMatchingWordDocumentsFound": "Tidak ada dokumen Word yang cocok",
+  "permissionRequiredBody": "Untuk membaca dan mengedit dokumen di perangkat Anda, izinkan {appName} mengakses semua file Anda."
 }

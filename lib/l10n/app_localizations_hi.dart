@@ -1595,4 +1595,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'कोई मेल खाता Word दस्तावेज़ नहीं मिला';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'अपने डिवाइस पर दस्तावेज़ पढ़ने और संपादित करने के लिए, कृपया $appName को अपनी सभी फ़ाइलों तक पहुँचने की अनुमति दें।';
+  }
 }

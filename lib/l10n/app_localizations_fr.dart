@@ -1595,4 +1595,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'Aucun document Word correspondant trouvé';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'Pour lire et modifier des documents sur votre appareil, veuillez autoriser $appName à accéder à tous vos fichiers.';
+  }
 }

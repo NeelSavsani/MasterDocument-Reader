@@ -3058,6 +3058,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No matching Word documents found'**
   String get noMatchingWordDocumentsFound;
+
+  /// No description provided for @permissionRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To read and edit documents on your device, please allow {appName} to access all your files.'**
+  String permissionRequiredBody(String appName);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

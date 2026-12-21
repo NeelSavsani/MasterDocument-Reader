@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "આ Word દસ્તાવેજ ખોલી શકાયો નથી.",
   "storageAccessNeededToShowWordDocuments": "Word દસ્તાવેજો બતાવવા માટે સ્ટોરેજ ઍક્સેસ જરૂરી છે",
   "noWordDocumentsFound": "કોઈ Word દસ્તાવેજ મળ્યા નથી",
-  "noMatchingWordDocumentsFound": "કોઈ મેળ ખાતા Word દસ્તાવેજ મળ્યા નથી"
+  "noMatchingWordDocumentsFound": "કોઈ મેળ ખાતા Word દસ્તાવેજ મળ્યા નથી",
+  "permissionRequiredBody": "તમારા ઉપકરણ પર દસ્તાવેજો વાંચવા અને સંપાદિત કરવા માટે, કૃપા કરીને {appName} ને તમારી બધી ફાઇલો ઍક્સેસ કરવાની મંજૂરી આપો."
 }

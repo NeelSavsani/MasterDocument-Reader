@@ -1589,4 +1589,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'Tidak ada dokumen Word yang cocok';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'Untuk membaca dan mengedit dokumen di perangkat Anda, izinkan $appName mengakses semua file Anda.';
+  }
 }

@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "यह Word दस्तावेज़ नहीं खोला जा सका।",
   "storageAccessNeededToShowWordDocuments": "Word दस्तावेज़ दिखाने के लिए स्टोरेज की अनुमति चाहिए",
   "noWordDocumentsFound": "कोई Word दस्तावेज़ नहीं मिला",
-  "noMatchingWordDocumentsFound": "कोई मेल खाता Word दस्तावेज़ नहीं मिला"
+  "noMatchingWordDocumentsFound": "कोई मेल खाता Word दस्तावेज़ नहीं मिला",
+  "permissionRequiredBody": "अपने डिवाइस पर दस्तावेज़ पढ़ने और संपादित करने के लिए, कृपया {appName} को अपनी सभी फ़ाइलों तक पहुँचने की अनुमति दें।"
 }

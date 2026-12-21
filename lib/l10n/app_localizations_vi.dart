@@ -1589,4 +1589,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'Không tìm thấy tài liệu Word phù hợp';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'Để đọc và chỉnh sửa tài liệu trên thiết bị, vui lòng cho phép $appName truy cập tất cả tệp của bạn.';
+  }
 }

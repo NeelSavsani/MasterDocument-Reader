@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "تعذّر فتح مستند Word هذا.",
   "storageAccessNeededToShowWordDocuments": "يلزم الوصول إلى مساحة التخزين لعرض مستندات Word",
   "noWordDocumentsFound": "لم يتم العثور على مستندات Word",
-  "noMatchingWordDocumentsFound": "لم يتم العثور على مستندات Word مطابقة"
+  "noMatchingWordDocumentsFound": "لم يتم العثور على مستندات Word مطابقة",
+  "permissionRequiredBody": "لقراءة المستندات وتحريرها على جهازك، يرجى السماح لتطبيق {appName} بالوصول إلى جميع ملفاتك."
 }

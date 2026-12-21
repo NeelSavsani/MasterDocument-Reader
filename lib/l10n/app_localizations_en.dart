@@ -1595,4 +1595,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'No matching Word documents found';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'To read and edit documents on your device, please allow $appName to access all your files.';
+  }
 }

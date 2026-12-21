@@ -1595,4 +1595,9 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'કોઈ મેળ ખાતા Word દસ્તાવેજ મળ્યા નથી';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'તમારા ઉપકરણ પર દસ્તાવેજો વાંચવા અને સંપાદિત કરવા માટે, કૃપા કરીને $appName ને તમારી બધી ફાઇલો ઍક્સેસ કરવાની મંજૂરી આપો.';
+  }
 }

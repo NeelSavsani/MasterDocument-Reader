@@ -605,5 +605,6 @@
   "unableToOpenWordDocument": "この Word 文書を開けませんでした。",
   "storageAccessNeededToShowWordDocuments": "Word 文書を表示するにはストレージへのアクセスが必要です",
   "noWordDocumentsFound": "Word 文書が見つかりません",
-  "noMatchingWordDocumentsFound": "一致する Word 文書が見つかりません"
+  "noMatchingWordDocumentsFound": "一致する Word 文書が見つかりません",
+  "permissionRequiredBody": "デバイス上のドキュメントを読み取り・編集するには、{appName} にすべてのファイルへのアクセスを許可してください。"
 }

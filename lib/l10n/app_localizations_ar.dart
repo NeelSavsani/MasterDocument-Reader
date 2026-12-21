@@ -1608,4 +1608,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => 'لم يتم العثور على مستندات Word مطابقة';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return 'لقراءة المستندات وتحريرها على جهازك، يرجى السماح لتطبيق $appName بالوصول إلى جميع ملفاتك.';
+  }
 }

@@ -1589,4 +1589,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noMatchingWordDocumentsFound => '일치하는 Word 문서를 찾을 수 없습니다';
+
+  @override
+  String permissionRequiredBody(String appName) {
+    return '기기에서 문서를 읽고 편집하려면 $appName에 모든 파일에 대한 액세스를 허용하세요.';
+  }
 }
