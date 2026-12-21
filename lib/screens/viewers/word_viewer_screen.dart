@@ -86,8 +86,9 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
       final text = _rtfToPlainText(contents);
       if (mounted) setState(() => _rtfText = text);
     } on Object catch (error) {
+      debugPrint('WORD_RTF_READ_FAILED: $error');
       if (mounted) {
-        setState(() => _error = 'Unable to read this RTF file: $error');
+        setState(() => _error = context.l10n.unableToReadRtfFile);
       }
     }
   }
@@ -209,7 +210,9 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            next ? 'Added to Bookmark' : 'Removed from bookmark',
+            next
+                ? context.l10n.addedToBookmark
+                : context.l10n.removedFromBookmark,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
@@ -230,20 +233,16 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
         'path': widget.document.path,
         'fileName': widget.document.name,
       });
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.message ?? 'Unable to share this file.'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.unableToShareFile)));
       }
     } on MissingPluginException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Sharing is not available on this device.'),
-          ),
+          SnackBar(content: Text(context.l10n.sharingNotAvailable)),
         );
       }
     }
@@ -321,9 +320,7 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
         onPrint: () {
           Navigator.pop(sheetContext);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Printing Word documents is not available yet.'),
-            ),
+            SnackBar(content: Text(context.l10n.printingNotAvailableWord)),
           );
         },
       ),
@@ -396,7 +393,7 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
         widget.document.path,
       );
     } catch (error) {
-      debugPrint('Word to PDF conversion failed: $error');
+      debugPrint('WORD_TO_PDF_CONVERSION_FAILED: $error');
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -422,9 +419,9 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
           ),
           onError: (error) {
             if (error is PlatformException && error.code == 'FILE_EXISTS') {
-              return 'A PDF with this name already exists. Choose another name.';
+              return context.l10n.pdfNameAlreadyExists;
             }
-            return 'Could not save the PDF. Please try again.';
+            return context.l10n.couldNotSaveConvertedPdf;
           },
         ),
       );
@@ -434,15 +431,15 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
           builder: (_) => PdfSuccessScreen(
             filePath: savedPdf,
             fileName: savedPdf.split(Platform.pathSeparator).last,
-            conversionNotice: 'This viewer exports rendered pages. Text in the PDF is not selectable.',
+            conversionNotice: context.l10n.wordViewerPdfExportNotice,
           ),
         ),
       );
     } catch (error) {
-      debugPrint('Could not save converted Word PDF: $error');
+      debugPrint('WORD_TO_PDF_SAVE_FAILED: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save the converted PDF.')),
+          SnackBar(content: Text(context.l10n.couldNotSaveConvertedPdf)),
         );
       }
     } finally {
@@ -457,13 +454,15 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
 
   String _conversionErrorMessage(Object error) {
     if (error is FileSystemException) {
-      return 'The selected Word document cannot be read.';
+      return context.l10n.couldNotReadWordDocument;
     }
-    if (error is FormatException) return error.message.toString();
+    if (error is FormatException) {
+      return context.l10n.couldNotConvertWordDocument;
+    }
     if (error.toString().toLowerCase().contains('password')) {
-      return 'Password-protected Word documents cannot be converted.';
+      return context.l10n.passwordProtectedWordCannotConvert;
     }
-    return 'Could not convert this Word document. Please try again.';
+    return context.l10n.couldNotConvertWordDocument;
   }
 
   void _toggleViewerChrome() {
@@ -622,8 +621,8 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        'Converting to PDF...',
+                      Text(
+                        context.l10n.convertingToPdf,
                         style: TextStyle(color: Colors.white),
                       ),
                     ],
@@ -1089,22 +1088,24 @@ class _WordMoreSheet extends StatelessWidget {
               children: [
                 _WordMenuAction(
                   icon: Icons.share,
-                  label: 'Share',
+                  label: context.l10n.share,
                   onTap: onShare,
                 ),
                 _WordMenuAction(
                   icon: Icons.pageview_outlined,
-                  label: 'Go to Page',
+                  label: context.l10n.goToPage,
                   onTap: onGoToPage,
                 ),
                 _WordMenuAction(
                   icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                  label: isBookmarked
+                      ? context.l10n.removeBookmark
+                      : context.l10n.categoryBookmark,
                   onTap: onBookmark,
                 ),
                 _WordMenuAction(
                   icon: Icons.print_outlined,
-                  label: 'Print',
+                  label: context.l10n.printAction,
                   onTap: onPrint,
                 ),
               ],
@@ -1179,7 +1180,7 @@ class _WordViewOptionsSheet extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'View Options',
+              context.l10n.viewOptions,
               style: TextStyle(
                 color: AppTheme.textPrimaryOf(context),
                 fontSize: 15,
@@ -1188,10 +1189,10 @@ class _WordViewOptionsSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Reading layout and appearance',
+              context.l10n.readingLayoutAndAppearance,
               style: TextStyle(color: AppColors.mainGrey, fontSize: 12),
             ),
           ),
@@ -1215,11 +1216,11 @@ class _WordViewOptionsSheet extends StatelessWidget {
                         child: Text(
                           switch (item) {
                             _WordLayout.continuousVertical =>
-                              'Continuous - Vertical',
+                              context.l10n.continuousVertical,
                             _WordLayout.pageVertical =>
-                              'Page By Page - Vertical',
+                              context.l10n.pageByPageVertical,
                             _WordLayout.pageHorizontal =>
-                              'Page By Page - Horizontal',
+                              context.l10n.pageByPageHorizontal,
                           },
                           style: TextStyle(
                             color: AppTheme.textPrimaryOf(context),
@@ -1270,18 +1271,15 @@ class _GoToWordPageDialogState extends State<_GoToWordPageDialog> {
     return AlertDialog(
       backgroundColor: AppTheme.cardOf(context),
       title: Text(
-        'Enter Page Number to Jump',
-        style: TextStyle(
-          color: AppTheme.textPrimaryOf(context),
-          fontSize: 15,
-        ),
+        context.l10n.enterPageNumberToJump,
+        style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 15),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Enter the page number (1 to ${widget.pageCount}):',
+            context.l10n.pageNumberRange(widget.pageCount),
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontSize: 14,
@@ -1307,11 +1305,11 @@ class _GoToWordPageDialogState extends State<_GoToWordPageDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: valid ? () => widget.onConfirm(_page!) : null,
-          child: const Text('Ok'),
+          child: Text(context.l10n.ok),
         ),
       ],
     );

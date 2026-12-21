@@ -61,7 +61,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load images. Check photo access and try again.';
+        _error = context.l10n.couldNotLoadGalleryImages;
       });
     }
   }
@@ -84,7 +84,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       setState(() {
         _images = const [];
         _loading = false;
-        _error = 'Could not load images. Check photo access and try again.';
+        _error = context.l10n.couldNotLoadGalleryImages;
       });
     }
   }
@@ -101,7 +101,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       album = await showGeneralDialog<GalleryAlbum>(
         context: context,
         barrierDismissible: true,
-        barrierLabel: 'Close albums',
+        barrierLabel: context.l10n.closeAlbums,
         barrierColor: Colors.black.withValues(alpha: 0.58),
         transitionDuration: const Duration(milliseconds: 180),
         pageBuilder: (dialogContext, animation, secondaryAnimation) {
@@ -135,7 +135,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                _selectedAlbum?.name ?? 'All Images',
+                                _albumDisplayName,
                                 style: TextStyle(
                                   color: AppTheme.textPrimaryOf(context),
                                   fontSize: 18,
@@ -184,7 +184,9 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              item.name,
+                                              item.id == 'all'
+                                                  ? context.l10n.allImages
+                                                  : item.name,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
@@ -275,7 +277,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       MaterialPageRoute<void>(
         builder: (_) => _ImagePreviewScreen(
           image: image,
-          albumName: _selectedAlbum?.name ?? 'All Images',
+          albumName: _selectedAlbum?.id == 'all' ? null : _selectedAlbum?.name,
           position: index + 1,
           total: _visibleImages.length,
           initiallySelected: _selectedImageIds.contains(image.id),
@@ -300,6 +302,10 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
       }
     });
   }
+
+  String get _albumDisplayName => _selectedAlbum == null || _selectedAlbum!.id == 'all'
+      ? context.l10n.allImages
+      : _selectedAlbum!.name;
 
   List<GalleryImage> get _visibleImages => <GalleryImage>[
     ..._cameraImages,
@@ -341,11 +347,12 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
   }
 
   Future<void> _openEditor(List<GalleryImage> selectedImages) async {
+    final albumName = _albumDisplayName;
     final pdfPath = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(
         builder: (_) => ImageEditScreen(
           images: selectedImages,
-          albumName: _selectedAlbum?.name ?? 'All Images',
+          albumName: albumName,
           onImageRemoved: (image) => _setImageSelected(image, false),
           onImageAdded: (image) => _setImageSelected(image, true),
         ),
@@ -400,7 +407,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Close',
+                            tooltip: context.l10n.close,
                             onPressed: () => Navigator.of(context).maybePop(),
                             icon: Icon(
                               Icons.close,
@@ -421,7 +428,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    _selectedAlbum?.name ?? 'All Images',
+                                    _albumDisplayName,
                                     style: TextStyle(
                                       color: AppTheme.textPrimaryOf(context),
                                       fontSize: 18,
@@ -441,8 +448,8 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                           const Spacer(),
                           IconButton(
                             tooltip: allSelected
-                                ? 'Deselect all'
-                                : 'Select all',
+                                ? context.l10n.deselectAll
+                                : context.l10n.selectAll,
                             onPressed: visibleImages.isEmpty
                                 ? null
                                 : _toggleSelectAll,
@@ -479,7 +486,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                             ),
                             TextButton(
                               onPressed: _loadAlbums,
-                              child: const Text('Retry'),
+                              child: Text(context.l10n.retry),
                             ),
                           ],
                         ),
@@ -494,7 +501,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
                           _CameraTile(onTap: _openCamera),
                           Center(
                             child: Text(
-                              'No images in this album',
+                              context.l10n.noImagesInAlbum,
                               style: const TextStyle(color: AppColors.mainGrey),
                             ),
                           ),
@@ -711,7 +718,7 @@ class _ImagePreviewScreen extends StatefulWidget {
   });
 
   final GalleryImage image;
-  final String albumName;
+  final String? albumName;
   final int position;
   final int total;
   final bool initiallySelected;
@@ -747,7 +754,7 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Back',
+                        tooltip: context.l10n.back,
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(
                           Icons.arrow_back_ios_new,
@@ -757,7 +764,11 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          '${widget.albumName} (${widget.position}/${widget.total})',
+                          context.l10n.albumImagePosition(
+                            widget.albumName ?? context.l10n.allImages,
+                            widget.position,
+                            widget.total,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -768,7 +779,7 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
                         ),
                       ),
                       IconButton(
-                        tooltip: _selected ? 'Deselect image' : 'Select image',
+                        tooltip: _selected ? context.l10n.deselectImage : context.l10n.selectImage,
                         onPressed: _toggleSelection,
                         icon: Icon(
                           _selected

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -118,15 +117,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get permissionRequiredTitle => 'Cần cấp quyền';
 
   @override
-  String get permissionRequiredBodyBefore =>
-      'Để đọc và chỉnh sửa tài liệu trên thiết bị của bạn, vui lòng cho phép ';
+  String get permissionRequiredBodyBefore => 'Để đọc và chỉnh sửa tài liệu trên thiết bị của bạn, vui lòng cho phép ';
 
   @override
   String get permissionRequiredBodyAfter => ' truy cập tất cả tệp của bạn';
 
   @override
-  String get couldNotOpenPermissionSettings =>
-      'Không thể mở cài đặt quyền của Android';
+  String get couldNotOpenPermissionSettings => 'Không thể mở cài đặt quyền của Android';
 
   @override
   String get languageTitle => 'Ngôn ngữ';
@@ -196,12 +193,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cameraPermissionRequired => 'Cần quyền máy ảnh';
 
   @override
-  String get cameraPermissionMessage =>
-      'Cho phép quyền máy ảnh trong Cài đặt để quét tài liệu.';
+  String get cameraPermissionMessage => 'Cho phép quyền máy ảnh trong Cài đặt để quét tài liệu.';
 
   @override
-  String get cameraAccessNeeded =>
-      'Cần quyền truy cập máy ảnh để quét tài liệu.';
+  String get cameraAccessNeeded => 'Cần quyền truy cập máy ảnh để quét tài liệu.';
 
   @override
   String get couldNotOpenCamera => 'Không thể mở máy ảnh. Vui lòng thử lại.';
@@ -303,8 +298,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sortDescending => 'Giảm dần';
 
   @override
-  String get storageAccessNeededToShowFiles =>
-      'Cần quyền truy cập bộ nhớ để hiển thị tệp';
+  String get storageAccessNeededToShowFiles => 'Cần quyền truy cập bộ nhớ để hiển thị tệp';
 
   @override
   String get waitingForAccess => 'Đang chờ quyền truy cập…';
@@ -330,8 +324,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get clearSearch => 'Xóa tìm kiếm';
 
   @override
-  String get storageAccessNeededToSearch =>
-      'Cần quyền truy cập bộ nhớ để tìm kiếm tệp';
+  String get storageAccessNeededToSearch => 'Cần quyền truy cập bộ nhớ để tìm kiếm tệp';
 
   @override
   String get noFilesFound => 'Không tìm thấy tệp nào';
@@ -346,8 +339,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get internalStorage => 'Bộ nhớ trong';
 
   @override
-  String get storageAccessNeededDirectories =>
-      'Cần quyền truy cập bộ nhớ để hiển thị thư mục';
+  String get storageAccessNeededDirectories => 'Cần quyền truy cập bộ nhớ để hiển thị thư mục';
 
   @override
   String get noMatchingFoldersOrFiles => 'Không có thư mục hoặc tệp phù hợp';
@@ -404,12 +396,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get applyTheme => 'Áp dụng giao diện';
 
   @override
-  String get unableOpenFileAccessSettings =>
-      'Không thể mở cài đặt quyền truy cập tệp Android.';
+  String get unableOpenFileAccessSettings => 'Không thể mở cài đặt quyền truy cập tệp Android.';
 
   @override
-  String get noEmailAppAvailable =>
-      'Không có ứng dụng email khả dụng trên thiết bị này.';
+  String get noEmailAppAvailable => 'Không có ứng dụng email khả dụng trên thiết bị này.';
 
   @override
   String get unableOpenEmailApp => 'Không thể mở ứng dụng email.';
@@ -427,20 +417,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get searchPowerPointFiles => 'Tìm tệp PowerPoint';
 
   @override
-  String get couldNotAccessDeviceFiles =>
-      'Không thể truy cập tệp trên thiết bị.';
+  String get couldNotAccessDeviceFiles => 'Không thể truy cập tệp trên thiết bị.';
 
   @override
-  String get couldNotScanEditableText =>
-      'Không thể quét PDF này để tìm văn bản chỉnh sửa được.';
+  String get couldNotScanEditableText => 'Không thể quét PDF này để tìm văn bản chỉnh sửa được.';
 
   @override
-  String get noEditingTextFound =>
-      'Không tìm thấy văn bản để chỉnh sửa. Vui lòng chọn tệp khác';
+  String get noEditingTextFound => 'Không tìm thấy văn bản để chỉnh sửa. Vui lòng chọn tệp khác';
 
   @override
-  String get couldNotOpenManagePages =>
-      'Không thể mở PDF này để quản lý trang.';
+  String get couldNotOpenManagePages => 'Không thể mở PDF này để quản lý trang.';
 
   @override
   String get couldNotOpenAnnotate => 'Không thể mở PDF này để chú thích.';
@@ -452,8 +438,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get couldNotOpenAddText => 'Không thể mở PDF này để chỉnh sửa.';
 
   @override
-  String get pdfPagesUpdatedNotice =>
-      'Các trang PDF đã được cập nhật và lưu vào Tải xuống.';
+  String get pdfPagesUpdatedNotice => 'Các trang PDF đã được cập nhật và lưu vào Tải xuống.';
 
   @override
   String get fileName => 'Tên tệp';
@@ -670,8 +655,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get unableToUpdateBookmark => 'Không thể cập nhật dấu trang.';
 
   @override
-  String get sharingNotAvailable =>
-      'Tính năng chia sẻ không khả dụng trên thiết bị này.';
+  String get sharingNotAvailable => 'Tính năng chia sẻ không khả dụng trên thiết bị này.';
 
   @override
   String get printingNotAvailablePdf => 'In PDF khả dụng trên Android.';
@@ -805,8 +789,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sizeLabel => 'Kích thước';
 
   @override
-  String get pdfNameAlreadyExists =>
-      'Đã có PDF với tên này. Hãy chọn tên khác.';
+  String get pdfNameAlreadyExists => 'Đã có PDF với tên này. Hãy chọn tên khác.';
 
   @override
   String get longPressToSort => 'Nhấn giữ để sắp xếp thủ công';
@@ -824,8 +807,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get editorTips => 'Mẹo sử dụng trình chỉnh sửa';
 
   @override
-  String get editorTipsDescription =>
-      'Dùng thanh công cụ để thêm văn bản, hình ảnh, chú thích tự do hoặc chữ ký. Chạm vào đối tượng để chọn, kéo để di chuyển và dùng tay nắm ở góc để đổi kích thước. Hoàn tác và làm lại nằm trên thanh trên cùng. Xác nhận để tạo PDF.';
+  String get editorTipsDescription => 'Dùng thanh công cụ để thêm văn bản, hình ảnh, chú thích tự do hoặc chữ ký. Chạm vào đối tượng để chọn, kéo để di chuyển và dùng tay nắm ở góc để đổi kích thước. Hoàn tác và làm lại nằm trên thanh trên cùng. Xác nhận để tạo PDF.';
 
   @override
   String pageOfTotal(int current, int total) {
@@ -841,8 +823,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get wordConversionDisclaimer =>
-      'Văn bản và đoạn văn đã được chuyển đổi trên thiết bị này. Hình ảnh và bố cục phức tạp có thể khác.';
+  String get wordConversionDisclaimer => 'Văn bản và đoạn văn đã được chuyển đổi trên thiết bị này. Hình ảnh và bố cục phức tạp có thể khác.';
 
   @override
   String renameFileType(String fileType) {
@@ -926,8 +907,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get downloadsUnavailable => 'Không thể mở Tải xuống';
 
   @override
-  String get fileManagerUnavailable =>
-      'Trình quản lý tệp không khả dụng trên thiết bị này';
+  String get fileManagerUnavailable => 'Trình quản lý tệp không khả dụng trên thiết bị này';
 
   @override
   String get openFileInAppFailed => 'Không thể mở tệp trong ứng dụng này';
@@ -967,8 +947,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get unableToOpenThisPdf => 'Không thể mở PDF này.';
 
   @override
-  String get storageAccessNeededToShowPdfs =>
-      'Cần quyền truy cập bộ nhớ để hiển thị PDF';
+  String get storageAccessNeededToShowPdfs => 'Cần quyền truy cập bộ nhớ để hiển thị PDF';
 
   @override
   String get noPdfFilesFound => 'Không tìm thấy tệp PDF nào';
@@ -1010,34 +989,28 @@ class AppLocalizationsVi extends AppLocalizations {
   String get couldNotSaveCompressedPdf => 'Không thể lưu PDF đã nén.';
 
   @override
-  String get couldNotChooseUnusedFilename =>
-      'Không thể chọn tên tệp đầu ra chưa được sử dụng.';
+  String get couldNotChooseUnusedFilename => 'Không thể chọn tên tệp đầu ra chưa được sử dụng.';
 
   @override
-  String get couldNotSafelyCompressPdf =>
-      'Không thể nén PDF này một cách an toàn. Tệp gốc không bị thay đổi.';
+  String get couldNotSafelyCompressPdf => 'Không thể nén PDF này một cách an toàn. Tệp gốc không bị thay đổi.';
 
   @override
-  String get wordFileAlreadyExists =>
-      'Đã có tệp Word với tên này. Hãy chọn tên khác.';
+  String get wordFileAlreadyExists => 'Đã có tệp Word với tên này. Hãy chọn tên khác.';
 
   @override
-  String get couldNotSaveWordFile =>
-      'Không thể lưu tệp Word. Vui lòng thử lại.';
+  String get couldNotSaveWordFile => 'Không thể lưu tệp Word. Vui lòng thử lại.';
 
   @override
   String get savedDocxCouldNotBeVerified => 'Không thể xác minh DOCX đã lưu.';
 
   @override
-  String get notEnoughStorageForWord =>
-      'Không đủ dung lượng để tạo tài liệu Word.';
+  String get notEnoughStorageForWord => 'Không đủ dung lượng để tạo tài liệu Word.';
 
   @override
   String get pdfToWordConversionFailed => 'Không thể chuyển đổi PDF sang Word.';
 
   @override
-  String get couldNotReadPdfForWord =>
-      'Không thể đọc PDF này. Tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.';
+  String get couldNotReadPdfForWord => 'Không thể đọc PDF này. Tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.';
 
   @override
   String get convertingToWord => 'Đang chuyển đổi sang Word...';
@@ -1054,23 +1027,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get readingLayoutAndAppearance => 'Bố cục đọc và giao diện';
 
   @override
-  String get compressionNoReduction =>
-      'Không đạt được mức giảm kích thước đáng kể. PDF có thể đã được tối ưu hóa hoặc chứa tính năng không được hỗ trợ. Tệp gốc không bị thay đổi.';
+  String get compressionNoReduction => 'Không đạt được mức giảm kích thước đáng kể. PDF có thể đã được tối ưu hóa hoặc chứa tính năng không được hỗ trợ. Tệp gốc không bị thay đổi.';
 
   @override
-  String get pptSlidesExportNotice =>
-      'Các trang chiếu được xuất thành hình ảnh đã kết xuất. Không thể chọn văn bản trong PDF.';
+  String get pptSlidesExportNotice => 'Các trang chiếu được xuất thành hình ảnh đã kết xuất. Không thể chọn văn bản trong PDF.';
 
   @override
   String get couldNotReadPresentation => 'Không thể đọc bản trình bày đã chọn.';
 
   @override
-  String get passwordProtectedPresentationCannotConvert =>
-      'Không thể chuyển đổi bản trình bày được bảo vệ bằng mật khẩu.';
+  String get passwordProtectedPresentationCannotConvert => 'Không thể chuyển đổi bản trình bày được bảo vệ bằng mật khẩu.';
 
   @override
-  String get couldNotConvertPresentation =>
-      'Không thể chuyển đổi bản trình bày này. Vui lòng thử lại.';
+  String get couldNotConvertPresentation => 'Không thể chuyển đổi bản trình bày này. Vui lòng thử lại.';
 
   @override
   String get convertingToPdf => 'Đang chuyển đổi sang PDF...';
@@ -1082,4 +1051,192 @@ class AppLocalizationsVi extends AppLocalizations {
   String slideNumberRange(int count) {
     return 'Nhập số trang chiếu (từ 1 đến $count):';
   }
+
+  @override
+  String get unableToReadTextFile => 'Không thể đọc tệp văn bản này.';
+
+  @override
+  String get continuousVertical => 'Liên tục - dọc';
+
+  @override
+  String get unableToReadRtfFile => 'Không thể đọc tệp RTF này.';
+
+  @override
+  String get wordViewerPdfExportNotice => 'Trình xem này xuất các trang dưới dạng hình ảnh đã kết xuất. Không thể chọn văn bản trong PDF.';
+
+  @override
+  String get couldNotReadWordDocument => 'Không thể đọc tài liệu Word đã chọn.';
+
+  @override
+  String get passwordProtectedWordCannotConvert => 'Không thể chuyển đổi tài liệu Word được bảo vệ bằng mật khẩu.';
+
+  @override
+  String get couldNotConvertWordDocument => 'Không thể chuyển đổi tài liệu Word này. Vui lòng thử lại.';
+
+  @override
+  String galleryImageCount(int count) {
+    return 'Hình ảnh: $count';
+  }
+
+  @override
+  String selectedItemCount(int count) {
+    return 'Đã chọn: $count';
+  }
+
+  @override
+  String numberedSignature(int number) {
+    return 'Chữ ký $number';
+  }
+
+  @override
+  String get createNewSignature => 'Tạo chữ ký mới';
+
+  @override
+  String get templateBlank => 'Trống';
+
+  @override
+  String get templateCornell => 'Cornell';
+
+  @override
+  String get templateNotes => 'Ghi chú';
+
+  @override
+  String get paperLetter => 'Thư';
+
+  @override
+  String get paperLegal => 'Pháp lý';
+
+  @override
+  String pageDimensions(String width, String height) {
+    return '$width × $height mm';
+  }
+
+  @override
+  String get decreasePageCount => 'Giảm số trang';
+
+  @override
+  String get increasePageCount => 'Tăng số trang';
+
+  @override
+  String imageOfTotal(int current, int total) {
+    return 'Ảnh $current trên $total';
+  }
+
+  @override
+  String get filterOriginal => 'Gốc';
+
+  @override
+  String get filterAuto => 'Tự động';
+
+  @override
+  String get filterDocs => 'Tài liệu';
+
+  @override
+  String get filterColor => 'Màu';
+
+  @override
+  String get filterImage => 'Ảnh';
+
+  @override
+  String get filterSuper => 'Siêu';
+
+  @override
+  String get filterEnhance => 'Nâng cao';
+
+  @override
+  String get filterEnhance2 => 'Nâng cao 2';
+
+  @override
+  String get filterBlackWhite => 'Đen trắng';
+
+  @override
+  String get filterBlackWhite2 => 'Đen trắng 2';
+
+  @override
+  String get filterGray => 'Xám';
+
+  @override
+  String get filterInvert => 'Đảo màu';
+
+  @override
+  String get couldNotProcessImage => 'Không thể xử lý ảnh này.';
+
+  @override
+  String get couldNotLoadGalleryImages => 'Không thể tải ảnh. Hãy kiểm tra quyền truy cập ảnh rồi thử lại.';
+
+  @override
+  String get closeAlbums => 'Đóng các album';
+
+  @override
+  String get allImages => 'Tất cả ảnh';
+
+  @override
+  String get deselectAll => 'Bỏ chọn tất cả';
+
+  @override
+  String get selectAll => 'Chọn tất cả';
+
+  @override
+  String get noImagesInAlbum => 'Không có ảnh trong album này';
+
+  @override
+  String get deselectImage => 'Bỏ chọn ảnh';
+
+  @override
+  String get selectImage => 'Chọn ảnh';
+
+  @override
+  String albumImagePosition(String album, int position, int total) {
+    return '$album ($position/$total)';
+  }
+
+  @override
+  String get invalidPageOrder => 'Thứ tự trang đã chọn không hợp lệ.';
+
+  @override
+  String get couldNotSafelyReorderPdf => 'Không thể sắp xếp lại PDF này một cách an toàn. Tệp gốc không bị thay đổi.';
+
+  @override
+  String get couldNotSavePdf => 'Không thể lưu PDF. Vui lòng thử lại.';
+
+  @override
+  String brushSizeValue(String size) {
+    return 'Cọ $size';
+  }
+
+  @override
+  String eraserSizeValue(String size) {
+    return 'Tẩy $size';
+  }
+
+  @override
+  String get eraserActive => 'Đang dùng công cụ tẩy';
+
+  @override
+  String get pdfAnnotatedSuccessfully => 'Đã lưu chú thích PDF thành công.';
+
+  @override
+  String get addAnnotationBeforeSaving => 'Hãy thêm chú thích trước khi lưu.';
+
+  @override
+  String get pdfPagesChangedDuringAnnotation => 'Các trang PDF đã thay đổi khi trình chỉnh sửa chú thích đang mở.';
+
+  @override
+  String couldNotLoadPdfPage(int page) {
+    return 'Không thể tải trang $page của PDF.';
+  }
+
+  @override
+  String couldNotFinalizePdfPage(int page) {
+    return 'Không thể hoàn tất trang $page.';
+  }
+
+  @override
+  String get couldNotSafelySaveAnnotatedPdf => 'Không thể lưu PDF đã chú thích. Tệp gốc không bị thay đổi.';
+
+  @override
+  String get switchToNavigationMode => 'Chuyển sang chế độ điều hướng';
+
+  @override
+  String get switchToDrawingMode => 'Chuyển sang chế độ vẽ';
 }

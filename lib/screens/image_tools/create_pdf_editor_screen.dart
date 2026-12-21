@@ -714,7 +714,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
                     style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                   ),
                   subtitle: Text(
-                    '${album.count} images',
+                    context.l10n.galleryImageCount(album.count),
                     style: const TextStyle(color: AppColors.mainGrey),
                   ),
                   onTap: () => Navigator.pop(context, album),
@@ -757,8 +757,10 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         });
       }
     } on PlatformException catch (error) {
+      if (!mounted) return;
       _showMessage(error.message ?? context.l10n.unableToOpenFile);
     } catch (error) {
+      if (!mounted) return;
       _showMessage(context.l10n.couldNotLoadImage);
     }
   }
@@ -795,7 +797,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
           children: [
             ListTile(
               title: Text(
-                'Fill & Sign',
+                context.l10n.fillAndSign,
                 style: TextStyle(color: AppTheme.textPrimaryOf(context)),
               ),
             ),
@@ -803,7 +805,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
               ListTile(
                 leading: const Icon(Icons.draw, color: AppColors.selectedBlue),
                 title: Text(
-                  'Signature ${index + 1}',
+                  context.l10n.numberedSignature(index + 1),
                   style: TextStyle(color: AppTheme.textPrimaryOf(context)),
                 ),
                 onTap: () => Navigator.pop(context, index),
@@ -811,7 +813,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
             ListTile(
               leading: const Icon(Icons.add, color: AppColors.selectedBlue),
               title: Text(
-                'Create new signature',
+                context.l10n.createNewSignature,
                 style: TextStyle(color: AppTheme.textPrimaryOf(context)),
               ),
               onTap: () => Navigator.pop(context, -1),
@@ -964,13 +966,14 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
         );
       }
     } catch (error) {
-      _showMessage(context.l10n.couldNotSaveConvertedPdf);
+      if (mounted) _showMessage(context.l10n.couldNotSaveConvertedPdf);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<Uint8List> _renderPagePng(int pageIndex) async {
+    final renderFailureMessage = context.l10n.pdfPreviewRenderFailed;
     final page = _pages[pageIndex];
     final width = (page.pageWidthMm * 180 / 25.4).round();
     final height = (page.pageHeightMm * 180 / 25.4).round();
@@ -1064,7 +1067,7 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
     image.dispose();
     picture.dispose();
     if (data == null) {
-      throw FormatException(context.l10n.pdfPreviewRenderFailed);
+      throw FormatException(renderFailureMessage);
     }
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
@@ -1646,7 +1649,7 @@ class _GalleryImagePickerDialogState extends State<_GalleryImagePickerDialog> {
               style: TextStyle(color: AppTheme.textPrimaryOf(context)),
             ),
             subtitle: Text(
-              '${_selected.length} selected',
+              context.l10n.selectedItemCount(_selected.length),
               style: const TextStyle(color: AppColors.mainGrey),
             ),
             trailing: IconButton(
@@ -1772,11 +1775,11 @@ class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
     actions: [
       TextButton(
         onPressed: () => setState(_paths.clear),
-        child: const Text('Clear'),
+        child: Text(context.l10n.clear),
       ),
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _paths.isEmpty

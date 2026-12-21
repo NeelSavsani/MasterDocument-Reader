@@ -255,7 +255,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       }
       setState(() {
         _previewLoading = false;
-        _previewError = 'Could not process this image.';
+        _previewError = context.l10n.couldNotProcessImage;
       });
     }
   }
@@ -361,7 +361,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not finish processing images.')),
+        SnackBar(content: Text(context.l10n.couldNotFinishProcessingImages)),
       );
       setState(() => _saving = false);
     }
@@ -463,7 +463,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the doodle editor.')),
+        SnackBar(content: Text(context.l10n.couldNotOpenDoodleEditor)),
       );
     }
   }
@@ -520,7 +520,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the text editor.')),
+        SnackBar(content: Text(context.l10n.couldNotOpenTextEditor)),
       );
     }
   }
@@ -569,7 +569,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: context.l10n.back,
                 onPressed: () => Navigator.of(context).maybePop(),
                 icon: Icon(
                   Icons.arrow_back_ios_new,
@@ -981,7 +981,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                             ? AppColors.selectedBlue
                             : AppTheme.backgroundOf(context),
                         child: Text(
-                          filter.label,
+                          _filterLabel(context, filter),
                           maxLines: 1,
                           style: TextStyle(
                             color: selected
@@ -1027,6 +1027,22 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       ],
     ),
   );
+
+  String _filterLabel(BuildContext context, ImageFilterPreset preset) =>
+      switch (preset) {
+        ImageFilterPreset.original => context.l10n.filterOriginal,
+        ImageFilterPreset.auto => context.l10n.filterAuto,
+        ImageFilterPreset.docs => context.l10n.filterDocs,
+        ImageFilterPreset.color => context.l10n.filterColor,
+        ImageFilterPreset.image => context.l10n.filterImage,
+        ImageFilterPreset.superEnhance => context.l10n.filterSuper,
+        ImageFilterPreset.enhance => context.l10n.filterEnhance,
+        ImageFilterPreset.enhance2 => context.l10n.filterEnhance2,
+        ImageFilterPreset.blackWhite => context.l10n.filterBlackWhite,
+        ImageFilterPreset.blackWhite2 => context.l10n.filterBlackWhite2,
+        ImageFilterPreset.gray => context.l10n.filterGray,
+        ImageFilterPreset.invert => context.l10n.filterInvert,
+      };
 
   ColorFilter _thumbnailFilterColor(ImageFilterPreset preset) {
     final matrix = switch (preset) {

@@ -94,9 +94,8 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     );
     if (baseName.isEmpty ||
         RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(baseName)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.validPdfFilename)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.validPdfFilename)));
       return;
     }
     setState(() => _openingEditor = true);
@@ -126,8 +125,12 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dimensions = context.l10n.pageDimensions(
+      _paperWidthLabel,
+      _paperHeightLabel,
+    );
     final sizeLabel =
-        '${_paperSize.name} ($_paperWidthLabel × $_paperHeightLabel mm)';
+        '${_paperSizeLabel(context, _paperSize.name)} ($dimensions)';
     return DiscardChangesGuard(
       hasChanges: _hasConfigurationChanges,
       isBusy: _openingEditor,
@@ -274,6 +277,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
     child: Row(
       children: [
         IconButton(
+          tooltip: context.l10n.back,
           onPressed: () => Navigator.maybePop(context),
           icon: Icon(Icons.arrow_back, color: AppTheme.textPrimaryOf(context)),
         ),
@@ -353,6 +357,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
           ),
         ),
         IconButton(
+          tooltip: context.l10n.decreasePageCount,
           onPressed: _pageCount > 1 ? () => setState(() => _pageCount--) : null,
           icon: const Icon(Icons.remove_circle_outline),
           color: AppColors.selectedBlue,
@@ -367,6 +372,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
           ),
         ),
         IconButton(
+          tooltip: context.l10n.increasePageCount,
           onPressed: () => setState(() => _pageCount++),
           icon: const Icon(Icons.add_circle_outline),
           color: AppColors.selectedBlue,
@@ -496,6 +502,20 @@ class _FileNameDialogState extends State<_FileNameDialog> {
   );
 }
 
+String _templateLabel(BuildContext context, String name) => switch (name) {
+  'Blank' => context.l10n.templateBlank,
+  'Line' => context.l10n.lineTool,
+  'Cornell' => context.l10n.templateCornell,
+  'Notes' => context.l10n.templateNotes,
+  _ => name,
+};
+
+String _paperSizeLabel(BuildContext context, String name) => switch (name) {
+  'Letter' => context.l10n.paperLetter,
+  'Legal' => context.l10n.paperLegal,
+  _ => name,
+};
+
 class _TemplateCard extends StatelessWidget {
   const _TemplateCard({
     super.key,
@@ -538,7 +558,7 @@ class _TemplateCard extends StatelessWidget {
                     painter: _TemplatePainter(name, pageColor),
                     child: Center(
                       child: Text(
-                        name,
+                        _templateLabel(context, name),
                         style: TextStyle(
                           color: Colors.black.withValues(alpha: .68),
                           fontSize: 12,
@@ -553,7 +573,10 @@ class _TemplateCard extends StatelessWidget {
           ),
           const SizedBox(height: 7),
           Text(
-            '${widthMm.toStringAsFixed(0)} × ${heightMm.toStringAsFixed(0)} mm',
+            context.l10n.pageDimensions(
+              widthMm.toStringAsFixed(0),
+              heightMm.toStringAsFixed(0),
+            ),
             style: const TextStyle(color: AppColors.mainGrey, fontSize: 11),
           ),
         ],

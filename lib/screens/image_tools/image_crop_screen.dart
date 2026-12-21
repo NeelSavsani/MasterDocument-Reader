@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:masterdocumentreader/l10n/app_localizations.dart';
+import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 
 import 'package:masterdocumentreader/services/image_filter_service.dart';
 import 'package:masterdocumentreader/services/image_gallery_service.dart';
@@ -89,9 +89,9 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       });
     } catch (_) {
       if (mounted && _image.id == image.id) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not load this image.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotLoadImage)));
       }
     }
   }
@@ -202,9 +202,9 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not crop the selected images.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotCropImages)));
     }
   }
 
@@ -272,7 +272,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: context.l10n.back,
                 onPressed: _saving
                     ? null
                     : () => Navigator.of(context).maybePop(),
@@ -287,26 +287,29 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
                 child: SizedBox(
                   width: 60,
                   height: 34,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _confirmCrop,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.selectedBlue,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  child: Tooltip(
+                    message: context.l10n.done,
+                    child: FilledButton(
+                      onPressed: _saving ? null : _confirmCrop,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.selectedBlue,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
+                      child: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check, size: 24),
                     ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.check, size: 24),
                   ),
                 ),
               ),
@@ -447,6 +450,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
+          tooltip: context.l10n.back,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 20, minHeight: 28),
           onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
@@ -456,15 +460,20 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
             size: 24,
           ),
         ),
-        Text(
-          '${_index + 1}/${widget.images.length}',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+        Semantics(
+          label: context.l10n.imageOfTotal(_index + 1, widget.images.length),
+          excludeSemantics: true,
+          child: Text(
+            '${_index + 1}/${widget.images.length}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         IconButton(
+          tooltip: context.l10n.next,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 24, minHeight: 28),
           onPressed: _index + 1 < widget.images.length
@@ -491,12 +500,12 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
       children: [
         _RotationButton(
           icon: Icons.rotate_left,
-          label: AppLocalizations.of(context).leftLabel,
+          label: context.l10n.leftLabel,
           onTap: _saving ? null : () => _rotate(-1),
         ),
         _RotationButton(
           icon: Icons.rotate_right,
-          label: AppLocalizations.of(context).rightLabel,
+          label: context.l10n.rightLabel,
           onTap: _saving ? null : () => _rotate(1),
         ),
       ],

@@ -424,16 +424,32 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
       return context.l10n.pdfNameAlreadyExists;
     }
     if (error is FormatException) {
-      if (_isManagingPdf) return error.message;
+      if (_isManagingPdf) {
+        return switch (error.message) {
+          'Keep at least one page in the PDF.' => context.l10n.keepOnePage,
+          'The selected page order is invalid.' => context.l10n.invalidPageOrder,
+          'The selected PDF contains no pages.' ||
+          'The PDF contains no pages.' => context.l10n.pdfHasNoPages,
+          'Enter a valid PDF filename.' => context.l10n.validPdfFilename,
+          'This PDF could not be safely reordered. The original was not changed.' ||
+          'The reordered PDF failed page validation. The original was not changed.' =>
+            context.l10n.couldNotSafelyReorderPdf,
+          _ => context.l10n.couldNotSavePdf,
+        };
+      }
       return context.l10n.couldNotLoadImage;
     }
     if (error is StateError) {
-      return context.l10n.couldNotFinishProcessingImages;
+      return _isManagingPdf
+          ? context.l10n.couldNotSavePdf
+          : context.l10n.couldNotFinishProcessingImages;
     }
-    if (error is PlatformException && error.message != null) {
-      return error.message!;
+    if (error is PlatformException && error.code == 'FILE_NOT_FOUND') {
+      return context.l10n.pdfUnavailable;
     }
-    return context.l10n.couldNotSaveConvertedPdf;
+    return _isManagingPdf
+        ? context.l10n.couldNotSavePdf
+        : context.l10n.couldNotSaveConvertedPdf;
   }
 
   @override
@@ -459,7 +475,7 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
                     child: Row(
                       children: [
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: context.l10n.back,
                           onPressed: _converting ? null : _returnToEditor,
                           icon: Icon(
                             Icons.arrow_back_ios_new,
@@ -638,7 +654,7 @@ class _PdfPageTile extends StatelessWidget {
               color: Colors.black54,
               shape: const CircleBorder(),
               child: IconButton(
-                tooltip: 'Remove page',
+                tooltip: context.l10n.removePage,
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints.tightFor(
                   width: 32,
@@ -773,7 +789,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load photos. Check photo access and retry.';
+        _error = context.l10n.couldNotLoadGalleryImages;
       });
     }
   }
@@ -795,7 +811,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
       setState(() {
         _images = const <GalleryImage>[];
         _loading = false;
-        _error = 'Could not load photos. Check photo access and retry.';
+        _error = context.l10n.couldNotLoadGalleryImages;
       });
     }
   }
@@ -813,11 +829,11 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
             final album = _albums[index];
             return ListTile(
               title: Text(
-                album.name,
+                album.id == 'all' ? context.l10n.allImages : album.name,
                 style: TextStyle(color: AppTheme.textPrimaryOf(context)),
               ),
               subtitle: Text(
-                '${album.count} images',
+                context.l10n.galleryImageCount(album.count),
                 style: const TextStyle(color: AppColors.mainGrey),
               ),
               trailing: album.id == _album?.id
@@ -857,6 +873,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: context.l10n.back,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: Icon(
                         Icons.arrow_back_ios_new,
@@ -871,7 +888,9 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
                           children: [
                             Flexible(
                               child: Text(
-                                _album?.name ?? 'All Images',
+                                _album == null || _album!.id == 'all'
+                                    ? context.l10n.allImages
+                                    : _album!.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -914,7 +933,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
                         ),
                         TextButton(
                           onPressed: _loadAlbums,
-                          child: const Text('Retry'),
+                          child: Text(context.l10n.retry),
                         ),
                       ],
                     ),

@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
-import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart' show showDocumentDetailsSheet;
+import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart'
+    show showDocumentDetailsSheet;
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -70,8 +71,8 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
       if (contents.startsWith('\uFEFF')) contents = contents.substring(1);
       if (mounted) setState(() => _text = contents);
     } on Object catch (error) {
-      if (mounted)
-        setState(() => _error = 'Unable to read this text file: $error');
+      debugPrint('TEXT_FILE_READ_FAILED: $error');
+      if (mounted) setState(() => _error = context.l10n.unableToReadTextFile);
     }
   }
 
@@ -104,7 +105,9 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            next ? 'Added to Bookmark' : 'Removed from bookmark',
+            next
+                ? context.l10n.addedToBookmark
+                : context.l10n.removedFromBookmark,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppTheme.textPrimaryOf(context)),
           ),
@@ -125,19 +128,15 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
         'path': widget.document.path,
         'fileName': widget.document.name,
       });
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.message ?? 'Unable to share this file.'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.unableToShareFile)));
     } on MissingPluginException {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Sharing is not available on this device.'),
-          ),
+          SnackBar(content: Text(context.l10n.sharingNotAvailable)),
         );
     }
   }
@@ -229,9 +228,7 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
         onPrint: () {
           Navigator.pop(sheetContext);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Printing text files is not available yet.'),
-            ),
+            SnackBar(content: Text(context.l10n.printingNotAvailableTxt)),
           );
         },
       ),
@@ -412,7 +409,9 @@ class _TxtViewerScreenState extends State<TxtViewerScreen> {
                   ? Center(
                       child: Text(
                         _error!,
-                        style: TextStyle(color: AppTheme.textPrimaryOf(context)),
+                        style: TextStyle(
+                          color: AppTheme.textPrimaryOf(context),
+                        ),
                       ),
                     )
                   : pages.isEmpty
@@ -872,22 +871,24 @@ class _TextMoreSheet extends StatelessWidget {
               children: [
                 _TextMenuAction(
                   icon: Icons.share,
-                  label: 'Share',
+                  label: context.l10n.share,
                   onTap: onShare,
                 ),
                 _TextMenuAction(
                   icon: Icons.pageview_outlined,
-                  label: 'Go to Page',
+                  label: context.l10n.goToPage,
                   onTap: onGoToPage,
                 ),
                 _TextMenuAction(
                   icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  label: isBookmarked ? 'Remove Bookmark' : 'BookMark',
+                  label: isBookmarked
+                      ? context.l10n.removeBookmark
+                      : context.l10n.categoryBookmark,
                   onTap: onBookmark,
                 ),
                 _TextMenuAction(
                   icon: Icons.print_outlined,
-                  label: 'Print',
+                  label: context.l10n.printAction,
                   onTap: onPrint,
                 ),
               ],
@@ -962,7 +963,7 @@ class _TextViewOptionsSheet extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'View Options',
+              context.l10n.viewOptions,
               style: TextStyle(
                 color: AppTheme.textPrimaryOf(context),
                 fontSize: 15,
@@ -971,10 +972,10 @@ class _TextViewOptionsSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Reading layout and appearance',
+              context.l10n.readingLayoutAndAppearance,
               style: TextStyle(color: AppColors.mainGrey, fontSize: 12),
             ),
           ),
@@ -998,11 +999,11 @@ class _TextViewOptionsSheet extends StatelessWidget {
                         child: Text(
                           switch (item) {
                             _TextLayout.continuousVertical =>
-                              'Continuous - Vertical',
+                              context.l10n.continuousVertical,
                             _TextLayout.pageVertical =>
-                              'Page By Page - Vertical',
+                              context.l10n.pageByPageVertical,
                             _TextLayout.pageHorizontal =>
-                              'Page By Page - Horizontal',
+                              context.l10n.pageByPageHorizontal,
                           },
                           style: TextStyle(
                             color: AppTheme.textPrimaryOf(context),
@@ -1064,18 +1065,15 @@ class _TextGoToPageDialogState extends State<_TextGoToPageDialog> {
     return AlertDialog(
       backgroundColor: AppTheme.cardOf(context),
       title: Text(
-        'Enter Page Number to Jump',
-        style: TextStyle(
-          color: AppTheme.textPrimaryOf(context),
-          fontSize: 15,
-        ),
+        context.l10n.enterPageNumberToJump,
+        style: TextStyle(color: AppTheme.textPrimaryOf(context), fontSize: 15),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Enter the page number (1 to ${widget.pageCount}):',
+            context.l10n.pageNumberRange(widget.pageCount),
             style: TextStyle(
               color: AppTheme.textPrimaryOf(context),
               fontSize: 14,
@@ -1101,11 +1099,11 @@ class _TextGoToPageDialogState extends State<_TextGoToPageDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: valid ? () => widget.onConfirm(_page!) : null,
-          child: const Text('Ok'),
+          child: Text(context.l10n.ok),
         ),
       ],
     );

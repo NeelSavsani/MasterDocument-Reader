@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
@@ -198,7 +199,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not export the doodle.')),
+        SnackBar(content: Text(context.l10n.couldNotExportDoodle)),
       );
     } finally {
       overlay?.dispose();
@@ -238,7 +239,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: context.l10n.back,
                 onPressed: _saving
                     ? null
                     : () => Navigator.of(context).maybePop(),
@@ -253,26 +254,29 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
                 child: SizedBox(
                   width: 60,
                   height: 34,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _finish,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.selectedBlue,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  child: Tooltip(
+                    message: context.l10n.done,
+                    child: FilledButton(
+                      onPressed: _saving ? null : _finish,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.selectedBlue,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
+                      child: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check, size: 24),
                     ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.check, size: 24),
                   ),
                 ),
               ),
@@ -330,7 +334,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
     child: Row(
       children: [
         IconButton(
-          tooltip: 'Undo',
+          tooltip: context.l10n.undo,
           onPressed: _actions.isEmpty ? null : _undo,
           icon: Icon(
             Icons.undo,
@@ -340,7 +344,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           ),
         ),
         IconButton(
-          tooltip: 'Redo',
+          tooltip: context.l10n.redo,
           onPressed: _redo.isEmpty ? null : _redoAction,
           icon: Icon(
             Icons.redo,
@@ -409,6 +413,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
           ),
         AppColorPickerButton(
           onTap: _chooseCustomColor,
+          tooltip: context.l10n.chooseColor,
           isCustomSelected:
               _hasSelectedColor &&
               !_palette.any((c) => c.toARGB32() == _color.toARGB32()),

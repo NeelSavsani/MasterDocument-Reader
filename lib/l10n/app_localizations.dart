@@ -74,8 +74,7 @@ import 'app_localizations_vi.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -83,8 +82,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -96,13 +94,12 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -119,7 +116,7 @@ abstract class AppLocalizations {
     Locale('ko'),
     Locale('pt'),
     Locale('ur'),
-    Locale('vi'),
+    Locale('vi')
   ];
 
   /// No description provided for @appName.
@@ -2137,10 +2134,345 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the slide number (1 to {count}):'**
   String slideNumberRange(int count);
+
+  /// No description provided for @unableToReadTextFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read this text file'**
+  String get unableToReadTextFile;
+
+  /// No description provided for @continuousVertical.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous - Vertical'**
+  String get continuousVertical;
+
+  /// No description provided for @unableToReadRtfFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read this RTF file'**
+  String get unableToReadRtfFile;
+
+  /// No description provided for @wordViewerPdfExportNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This viewer exports rendered pages. Text in the PDF is not selectable'**
+  String get wordViewerPdfExportNotice;
+
+  /// No description provided for @couldNotReadWordDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected Word document cannot be read'**
+  String get couldNotReadWordDocument;
+
+  /// No description provided for @passwordProtectedWordCannotConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Password-protected Word documents cannot be converted'**
+  String get passwordProtectedWordCannotConvert;
+
+  /// No description provided for @couldNotConvertWordDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not convert this Word document. Please try again.'**
+  String get couldNotConvertWordDocument;
+
+  /// No description provided for @galleryImageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Images: {count}'**
+  String galleryImageCount(int count);
+
+  /// No description provided for @selectedItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {count}'**
+  String selectedItemCount(int count);
+
+  /// No description provided for @numberedSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature {number}'**
+  String numberedSignature(int number);
+
+  /// No description provided for @createNewSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new signature'**
+  String get createNewSignature;
+
+  /// No description provided for @templateBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get templateBlank;
+
+  /// No description provided for @templateCornell.
+  ///
+  /// In en, this message translates to:
+  /// **'Cornell'**
+  String get templateCornell;
+
+  /// No description provided for @templateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get templateNotes;
+
+  /// No description provided for @paperLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter'**
+  String get paperLetter;
+
+  /// No description provided for @paperLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get paperLegal;
+
+  /// No description provided for @pageDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'{width} × {height} mm'**
+  String pageDimensions(String width, String height);
+
+  /// No description provided for @decreasePageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease page count'**
+  String get decreasePageCount;
+
+  /// No description provided for @increasePageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase page count'**
+  String get increasePageCount;
+
+  /// No description provided for @imageOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Image {current} of {total}'**
+  String imageOfTotal(int current, int total);
+
+  /// No description provided for @filterOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get filterOriginal;
+
+  /// No description provided for @filterAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get filterAuto;
+
+  /// No description provided for @filterDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'Docs'**
+  String get filterDocs;
+
+  /// No description provided for @filterColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get filterColor;
+
+  /// No description provided for @filterImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get filterImage;
+
+  /// No description provided for @filterSuper.
+  ///
+  /// In en, this message translates to:
+  /// **'Super'**
+  String get filterSuper;
+
+  /// No description provided for @filterEnhance.
+  ///
+  /// In en, this message translates to:
+  /// **'Enhance'**
+  String get filterEnhance;
+
+  /// No description provided for @filterEnhance2.
+  ///
+  /// In en, this message translates to:
+  /// **'Enhance 2'**
+  String get filterEnhance2;
+
+  /// No description provided for @filterBlackWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'B&W'**
+  String get filterBlackWhite;
+
+  /// No description provided for @filterBlackWhite2.
+  ///
+  /// In en, this message translates to:
+  /// **'B&W 2'**
+  String get filterBlackWhite2;
+
+  /// No description provided for @filterGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray'**
+  String get filterGray;
+
+  /// No description provided for @filterInvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert'**
+  String get filterInvert;
+
+  /// No description provided for @couldNotProcessImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not process this image.'**
+  String get couldNotProcessImage;
+
+  /// No description provided for @couldNotLoadGalleryImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load images. Check photo access and try again.'**
+  String get couldNotLoadGalleryImages;
+
+  /// No description provided for @closeAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Close albums'**
+  String get closeAlbums;
+
+  /// No description provided for @allImages.
+  ///
+  /// In en, this message translates to:
+  /// **'All Images'**
+  String get allImages;
+
+  /// No description provided for @deselectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get deselectAll;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @noImagesInAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'No images in this album'**
+  String get noImagesInAlbum;
+
+  /// No description provided for @deselectImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect image'**
+  String get deselectImage;
+
+  /// No description provided for @selectImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select image'**
+  String get selectImage;
+
+  /// No description provided for @albumImagePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{album} ({position}/{total})'**
+  String albumImagePosition(String album, int position, int total);
+
+  /// No description provided for @invalidPageOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected page order is invalid.'**
+  String get invalidPageOrder;
+
+  /// No description provided for @couldNotSafelyReorderPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF could not be safely reordered. The original was not changed.'**
+  String get couldNotSafelyReorderPdf;
+
+  /// No description provided for @couldNotSavePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the PDF. Please try again.'**
+  String get couldNotSavePdf;
+
+  /// No description provided for @brushSizeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush {size}'**
+  String brushSizeValue(String size);
+
+  /// No description provided for @eraserSizeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser {size}'**
+  String eraserSizeValue(String size);
+
+  /// No description provided for @eraserActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser active'**
+  String get eraserActive;
+
+  /// No description provided for @pdfAnnotatedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF annotated successfully.'**
+  String get pdfAnnotatedSuccessfully;
+
+  /// No description provided for @addAnnotationBeforeSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an annotation before saving.'**
+  String get addAnnotationBeforeSaving;
+
+  /// No description provided for @pdfPagesChangedDuringAnnotation.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF pages changed while the annotation editor was open.'**
+  String get pdfPagesChangedDuringAnnotation;
+
+  /// No description provided for @couldNotLoadPdfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load PDF page {page}.'**
+  String couldNotLoadPdfPage(int page);
+
+  /// No description provided for @couldNotFinalizePdfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finalize page {page}.'**
+  String couldNotFinalizePdfPage(int page);
+
+  /// No description provided for @couldNotSafelySaveAnnotatedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the annotated PDF. The original was not changed.'**
+  String get couldNotSafelySaveAnnotatedPdf;
+
+  /// No description provided for @switchToNavigationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to navigation mode'**
+  String get switchToNavigationMode;
+
+  /// No description provided for @switchToDrawingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to drawing mode'**
+  String get switchToDrawingMode;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -2149,64 +2481,37 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) => <String>[
-    'ar',
-    'de',
-    'en',
-    'es',
-    'fr',
-    'gu',
-    'hi',
-    'id',
-    'it',
-    'ja',
-    'ko',
-    'pt',
-    'ur',
-    'vi',
-  ].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'gu', 'hi', 'id', 'it', 'ja', 'ko', 'pt', 'ur', 'vi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'ar':
-      return AppLocalizationsAr();
-    case 'de':
-      return AppLocalizationsDe();
-    case 'en':
-      return AppLocalizationsEn();
-    case 'es':
-      return AppLocalizationsEs();
-    case 'fr':
-      return AppLocalizationsFr();
-    case 'gu':
-      return AppLocalizationsGu();
-    case 'hi':
-      return AppLocalizationsHi();
-    case 'id':
-      return AppLocalizationsId();
-    case 'it':
-      return AppLocalizationsIt();
-    case 'ja':
-      return AppLocalizationsJa();
-    case 'ko':
-      return AppLocalizationsKo();
-    case 'pt':
-      return AppLocalizationsPt();
-    case 'ur':
-      return AppLocalizationsUr();
-    case 'vi':
-      return AppLocalizationsVi();
+    case 'ar': return AppLocalizationsAr();
+    case 'de': return AppLocalizationsDe();
+    case 'en': return AppLocalizationsEn();
+    case 'es': return AppLocalizationsEs();
+    case 'fr': return AppLocalizationsFr();
+    case 'gu': return AppLocalizationsGu();
+    case 'hi': return AppLocalizationsHi();
+    case 'id': return AppLocalizationsId();
+    case 'it': return AppLocalizationsIt();
+    case 'ja': return AppLocalizationsJa();
+    case 'ko': return AppLocalizationsKo();
+    case 'pt': return AppLocalizationsPt();
+    case 'ur': return AppLocalizationsUr();
+    case 'vi': return AppLocalizationsVi();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
+    'that was used.'
   );
 }

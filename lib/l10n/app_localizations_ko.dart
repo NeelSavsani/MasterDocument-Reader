@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -808,8 +807,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get editorTips => '편집기 팁';
 
   @override
-  String get editorTipsDescription =>
-      '도구 모음에서 텍스트, 이미지, 자유형 주석 또는 서명을 추가하세요. 개체를 탭해 선택하고 드래그해 이동한 다음 모서리 핸들로 크기를 조정하세요. 실행 취소와 다시 실행은 상단 바에 있습니다. 확인하면 PDF가 생성됩니다.';
+  String get editorTipsDescription => '도구 모음에서 텍스트, 이미지, 자유형 주석 또는 서명을 추가하세요. 개체를 탭해 선택하고 드래그해 이동한 다음 모서리 핸들로 크기를 조정하세요. 실행 취소와 다시 실행은 상단 바에 있습니다. 확인하면 PDF가 생성됩니다.';
 
   @override
   String pageOfTotal(int current, int total) {
@@ -825,8 +823,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get wordConversionDisclaimer =>
-      '텍스트와 문단은 이 기기에서 변환되었습니다. 이미지와 복잡한 레이아웃은 다를 수 있습니다.';
+  String get wordConversionDisclaimer => '텍스트와 문단은 이 기기에서 변환되었습니다. 이미지와 복잡한 레이아웃은 다를 수 있습니다.';
 
   @override
   String renameFileType(String fileType) {
@@ -995,8 +992,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get couldNotChooseUnusedFilename => '사용되지 않은 출력 파일 이름을 선택할 수 없습니다.';
 
   @override
-  String get couldNotSafelyCompressPdf =>
-      '이 PDF를 안전하게 압축할 수 없습니다. 원본 파일은 변경되지 않았습니다.';
+  String get couldNotSafelyCompressPdf => '이 PDF를 안전하게 압축할 수 없습니다. 원본 파일은 변경되지 않았습니다.';
 
   @override
   String get wordFileAlreadyExists => '같은 이름의 Word 파일이 이미 있습니다. 다른 이름을 선택하세요.';
@@ -1014,8 +1010,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pdfToWordConversionFailed => 'PDF를 Word로 변환하지 못했습니다.';
 
   @override
-  String get couldNotReadPdfForWord =>
-      '이 PDF를 읽을 수 없습니다. 파일이 손상되었거나 암호로 보호되어 있을 수 있습니다.';
+  String get couldNotReadPdfForWord => '이 PDF를 읽을 수 없습니다. 파일이 손상되었거나 암호로 보호되어 있을 수 있습니다.';
 
   @override
   String get convertingToWord => 'Word로 변환 중...';
@@ -1032,19 +1027,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get readingLayoutAndAppearance => '읽기 레이아웃 및 모양';
 
   @override
-  String get compressionNoReduction =>
-      '파일 크기가 충분히 줄어들지 않았습니다. PDF가 이미 최적화되었거나 지원되지 않는 기능을 포함할 수 있습니다. 원본 파일은 변경되지 않았습니다.';
+  String get compressionNoReduction => '파일 크기가 충분히 줄어들지 않았습니다. PDF가 이미 최적화되었거나 지원되지 않는 기능을 포함할 수 있습니다. 원본 파일은 변경되지 않았습니다.';
 
   @override
-  String get pptSlidesExportNotice =>
-      '슬라이드는 렌더링된 이미지로 내보내집니다. PDF의 텍스트는 선택할 수 없습니다.';
+  String get pptSlidesExportNotice => '슬라이드는 렌더링된 이미지로 내보내집니다. PDF의 텍스트는 선택할 수 없습니다.';
 
   @override
   String get couldNotReadPresentation => '선택한 프레젠테이션을 읽을 수 없습니다.';
 
   @override
-  String get passwordProtectedPresentationCannotConvert =>
-      '암호로 보호된 프레젠테이션은 변환할 수 없습니다.';
+  String get passwordProtectedPresentationCannotConvert => '암호로 보호된 프레젠테이션은 변환할 수 없습니다.';
 
   @override
   String get couldNotConvertPresentation => '이 프레젠테이션을 변환할 수 없습니다. 다시 시도하세요.';
@@ -1059,4 +1051,192 @@ class AppLocalizationsKo extends AppLocalizations {
   String slideNumberRange(int count) {
     return '슬라이드 번호 입력(1~$count):';
   }
+
+  @override
+  String get unableToReadTextFile => '이 텍스트 파일을 읽을 수 없습니다.';
+
+  @override
+  String get continuousVertical => '연속 - 세로';
+
+  @override
+  String get unableToReadRtfFile => '이 RTF 파일을 읽을 수 없습니다.';
+
+  @override
+  String get wordViewerPdfExportNotice => '이 뷰어는 렌더링된 페이지를 내보냅니다. PDF의 텍스트는 선택할 수 없습니다.';
+
+  @override
+  String get couldNotReadWordDocument => '선택한 Word 문서를 읽을 수 없습니다.';
+
+  @override
+  String get passwordProtectedWordCannotConvert => '암호로 보호된 Word 문서는 변환할 수 없습니다.';
+
+  @override
+  String get couldNotConvertWordDocument => '이 Word 문서를 변환할 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String galleryImageCount(int count) {
+    return '이미지 수: $count';
+  }
+
+  @override
+  String selectedItemCount(int count) {
+    return '선택됨: $count';
+  }
+
+  @override
+  String numberedSignature(int number) {
+    return '서명 $number';
+  }
+
+  @override
+  String get createNewSignature => '새 서명 만들기';
+
+  @override
+  String get templateBlank => '빈 페이지';
+
+  @override
+  String get templateCornell => '코넬';
+
+  @override
+  String get templateNotes => '노트';
+
+  @override
+  String get paperLetter => '레터';
+
+  @override
+  String get paperLegal => '리걸';
+
+  @override
+  String pageDimensions(String width, String height) {
+    return '$width × $height mm';
+  }
+
+  @override
+  String get decreasePageCount => '페이지 수 줄이기';
+
+  @override
+  String get increasePageCount => '페이지 수 늘리기';
+
+  @override
+  String imageOfTotal(int current, int total) {
+    return '이미지 $current / $total';
+  }
+
+  @override
+  String get filterOriginal => '원본';
+
+  @override
+  String get filterAuto => '자동';
+
+  @override
+  String get filterDocs => '문서';
+
+  @override
+  String get filterColor => '색상';
+
+  @override
+  String get filterImage => '이미지';
+
+  @override
+  String get filterSuper => '슈퍼';
+
+  @override
+  String get filterEnhance => '향상';
+
+  @override
+  String get filterEnhance2 => '향상 2';
+
+  @override
+  String get filterBlackWhite => '흑백';
+
+  @override
+  String get filterBlackWhite2 => '흑백 2';
+
+  @override
+  String get filterGray => '회색';
+
+  @override
+  String get filterInvert => '반전';
+
+  @override
+  String get couldNotProcessImage => '이 이미지를 처리할 수 없습니다.';
+
+  @override
+  String get couldNotLoadGalleryImages => '이미지를 불러올 수 없습니다. 사진 접근 권한을 확인하고 다시 시도하세요.';
+
+  @override
+  String get closeAlbums => '앨범 닫기';
+
+  @override
+  String get allImages => '모든 이미지';
+
+  @override
+  String get deselectAll => '모두 선택 해제';
+
+  @override
+  String get selectAll => '모두 선택';
+
+  @override
+  String get noImagesInAlbum => '이 앨범에 이미지가 없습니다';
+
+  @override
+  String get deselectImage => '이미지 선택 해제';
+
+  @override
+  String get selectImage => '이미지 선택';
+
+  @override
+  String albumImagePosition(String album, int position, int total) {
+    return '$album ($position/$total)';
+  }
+
+  @override
+  String get invalidPageOrder => '선택한 페이지 순서가 올바르지 않습니다.';
+
+  @override
+  String get couldNotSafelyReorderPdf => '이 PDF의 페이지를 안전하게 재정렬할 수 없습니다. 원본은 변경되지 않았습니다.';
+
+  @override
+  String get couldNotSavePdf => 'PDF를 저장할 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String brushSizeValue(String size) {
+    return '브러시 $size';
+  }
+
+  @override
+  String eraserSizeValue(String size) {
+    return '지우개 $size';
+  }
+
+  @override
+  String get eraserActive => '지우개 활성화됨';
+
+  @override
+  String get pdfAnnotatedSuccessfully => 'PDF 주석을 성공적으로 저장했습니다.';
+
+  @override
+  String get addAnnotationBeforeSaving => '저장하기 전에 주석을 추가하세요.';
+
+  @override
+  String get pdfPagesChangedDuringAnnotation => '주석 편집기가 열려 있는 동안 PDF 페이지가 변경되었습니다.';
+
+  @override
+  String couldNotLoadPdfPage(int page) {
+    return 'PDF $page페이지를 불러올 수 없습니다.';
+  }
+
+  @override
+  String couldNotFinalizePdfPage(int page) {
+    return '$page페이지를 마무리할 수 없습니다.';
+  }
+
+  @override
+  String get couldNotSafelySaveAnnotatedPdf => '주석이 있는 PDF를 저장할 수 없습니다. 원본은 변경되지 않았습니다.';
+
+  @override
+  String get switchToNavigationMode => '탐색 모드로 전환';
+
+  @override
+  String get switchToDrawingMode => '그리기 모드로 전환';
 }

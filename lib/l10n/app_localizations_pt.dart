@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -118,15 +117,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get permissionRequiredTitle => 'Permissão necessária';
 
   @override
-  String get permissionRequiredBodyBefore =>
-      'Para ler e editar documentos no dispositivo, permita que o ';
+  String get permissionRequiredBodyBefore => 'Para ler e editar documentos no dispositivo, permita que o ';
 
   @override
   String get permissionRequiredBodyAfter => ' acesse todos os seus arquivos';
 
   @override
-  String get couldNotOpenPermissionSettings =>
-      'Não foi possível abrir as configurações de permissão do Android';
+  String get couldNotOpenPermissionSettings => 'Não foi possível abrir as configurações de permissão do Android';
 
   @override
   String get languageTitle => 'Idioma';
@@ -190,23 +187,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get waitingForStorageAccess => 'Aguardando acesso ao armazenamento…';
 
   @override
-  String get allowStorageAccessToCount =>
-      'Permitir acesso ao armazenamento para contar arquivos';
+  String get allowStorageAccessToCount => 'Permitir acesso ao armazenamento para contar arquivos';
 
   @override
   String get cameraPermissionRequired => 'Permissão de câmera necessária';
 
   @override
-  String get cameraPermissionMessage =>
-      'Permita o acesso à câmera nas Configurações para digitalizar documentos.';
+  String get cameraPermissionMessage => 'Permita o acesso à câmera nas Configurações para digitalizar documentos.';
 
   @override
-  String get cameraAccessNeeded =>
-      'O acesso à câmera é necessário para digitalizar documentos.';
+  String get cameraAccessNeeded => 'O acesso à câmera é necessário para digitalizar documentos.';
 
   @override
-  String get couldNotOpenCamera =>
-      'Não foi possível abrir a câmera. Tente novamente.';
+  String get couldNotOpenCamera => 'Não foi possível abrir a câmera. Tente novamente.';
 
   @override
   String get categoryAll => 'Tudo';
@@ -305,8 +298,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sortDescending => 'Decrescente';
 
   @override
-  String get storageAccessNeededToShowFiles =>
-      'O acesso ao armazenamento é necessário para mostrar arquivos';
+  String get storageAccessNeededToShowFiles => 'O acesso ao armazenamento é necessário para mostrar arquivos';
 
   @override
   String get waitingForAccess => 'Aguardando acesso…';
@@ -332,8 +324,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get clearSearch => 'Limpar pesquisa';
 
   @override
-  String get storageAccessNeededToSearch =>
-      'O acesso ao armazenamento é necessário para pesquisar arquivos';
+  String get storageAccessNeededToSearch => 'O acesso ao armazenamento é necessário para pesquisar arquivos';
 
   @override
   String get noFilesFound => 'Nenhum arquivo encontrado';
@@ -348,12 +339,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get internalStorage => 'Armazenamento interno';
 
   @override
-  String get storageAccessNeededDirectories =>
-      'O acesso ao armazenamento é necessário para mostrar pastas';
+  String get storageAccessNeededDirectories => 'O acesso ao armazenamento é necessário para mostrar pastas';
 
   @override
-  String get noMatchingFoldersOrFiles =>
-      'Nenhuma pasta ou arquivo correspondente';
+  String get noMatchingFoldersOrFiles => 'Nenhuma pasta ou arquivo correspondente';
 
   @override
   String get emptyDirectory => 'Nenhuma pasta ou documento aqui';
@@ -407,16 +396,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get applyTheme => 'Aplicar tema';
 
   @override
-  String get unableOpenFileAccessSettings =>
-      'Não foi possível abrir as configurações de acesso a arquivos do Android.';
+  String get unableOpenFileAccessSettings => 'Não foi possível abrir as configurações de acesso a arquivos do Android.';
 
   @override
-  String get noEmailAppAvailable =>
-      'Nenhum aplicativo de e-mail disponível neste dispositivo.';
+  String get noEmailAppAvailable => 'Nenhum aplicativo de e-mail disponível neste dispositivo.';
 
   @override
-  String get unableOpenEmailApp =>
-      'Não foi possível abrir o aplicativo de e-mail.';
+  String get unableOpenEmailApp => 'Não foi possível abrir o aplicativo de e-mail.';
 
   @override
   String get selectAFile => 'Selecionar um arquivo';
@@ -431,36 +417,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get searchPowerPointFiles => 'Pesquisar arquivos PowerPoint';
 
   @override
-  String get couldNotAccessDeviceFiles =>
-      'Não foi possível acessar os arquivos do dispositivo.';
+  String get couldNotAccessDeviceFiles => 'Não foi possível acessar os arquivos do dispositivo.';
 
   @override
-  String get couldNotScanEditableText =>
-      'Não foi possível verificar este PDF em busca de texto editável.';
+  String get couldNotScanEditableText => 'Não foi possível verificar este PDF em busca de texto editável.';
 
   @override
-  String get noEditingTextFound =>
-      'Nenhum texto editável encontrado. Selecione outro arquivo';
+  String get noEditingTextFound => 'Nenhum texto editável encontrado. Selecione outro arquivo';
 
   @override
-  String get couldNotOpenManagePages =>
-      'Não foi possível abrir este PDF para gerenciar páginas.';
+  String get couldNotOpenManagePages => 'Não foi possível abrir este PDF para gerenciar páginas.';
 
   @override
-  String get couldNotOpenAnnotate =>
-      'Não foi possível abrir este PDF para anotar.';
+  String get couldNotOpenAnnotate => 'Não foi possível abrir este PDF para anotar.';
 
   @override
-  String get couldNotOpenFillSign =>
-      'Não foi possível abrir este PDF para preencher e assinar.';
+  String get couldNotOpenFillSign => 'Não foi possível abrir este PDF para preencher e assinar.';
 
   @override
-  String get couldNotOpenAddText =>
-      'Não foi possível abrir este PDF para editar.';
+  String get couldNotOpenAddText => 'Não foi possível abrir este PDF para editar.';
 
   @override
-  String get pdfPagesUpdatedNotice =>
-      'Páginas do PDF atualizadas e salvas em Downloads.';
+  String get pdfPagesUpdatedNotice => 'Páginas do PDF atualizadas e salvas em Downloads.';
 
   @override
   String get fileName => 'Nome do arquivo';
@@ -523,8 +501,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get useSignature => 'Usar assinatura';
 
   @override
-  String get tapToAddSymbol =>
-      'Toque em qualquer lugar para adicionar um símbolo';
+  String get tapToAddSymbol => 'Toque em qualquer lugar para adicionar um símbolo';
 
   @override
   String get textCopied => 'Texto copiado para a área de transferência';
@@ -533,8 +510,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pdfEditedSuccessfully => 'PDF editado com sucesso';
 
   @override
-  String get pdfFilledSignedSuccessfully =>
-      'PDF preenchido e assinado com sucesso';
+  String get pdfFilledSignedSuccessfully => 'PDF preenchido e assinado com sucesso';
 
   @override
   String get enterText => 'Digite o texto';
@@ -679,36 +655,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get unableToUpdateBookmark => 'Não foi possível atualizar o favorito.';
 
   @override
-  String get sharingNotAvailable =>
-      'Compartilhamento indisponível neste dispositivo.';
+  String get sharingNotAvailable => 'Compartilhamento indisponível neste dispositivo.';
 
   @override
-  String get printingNotAvailablePdf =>
-      'A impressão de PDF está disponível no Android.';
+  String get printingNotAvailablePdf => 'A impressão de PDF está disponível no Android.';
 
   @override
-  String get sharingNotAvailablePdf =>
-      'O compartilhamento de PDF está disponível no Android.';
+  String get sharingNotAvailablePdf => 'O compartilhamento de PDF está disponível no Android.';
 
   @override
-  String get printingNotAvailableExcel =>
-      'A impressão de arquivos Excel ainda não está disponível.';
+  String get printingNotAvailableExcel => 'A impressão de arquivos Excel ainda não está disponível.';
 
   @override
-  String get printingNotAvailablePpt =>
-      'A impressão de arquivos PowerPoint ainda não está disponível.';
+  String get printingNotAvailablePpt => 'A impressão de arquivos PowerPoint ainda não está disponível.';
 
   @override
-  String get printingNotAvailableTxt =>
-      'A impressão de arquivos de texto ainda não está disponível.';
+  String get printingNotAvailableTxt => 'A impressão de arquivos de texto ainda não está disponível.';
 
   @override
-  String get printingNotAvailableWord =>
-      'A impressão de documentos Word ainda não está disponível.';
+  String get printingNotAvailableWord => 'A impressão de documentos Word ainda não está disponível.';
 
   @override
-  String get couldNotSaveConvertedPdf =>
-      'Não foi possível salvar o PDF convertido.';
+  String get couldNotSaveConvertedPdf => 'Não foi possível salvar o PDF convertido.';
 
   @override
   String get crop => 'Cortar';
@@ -737,23 +705,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get couldNotLoadImage => 'Não foi possível carregar esta imagem.';
 
   @override
-  String get couldNotCropImages =>
-      'Não foi possível cortar as imagens selecionadas.';
+  String get couldNotCropImages => 'Não foi possível cortar as imagens selecionadas.';
 
   @override
   String get couldNotExportDoodle => 'Não foi possível exportar o desenho.';
 
   @override
-  String get couldNotFinishProcessingImages =>
-      'Não foi possível concluir o processamento das imagens.';
+  String get couldNotFinishProcessingImages => 'Não foi possível concluir o processamento das imagens.';
 
   @override
-  String get couldNotOpenDoodleEditor =>
-      'Não foi possível abrir o editor de desenho.';
+  String get couldNotOpenDoodleEditor => 'Não foi possível abrir o editor de desenho.';
 
   @override
-  String get couldNotOpenTextEditor =>
-      'Não foi possível abrir o editor de texto.';
+  String get couldNotOpenTextEditor => 'Não foi possível abrir o editor de texto.';
 
   @override
   String get brushSize => 'Tamanho do pincel';
@@ -765,8 +729,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get discardChangesTitle => 'Descartar alterações?';
 
   @override
-  String get unsavedEditsMessage =>
-      'As alterações do documento não foram salvas.';
+  String get unsavedEditsMessage => 'As alterações do documento não foram salvas.';
 
   @override
   String get splitMethod => 'Método de divisão';
@@ -826,8 +789,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sizeLabel => 'Tamanho';
 
   @override
-  String get pdfNameAlreadyExists =>
-      'Já existe um PDF com este nome. Escolha outro nome.';
+  String get pdfNameAlreadyExists => 'Já existe um PDF com este nome. Escolha outro nome.';
 
   @override
   String get longPressToSort => 'Toque e segure para ordenar manualmente';
@@ -845,8 +807,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editorTips => 'Dicas do editor';
 
   @override
-  String get editorTipsDescription =>
-      'Use a barra de ferramentas para adicionar texto, imagens, anotações à mão livre ou uma assinatura. Toque em um objeto para selecioná-lo, arraste para movê-lo e use a alça do canto para redimensioná-lo. Desfazer e refazer ficam na barra superior. Confirme para criar o PDF.';
+  String get editorTipsDescription => 'Use a barra de ferramentas para adicionar texto, imagens, anotações à mão livre ou uma assinatura. Toque em um objeto para selecioná-lo, arraste para movê-lo e use a alça do canto para redimensioná-lo. Desfazer e refazer ficam na barra superior. Confirme para criar o PDF.';
 
   @override
   String pageOfTotal(int current, int total) {
@@ -862,8 +823,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get wordConversionDisclaimer =>
-      'Texto e parágrafos foram convertidos neste dispositivo. Imagens e layouts complexos podem ser diferentes.';
+  String get wordConversionDisclaimer => 'Texto e parágrafos foram convertidos neste dispositivo. Imagens e layouts complexos podem ser diferentes.';
 
   @override
   String renameFileType(String fileType) {
@@ -929,20 +889,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pdfHasNoPages => 'O PDF não tem páginas';
 
   @override
-  String get pdfPreviewRenderFailed =>
-      'Não foi possível renderizar a pré-visualização do PDF';
+  String get pdfPreviewRenderFailed => 'Não foi possível renderizar a pré-visualização do PDF';
 
   @override
-  String get pdfPreviewEncodeFailed =>
-      'Não foi possível codificar a pré-visualização do PDF';
+  String get pdfPreviewEncodeFailed => 'Não foi possível codificar a pré-visualização do PDF';
 
   @override
-  String get invalidFileNameCharacters =>
-      'O nome do arquivo contém caracteres inválidos';
+  String get invalidFileNameCharacters => 'O nome do arquivo contém caracteres inválidos';
 
   @override
-  String get renameUnavailable =>
-      'A renomeação não está disponível neste dispositivo';
+  String get renameUnavailable => 'A renomeação não está disponível neste dispositivo';
 
   @override
   String get pdfUnavailable => 'O arquivo PDF não está disponível';
@@ -951,12 +907,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get downloadsUnavailable => 'Não foi possível abrir Downloads';
 
   @override
-  String get fileManagerUnavailable =>
-      'O gerenciador de arquivos não está disponível neste dispositivo';
+  String get fileManagerUnavailable => 'O gerenciador de arquivos não está disponível neste dispositivo';
 
   @override
-  String get openFileInAppFailed =>
-      'Não foi possível abrir o arquivo neste aplicativo';
+  String get openFileInAppFailed => 'Não foi possível abrir o arquivo neste aplicativo';
 
   @override
   String get compressionLabel => 'Compressão';
@@ -984,8 +938,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get couldNotAccessStorage =>
-      'Não foi possível acessar o armazenamento.';
+  String get couldNotAccessStorage => 'Não foi possível acessar o armazenamento.';
 
   @override
   String get pdfNoLongerAvailable => 'Este PDF não está mais disponível.';
@@ -994,15 +947,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get unableToOpenThisPdf => 'Não foi possível abrir este PDF.';
 
   @override
-  String get storageAccessNeededToShowPdfs =>
-      'É necessário acessar o armazenamento para exibir PDFs';
+  String get storageAccessNeededToShowPdfs => 'É necessário acessar o armazenamento para exibir PDFs';
 
   @override
   String get noPdfFilesFound => 'Nenhum arquivo PDF encontrado';
 
   @override
-  String get noMatchingPdfsFound =>
-      'Nenhum arquivo PDF correspondente encontrado';
+  String get noMatchingPdfsFound => 'Nenhum arquivo PDF correspondente encontrado';
 
   @override
   String get addedToBookmark => 'Adicionado aos favoritos';
@@ -1032,50 +983,40 @@ class AppLocalizationsPt extends AppLocalizations {
   String get unableToPrintPdf => 'Não foi possível imprimir este PDF.';
 
   @override
-  String get pdfCompressedSavedDownloads =>
-      'PDF compactado e salvo em Downloads com sucesso.';
+  String get pdfCompressedSavedDownloads => 'PDF compactado e salvo em Downloads com sucesso.';
 
   @override
-  String get couldNotSaveCompressedPdf =>
-      'Não foi possível salvar o PDF compactado.';
+  String get couldNotSaveCompressedPdf => 'Não foi possível salvar o PDF compactado.';
 
   @override
-  String get couldNotChooseUnusedFilename =>
-      'Não foi possível escolher um nome de arquivo disponível.';
+  String get couldNotChooseUnusedFilename => 'Não foi possível escolher um nome de arquivo disponível.';
 
   @override
-  String get couldNotSafelyCompressPdf =>
-      'Não foi possível compactar este PDF com segurança. O arquivo original não foi alterado.';
+  String get couldNotSafelyCompressPdf => 'Não foi possível compactar este PDF com segurança. O arquivo original não foi alterado.';
 
   @override
-  String get wordFileAlreadyExists =>
-      'Já existe um arquivo Word com este nome. Escolha outro nome.';
+  String get wordFileAlreadyExists => 'Já existe um arquivo Word com este nome. Escolha outro nome.';
 
   @override
-  String get couldNotSaveWordFile =>
-      'Não foi possível salvar o arquivo Word. Tente novamente.';
+  String get couldNotSaveWordFile => 'Não foi possível salvar o arquivo Word. Tente novamente.';
 
   @override
-  String get savedDocxCouldNotBeVerified =>
-      'Não foi possível verificar o DOCX salvo.';
+  String get savedDocxCouldNotBeVerified => 'Não foi possível verificar o DOCX salvo.';
 
   @override
-  String get notEnoughStorageForWord =>
-      'Não há espaço de armazenamento suficiente para criar o documento Word.';
+  String get notEnoughStorageForWord => 'Não há espaço de armazenamento suficiente para criar o documento Word.';
 
   @override
   String get pdfToWordConversionFailed => 'Falha ao converter PDF para Word.';
 
   @override
-  String get couldNotReadPdfForWord =>
-      'Não foi possível ler este PDF. Ele pode estar danificado ou protegido por senha.';
+  String get couldNotReadPdfForWord => 'Não foi possível ler este PDF. Ele pode estar danificado ou protegido por senha.';
 
   @override
   String get convertingToWord => 'Convertendo para Word...';
 
   @override
-  String get enterPageNumberToJump =>
-      'Digite o número da página para ir até ela';
+  String get enterPageNumberToJump => 'Digite o número da página para ir até ela';
 
   @override
   String pageNumberRange(int count) {
@@ -1086,34 +1027,216 @@ class AppLocalizationsPt extends AppLocalizations {
   String get readingLayoutAndAppearance => 'Layout de leitura e aparência';
 
   @override
-  String get compressionNoReduction =>
-      'Não houve redução significativa no tamanho do arquivo. O PDF pode já estar otimizado ou conter recursos incompatíveis. O arquivo original não foi alterado.';
+  String get compressionNoReduction => 'Não houve redução significativa no tamanho do arquivo. O PDF pode já estar otimizado ou conter recursos incompatíveis. O arquivo original não foi alterado.';
 
   @override
-  String get pptSlidesExportNotice =>
-      'Os slides são exportados como imagens renderizadas. O texto no PDF não pode ser selecionado.';
+  String get pptSlidesExportNotice => 'Os slides são exportados como imagens renderizadas. O texto no PDF não pode ser selecionado.';
 
   @override
-  String get couldNotReadPresentation =>
-      'Não foi possível ler a apresentação selecionada.';
+  String get couldNotReadPresentation => 'Não foi possível ler a apresentação selecionada.';
 
   @override
-  String get passwordProtectedPresentationCannotConvert =>
-      'Apresentações protegidas por senha não podem ser convertidas.';
+  String get passwordProtectedPresentationCannotConvert => 'Apresentações protegidas por senha não podem ser convertidas.';
 
   @override
-  String get couldNotConvertPresentation =>
-      'Não foi possível converter esta apresentação. Tente novamente.';
+  String get couldNotConvertPresentation => 'Não foi possível converter esta apresentação. Tente novamente.';
 
   @override
   String get convertingToPdf => 'Convertendo para PDF...';
 
   @override
-  String get enterSlideNumberToJump =>
-      'Digite o número do slide para ir até ele';
+  String get enterSlideNumberToJump => 'Digite o número do slide para ir até ele';
 
   @override
   String slideNumberRange(int count) {
     return 'Digite o número do slide (de 1 a $count):';
   }
+
+  @override
+  String get unableToReadTextFile => 'Não foi possível ler este arquivo de texto.';
+
+  @override
+  String get continuousVertical => 'Contínuo - vertical';
+
+  @override
+  String get unableToReadRtfFile => 'Não foi possível ler este arquivo RTF.';
+
+  @override
+  String get wordViewerPdfExportNotice => 'Este visualizador exporta páginas renderizadas. O texto no PDF não pode ser selecionado.';
+
+  @override
+  String get couldNotReadWordDocument => 'Não foi possível ler o documento Word selecionado.';
+
+  @override
+  String get passwordProtectedWordCannotConvert => 'Documentos Word protegidos por senha não podem ser convertidos.';
+
+  @override
+  String get couldNotConvertWordDocument => 'Não foi possível converter este documento Word. Tente novamente.';
+
+  @override
+  String galleryImageCount(int count) {
+    return 'Imagens: $count';
+  }
+
+  @override
+  String selectedItemCount(int count) {
+    return 'Selecionados: $count';
+  }
+
+  @override
+  String numberedSignature(int number) {
+    return 'Assinatura $number';
+  }
+
+  @override
+  String get createNewSignature => 'Criar nova assinatura';
+
+  @override
+  String get templateBlank => 'Em branco';
+
+  @override
+  String get templateCornell => 'Cornell';
+
+  @override
+  String get templateNotes => 'Notas';
+
+  @override
+  String get paperLetter => 'Carta';
+
+  @override
+  String get paperLegal => 'Legal';
+
+  @override
+  String pageDimensions(String width, String height) {
+    return '$width × $height mm';
+  }
+
+  @override
+  String get decreasePageCount => 'Diminuir número de páginas';
+
+  @override
+  String get increasePageCount => 'Aumentar número de páginas';
+
+  @override
+  String imageOfTotal(int current, int total) {
+    return 'Imagem $current de $total';
+  }
+
+  @override
+  String get filterOriginal => 'Original';
+
+  @override
+  String get filterAuto => 'Automático';
+
+  @override
+  String get filterDocs => 'Documentos';
+
+  @override
+  String get filterColor => 'Cor';
+
+  @override
+  String get filterImage => 'Imagem';
+
+  @override
+  String get filterSuper => 'Super';
+
+  @override
+  String get filterEnhance => 'Melhorar';
+
+  @override
+  String get filterEnhance2 => 'Melhorar 2';
+
+  @override
+  String get filterBlackWhite => 'Preto e branco';
+
+  @override
+  String get filterBlackWhite2 => 'Preto e branco 2';
+
+  @override
+  String get filterGray => 'Cinza';
+
+  @override
+  String get filterInvert => 'Inverter';
+
+  @override
+  String get couldNotProcessImage => 'Não foi possível processar esta imagem.';
+
+  @override
+  String get couldNotLoadGalleryImages => 'Não foi possível carregar as imagens. Verifique o acesso às fotos e tente novamente.';
+
+  @override
+  String get closeAlbums => 'Fechar álbuns';
+
+  @override
+  String get allImages => 'Todas as imagens';
+
+  @override
+  String get deselectAll => 'Desmarcar tudo';
+
+  @override
+  String get selectAll => 'Selecionar tudo';
+
+  @override
+  String get noImagesInAlbum => 'Nenhuma imagem neste álbum';
+
+  @override
+  String get deselectImage => 'Desmarcar imagem';
+
+  @override
+  String get selectImage => 'Selecionar imagem';
+
+  @override
+  String albumImagePosition(String album, int position, int total) {
+    return '$album ($position/$total)';
+  }
+
+  @override
+  String get invalidPageOrder => 'A ordem das páginas selecionada é inválida.';
+
+  @override
+  String get couldNotSafelyReorderPdf => 'Não foi possível reordenar este PDF com segurança. O original não foi alterado.';
+
+  @override
+  String get couldNotSavePdf => 'Não foi possível salvar o PDF. Tente novamente.';
+
+  @override
+  String brushSizeValue(String size) {
+    return 'Pincel $size';
+  }
+
+  @override
+  String eraserSizeValue(String size) {
+    return 'Borracha $size';
+  }
+
+  @override
+  String get eraserActive => 'Borracha ativa';
+
+  @override
+  String get pdfAnnotatedSuccessfully => 'PDF anotado com sucesso.';
+
+  @override
+  String get addAnnotationBeforeSaving => 'Adicione uma anotação antes de salvar.';
+
+  @override
+  String get pdfPagesChangedDuringAnnotation => 'As páginas do PDF mudaram enquanto o editor de anotações estava aberto.';
+
+  @override
+  String couldNotLoadPdfPage(int page) {
+    return 'Não foi possível carregar a página $page do PDF.';
+  }
+
+  @override
+  String couldNotFinalizePdfPage(int page) {
+    return 'Não foi possível finalizar a página $page.';
+  }
+
+  @override
+  String get couldNotSafelySaveAnnotatedPdf => 'Não foi possível salvar o PDF anotado. O original não foi alterado.';
+
+  @override
+  String get switchToNavigationMode => 'Mudar para o modo de navegação';
+
+  @override
+  String get switchToDrawingMode => 'Mudar para o modo de desenho';
 }

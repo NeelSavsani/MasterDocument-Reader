@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -118,15 +117,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get permissionRequiredTitle => 'الإذن مطلوب';
 
   @override
-  String get permissionRequiredBodyBefore =>
-      'لقراءة المستندات وتحريرها على جهازك، يرجى السماح لتطبيق ';
+  String get permissionRequiredBodyBefore => 'لقراءة المستندات وتحريرها على جهازك، يرجى السماح لتطبيق ';
 
   @override
   String get permissionRequiredBodyAfter => ' بالوصول إلى جميع ملفاتك';
 
   @override
-  String get couldNotOpenPermissionSettings =>
-      'تعذر فتح إعدادات أذونات Android';
+  String get couldNotOpenPermissionSettings => 'تعذر فتح إعدادات أذونات Android';
 
   @override
   String get languageTitle => 'اللغة';
@@ -159,8 +156,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get translationPartial => 'ترجمة جزئية (الرجوع إلى الإنجليزية)';
 
   @override
-  String get translationAwaiting =>
-      'الرجوع إلى الإنجليزية (الترجمة قيد الانتظار)';
+  String get translationAwaiting => 'الرجوع إلى الإنجليزية (الترجمة قيد الانتظار)';
 
   @override
   String translationAwaitingNotice(String language) {
@@ -191,19 +187,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get waitingForStorageAccess => 'في انتظار إذن التخزين…';
 
   @override
-  String get allowStorageAccessToCount =>
-      'اسمح بالوصول إلى التخزين لعد الملفات';
+  String get allowStorageAccessToCount => 'اسمح بالوصول إلى التخزين لعد الملفات';
 
   @override
   String get cameraPermissionRequired => 'إذن الكاميرا مطلوب';
 
   @override
-  String get cameraPermissionMessage =>
-      'اسمح بالوصول إلى الكاميرا في الإعدادات لمسح المستندات.';
+  String get cameraPermissionMessage => 'اسمح بالوصول إلى الكاميرا في الإعدادات لمسح المستندات.';
 
   @override
-  String get cameraAccessNeeded =>
-      'الوصول إلى الكاميرا مطلوب لمسح المستندات ضوئيًا.';
+  String get cameraAccessNeeded => 'الوصول إلى الكاميرا مطلوب لمسح المستندات ضوئيًا.';
 
   @override
   String get couldNotOpenCamera => 'تعذر فتح الكاميرا. حاول مرة أخرى.';
@@ -305,8 +298,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sortDescending => 'تنازلي';
 
   @override
-  String get storageAccessNeededToShowFiles =>
-      'الوصول إلى التخزين مطلوب لعرض الملفات';
+  String get storageAccessNeededToShowFiles => 'الوصول إلى التخزين مطلوب لعرض الملفات';
 
   @override
   String get waitingForAccess => 'في انتظار الإذن…';
@@ -332,8 +324,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get clearSearch => 'مسح البحث';
 
   @override
-  String get storageAccessNeededToSearch =>
-      'الوصول إلى التخزين مطلوب للبحث عن الملفات';
+  String get storageAccessNeededToSearch => 'الوصول إلى التخزين مطلوب للبحث عن الملفات';
 
   @override
   String get noFilesFound => 'لم يتم العثور على ملفات';
@@ -348,8 +339,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get internalStorage => 'التخزين الداخلي';
 
   @override
-  String get storageAccessNeededDirectories =>
-      'الوصول إلى التخزين مطلوب لعرض المجلدات';
+  String get storageAccessNeededDirectories => 'الوصول إلى التخزين مطلوب لعرض المجلدات';
 
   @override
   String get noMatchingFoldersOrFiles => 'لا توجد مجلدات أو ملفات مطابقة';
@@ -406,12 +396,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get applyTheme => 'تطبيق المظهر';
 
   @override
-  String get unableOpenFileAccessSettings =>
-      'تعذر فتح إعدادات الوصول إلى ملفات Android.';
+  String get unableOpenFileAccessSettings => 'تعذر فتح إعدادات الوصول إلى ملفات Android.';
 
   @override
-  String get noEmailAppAvailable =>
-      'لا يوجد تطبيق بريد إلكتروني متاح على هذا الجهاز.';
+  String get noEmailAppAvailable => 'لا يوجد تطبيق بريد إلكتروني متاح على هذا الجهاز.';
 
   @override
   String get unableOpenEmailApp => 'تعذر فتح تطبيق البريد الإلكتروني.';
@@ -432,12 +420,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get couldNotAccessDeviceFiles => 'تعذر الوصول إلى ملفات الجهاز.';
 
   @override
-  String get couldNotScanEditableText =>
-      'تعذر فحص ملف PDF هذا للعثور على نص قابل للتعديل.';
+  String get couldNotScanEditableText => 'تعذر فحص ملف PDF هذا للعثور على نص قابل للتعديل.';
 
   @override
-  String get noEditingTextFound =>
-      'لم يتم العثور على نص قابل للتعديل. يرجى اختيار ملف آخر';
+  String get noEditingTextFound => 'لم يتم العثور على نص قابل للتعديل. يرجى اختيار ملف آخر';
 
   @override
   String get couldNotOpenManagePages => 'تعذر فتح ملف PDF هذا لإدارة الصفحات.';
@@ -681,8 +667,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get printingNotAvailableExcel => 'طباعة ملفات Excel غير متوفرة بعد.';
 
   @override
-  String get printingNotAvailablePpt =>
-      'طباعة ملفات PowerPoint غير متوفرة بعد.';
+  String get printingNotAvailablePpt => 'طباعة ملفات PowerPoint غير متوفرة بعد.';
 
   @override
   String get printingNotAvailableTxt => 'طباعة الملفات النصية غير متوفرة بعد.';
@@ -804,8 +789,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sizeLabel => 'الحجم';
 
   @override
-  String get pdfNameAlreadyExists =>
-      'يوجد ملف PDF بهذا الاسم بالفعل. اختر اسمًا آخر.';
+  String get pdfNameAlreadyExists => 'يوجد ملف PDF بهذا الاسم بالفعل. اختر اسمًا آخر.';
 
   @override
   String get longPressToSort => 'اضغط مطولاً للترتيب يدويًا';
@@ -823,8 +807,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editorTips => 'نصائح المحرر';
 
   @override
-  String get editorTipsDescription =>
-      'استخدم شريط الأدوات لإضافة نص أو صور أو تعليقات حرة أو توقيع. اضغط على عنصر لتحديده، واسحبه لتحريكه، واستخدم مقبض الزاوية لتغيير حجمه. يوجد التراجع والإعادة في الشريط العلوي. أكّد لإنشاء ملف PDF.';
+  String get editorTipsDescription => 'استخدم شريط الأدوات لإضافة نص أو صور أو تعليقات حرة أو توقيع. اضغط على عنصر لتحديده، واسحبه لتحريكه، واستخدم مقبض الزاوية لتغيير حجمه. يوجد التراجع والإعادة في الشريط العلوي. أكّد لإنشاء ملف PDF.';
 
   @override
   String pageOfTotal(int current, int total) {
@@ -840,8 +823,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get wordConversionDisclaimer =>
-      'تم تحويل النص والفقرات على هذا الجهاز. قد تختلف الصور والتخطيطات المعقدة.';
+  String get wordConversionDisclaimer => 'تم تحويل النص والفقرات على هذا الجهاز. قد تختلف الصور والتخطيطات المعقدة.';
 
   @override
   String renameFileType(String fileType) {
@@ -965,8 +947,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unableToOpenThisPdf => 'تعذر فتح ملف PDF هذا.';
 
   @override
-  String get storageAccessNeededToShowPdfs =>
-      'يلزم الوصول إلى مساحة التخزين لعرض ملفات PDF';
+  String get storageAccessNeededToShowPdfs => 'يلزم الوصول إلى مساحة التخزين لعرض ملفات PDF';
 
   @override
   String get noPdfFilesFound => 'لم يتم العثور على ملفات PDF';
@@ -1002,8 +983,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unableToPrintPdf => 'تعذر طباعة ملف PDF هذا.';
 
   @override
-  String get pdfCompressedSavedDownloads =>
-      'تم ضغط ملف PDF وحفظه في التنزيلات.';
+  String get pdfCompressedSavedDownloads => 'تم ضغط ملف PDF وحفظه في التنزيلات.';
 
   @override
   String get couldNotSaveCompressedPdf => 'تعذر حفظ ملف PDF المضغوط.';
@@ -1012,12 +992,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get couldNotChooseUnusedFilename => 'تعذر اختيار اسم ملف غير مستخدم.';
 
   @override
-  String get couldNotSafelyCompressPdf =>
-      'تعذر ضغط ملف PDF هذا بأمان. لم يتم تغيير الملف الأصلي.';
+  String get couldNotSafelyCompressPdf => 'تعذر ضغط ملف PDF هذا بأمان. لم يتم تغيير الملف الأصلي.';
 
   @override
-  String get wordFileAlreadyExists =>
-      'يوجد ملف Word بهذا الاسم بالفعل. اختر اسمًا آخر.';
+  String get wordFileAlreadyExists => 'يوجد ملف Word بهذا الاسم بالفعل. اختر اسمًا آخر.';
 
   @override
   String get couldNotSaveWordFile => 'تعذر حفظ ملف Word. حاول مرة أخرى.';
@@ -1026,15 +1004,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get savedDocxCouldNotBeVerified => 'تعذر التحقق من ملف DOCX المحفوظ.';
 
   @override
-  String get notEnoughStorageForWord =>
-      'لا توجد مساحة تخزين كافية لإنشاء مستند Word.';
+  String get notEnoughStorageForWord => 'لا توجد مساحة تخزين كافية لإنشاء مستند Word.';
 
   @override
   String get pdfToWordConversionFailed => 'فشل تحويل PDF إلى Word.';
 
   @override
-  String get couldNotReadPdfForWord =>
-      'تعذرت قراءة ملف PDF هذا. قد يكون تالفًا أو محميًا بكلمة مرور.';
+  String get couldNotReadPdfForWord => 'تعذرت قراءة ملف PDF هذا. قد يكون تالفًا أو محميًا بكلمة مرور.';
 
   @override
   String get convertingToWord => 'جارٍ التحويل إلى Word...';
@@ -1051,23 +1027,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get readingLayoutAndAppearance => 'تخطيط القراءة والمظهر';
 
   @override
-  String get compressionNoReduction =>
-      'لم يتحقق تقليل ملحوظ لحجم الملف. قد يكون PDF محسّنًا بالفعل أو يحتوي على ميزات غير مدعومة. لم يتم تغيير الملف الأصلي.';
+  String get compressionNoReduction => 'لم يتحقق تقليل ملحوظ لحجم الملف. قد يكون PDF محسّنًا بالفعل أو يحتوي على ميزات غير مدعومة. لم يتم تغيير الملف الأصلي.';
 
   @override
-  String get pptSlidesExportNotice =>
-      'يتم تصدير الشرائح كصور معروضة. لا يمكن تحديد النص في ملف PDF.';
+  String get pptSlidesExportNotice => 'يتم تصدير الشرائح كصور معروضة. لا يمكن تحديد النص في ملف PDF.';
 
   @override
   String get couldNotReadPresentation => 'تعذرت قراءة العرض التقديمي المحدد.';
 
   @override
-  String get passwordProtectedPresentationCannotConvert =>
-      'لا يمكن تحويل العروض التقديمية المحمية بكلمة مرور.';
+  String get passwordProtectedPresentationCannotConvert => 'لا يمكن تحويل العروض التقديمية المحمية بكلمة مرور.';
 
   @override
-  String get couldNotConvertPresentation =>
-      'تعذر تحويل هذا العرض التقديمي. حاول مرة أخرى.';
+  String get couldNotConvertPresentation => 'تعذر تحويل هذا العرض التقديمي. حاول مرة أخرى.';
 
   @override
   String get convertingToPdf => 'جارٍ التحويل إلى PDF...';
@@ -1079,4 +1051,192 @@ class AppLocalizationsAr extends AppLocalizations {
   String slideNumberRange(int count) {
     return 'أدخل رقم الشريحة (من 1 إلى $count):';
   }
+
+  @override
+  String get unableToReadTextFile => 'تعذر قراءة هذا الملف النصي.';
+
+  @override
+  String get continuousVertical => 'مستمر - عمودي';
+
+  @override
+  String get unableToReadRtfFile => 'تعذرت قراءة ملف RTF هذا.';
+
+  @override
+  String get wordViewerPdfExportNotice => 'يصدر هذا العارض الصفحات كصور معروضة. لا يمكن تحديد النص في ملف PDF.';
+
+  @override
+  String get couldNotReadWordDocument => 'تعذرت قراءة مستند Word المحدد.';
+
+  @override
+  String get passwordProtectedWordCannotConvert => 'لا يمكن تحويل مستندات Word المحمية بكلمة مرور.';
+
+  @override
+  String get couldNotConvertWordDocument => 'تعذر تحويل مستند Word هذا. حاول مرة أخرى.';
+
+  @override
+  String galleryImageCount(int count) {
+    return 'الصور: $count';
+  }
+
+  @override
+  String selectedItemCount(int count) {
+    return 'المحدد: $count';
+  }
+
+  @override
+  String numberedSignature(int number) {
+    return 'التوقيع $number';
+  }
+
+  @override
+  String get createNewSignature => 'إنشاء توقيع جديد';
+
+  @override
+  String get templateBlank => 'فارغ';
+
+  @override
+  String get templateCornell => 'كورنييل';
+
+  @override
+  String get templateNotes => 'ملاحظات';
+
+  @override
+  String get paperLetter => 'رسالة أمريكي';
+
+  @override
+  String get paperLegal => 'قانوني أمريكي';
+
+  @override
+  String pageDimensions(String width, String height) {
+    return '$width × $height مم';
+  }
+
+  @override
+  String get decreasePageCount => 'تقليل عدد الصفحات';
+
+  @override
+  String get increasePageCount => 'زيادة عدد الصفحات';
+
+  @override
+  String imageOfTotal(int current, int total) {
+    return 'الصورة $current من $total';
+  }
+
+  @override
+  String get filterOriginal => 'الأصلي';
+
+  @override
+  String get filterAuto => 'تلقائي';
+
+  @override
+  String get filterDocs => 'مستندات';
+
+  @override
+  String get filterColor => 'ألوان';
+
+  @override
+  String get filterImage => 'صورة';
+
+  @override
+  String get filterSuper => 'فائق';
+
+  @override
+  String get filterEnhance => 'تحسين';
+
+  @override
+  String get filterEnhance2 => 'تحسين 2';
+
+  @override
+  String get filterBlackWhite => 'أبيض وأسود';
+
+  @override
+  String get filterBlackWhite2 => 'أبيض وأسود 2';
+
+  @override
+  String get filterGray => 'رمادي';
+
+  @override
+  String get filterInvert => 'عكس';
+
+  @override
+  String get couldNotProcessImage => 'تعذرت معالجة هذه الصورة.';
+
+  @override
+  String get couldNotLoadGalleryImages => 'تعذر تحميل الصور. تحقق من إذن الوصول إلى الصور وحاول مجددًا.';
+
+  @override
+  String get closeAlbums => 'إغلاق الألبومات';
+
+  @override
+  String get allImages => 'كل الصور';
+
+  @override
+  String get deselectAll => 'إلغاء تحديد الكل';
+
+  @override
+  String get selectAll => 'تحديد الكل';
+
+  @override
+  String get noImagesInAlbum => 'لا توجد صور في هذا الألبوم';
+
+  @override
+  String get deselectImage => 'إلغاء تحديد الصورة';
+
+  @override
+  String get selectImage => 'تحديد الصورة';
+
+  @override
+  String albumImagePosition(String album, int position, int total) {
+    return '$album ($position/$total)';
+  }
+
+  @override
+  String get invalidPageOrder => 'ترتيب الصفحات المحدد غير صالح.';
+
+  @override
+  String get couldNotSafelyReorderPdf => 'تعذرت إعادة ترتيب صفحات PDF بأمان. لم يتغير الملف الأصلي.';
+
+  @override
+  String get couldNotSavePdf => 'تعذر حفظ PDF. حاول مجددًا.';
+
+  @override
+  String brushSizeValue(String size) {
+    return 'الفرشاة $size';
+  }
+
+  @override
+  String eraserSizeValue(String size) {
+    return 'الممحاة $size';
+  }
+
+  @override
+  String get eraserActive => 'الممحاة نشطة';
+
+  @override
+  String get pdfAnnotatedSuccessfully => 'تمت إضافة التعليقات إلى PDF بنجاح.';
+
+  @override
+  String get addAnnotationBeforeSaving => 'أضف تعليقًا توضيحيًا قبل الحفظ.';
+
+  @override
+  String get pdfPagesChangedDuringAnnotation => 'تغيرت صفحات PDF أثناء فتح محرر التعليقات التوضيحية.';
+
+  @override
+  String couldNotLoadPdfPage(int page) {
+    return 'تعذر تحميل صفحة PDF رقم $page.';
+  }
+
+  @override
+  String couldNotFinalizePdfPage(int page) {
+    return 'تعذر إنهاء الصفحة $page.';
+  }
+
+  @override
+  String get couldNotSafelySaveAnnotatedPdf => 'تعذر حفظ PDF المشروح. لم يتغير الملف الأصلي.';
+
+  @override
+  String get switchToNavigationMode => 'التبديل إلى وضع التنقل';
+
+  @override
+  String get switchToDrawingMode => 'التبديل إلى وضع الرسم';
 }

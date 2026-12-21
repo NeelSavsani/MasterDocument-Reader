@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -194,8 +193,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cameraPermissionRequired => 'カメラの権限が必要です';
 
   @override
-  String get cameraPermissionMessage =>
-      'ドキュメントをスキャンするには、設定でカメラへのアクセスを許可してください。';
+  String get cameraPermissionMessage => 'ドキュメントをスキャンするには、設定でカメラへのアクセスを許可してください。';
 
   @override
   String get cameraAccessNeeded => 'ドキュメントのスキャンにはカメラアクセスが必要です。';
@@ -809,8 +807,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get editorTips => '編集のヒント';
 
   @override
-  String get editorTipsDescription =>
-      'ツールバーからテキスト、画像、フリーハンド注釈、署名を追加できます。オブジェクトをタップして選択し、ドラッグして移動、角のハンドルでサイズを変更します。元に戻す／やり直しは上部バーにあります。確認してPDFを作成します。';
+  String get editorTipsDescription => 'ツールバーからテキスト、画像、フリーハンド注釈、署名を追加できます。オブジェクトをタップして選択し、ドラッグして移動、角のハンドルでサイズを変更します。元に戻す／やり直しは上部バーにあります。確認してPDFを作成します。';
 
   @override
   String pageOfTotal(int current, int total) {
@@ -826,8 +823,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get wordConversionDisclaimer =>
-      'テキストと段落はこの端末で変換されました。画像や複雑なレイアウトは異なる場合があります。';
+  String get wordConversionDisclaimer => 'テキストと段落はこの端末で変換されました。画像や複雑なレイアウトは異なる場合があります。';
 
   @override
   String renameFileType(String fileType) {
@@ -996,8 +992,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get couldNotChooseUnusedFilename => '未使用の出力ファイル名を選択できませんでした。';
 
   @override
-  String get couldNotSafelyCompressPdf =>
-      'このPDFを安全に圧縮できませんでした。元のファイルは変更されていません。';
+  String get couldNotSafelyCompressPdf => 'このPDFを安全に圧縮できませんでした。元のファイルは変更されていません。';
 
   @override
   String get wordFileAlreadyExists => '同じ名前のWordファイルが既にあります。別の名前を選択してください。';
@@ -1015,8 +1010,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pdfToWordConversionFailed => 'PDFからWordへの変換に失敗しました。';
 
   @override
-  String get couldNotReadPdfForWord =>
-      'このPDFを読み取れませんでした。破損しているか、パスワードで保護されている可能性があります。';
+  String get couldNotReadPdfForWord => 'このPDFを読み取れませんでした。破損しているか、パスワードで保護されている可能性があります。';
 
   @override
   String get convertingToWord => 'Wordに変換中...';
@@ -1033,23 +1027,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get readingLayoutAndAppearance => '閲覧レイアウトと表示';
 
   @override
-  String get compressionNoReduction =>
-      'ファイルサイズを十分に削減できませんでした。PDFは既に最適化されているか、未対応の機能を含んでいる可能性があります。元のファイルは変更されていません。';
+  String get compressionNoReduction => 'ファイルサイズを十分に削減できませんでした。PDFは既に最適化されているか、未対応の機能を含んでいる可能性があります。元のファイルは変更されていません。';
 
   @override
-  String get pptSlidesExportNotice =>
-      'スライドはレンダリング画像として書き出されます。PDF内のテキストは選択できません。';
+  String get pptSlidesExportNotice => 'スライドはレンダリング画像として書き出されます。PDF内のテキストは選択できません。';
 
   @override
   String get couldNotReadPresentation => '選択したプレゼンテーションを読み取れません。';
 
   @override
-  String get passwordProtectedPresentationCannotConvert =>
-      'パスワードで保護されたプレゼンテーションは変換できません。';
+  String get passwordProtectedPresentationCannotConvert => 'パスワードで保護されたプレゼンテーションは変換できません。';
 
   @override
-  String get couldNotConvertPresentation =>
-      'このプレゼンテーションを変換できませんでした。もう一度お試しください。';
+  String get couldNotConvertPresentation => 'このプレゼンテーションを変換できませんでした。もう一度お試しください。';
 
   @override
   String get convertingToPdf => 'PDFに変換中...';
@@ -1061,4 +1051,192 @@ class AppLocalizationsJa extends AppLocalizations {
   String slideNumberRange(int count) {
     return 'スライド番号を入力（1～$count）：';
   }
+
+  @override
+  String get unableToReadTextFile => 'このテキストファイルを読み取れませんでした。';
+
+  @override
+  String get continuousVertical => '連続 - 縦';
+
+  @override
+  String get unableToReadRtfFile => 'このRTFファイルを読み取れませんでした。';
+
+  @override
+  String get wordViewerPdfExportNotice => 'このビューアはページをレンダリング画像として書き出します。PDF内のテキストは選択できません。';
+
+  @override
+  String get couldNotReadWordDocument => '選択したWord文書を読み取れません。';
+
+  @override
+  String get passwordProtectedWordCannotConvert => 'パスワードで保護されたWord文書は変換できません。';
+
+  @override
+  String get couldNotConvertWordDocument => 'このWord文書を変換できませんでした。もう一度お試しください。';
+
+  @override
+  String galleryImageCount(int count) {
+    return '画像数：$count';
+  }
+
+  @override
+  String selectedItemCount(int count) {
+    return '選択数：$count';
+  }
+
+  @override
+  String numberedSignature(int number) {
+    return '署名 $number';
+  }
+
+  @override
+  String get createNewSignature => '新しい署名を作成';
+
+  @override
+  String get templateBlank => '白紙';
+
+  @override
+  String get templateCornell => 'コーネル';
+
+  @override
+  String get templateNotes => 'ノート';
+
+  @override
+  String get paperLetter => 'レター';
+
+  @override
+  String get paperLegal => 'リーガル';
+
+  @override
+  String pageDimensions(String width, String height) {
+    return '$width × $height mm';
+  }
+
+  @override
+  String get decreasePageCount => 'ページ数を減らす';
+
+  @override
+  String get increasePageCount => 'ページ数を増やす';
+
+  @override
+  String imageOfTotal(int current, int total) {
+    return '画像 $current / $total';
+  }
+
+  @override
+  String get filterOriginal => '元画像';
+
+  @override
+  String get filterAuto => '自動';
+
+  @override
+  String get filterDocs => '文書';
+
+  @override
+  String get filterColor => 'カラー';
+
+  @override
+  String get filterImage => '画像';
+
+  @override
+  String get filterSuper => 'スーパー';
+
+  @override
+  String get filterEnhance => '補正';
+
+  @override
+  String get filterEnhance2 => '補正 2';
+
+  @override
+  String get filterBlackWhite => '白黒';
+
+  @override
+  String get filterBlackWhite2 => '白黒 2';
+
+  @override
+  String get filterGray => 'グレー';
+
+  @override
+  String get filterInvert => '反転';
+
+  @override
+  String get couldNotProcessImage => 'この画像を処理できませんでした。';
+
+  @override
+  String get couldNotLoadGalleryImages => '画像を読み込めませんでした。写真へのアクセス権を確認して、もう一度お試しください。';
+
+  @override
+  String get closeAlbums => 'アルバムを閉じる';
+
+  @override
+  String get allImages => 'すべての画像';
+
+  @override
+  String get deselectAll => 'すべて選択解除';
+
+  @override
+  String get selectAll => 'すべて選択';
+
+  @override
+  String get noImagesInAlbum => 'このアルバムに画像はありません';
+
+  @override
+  String get deselectImage => '画像の選択を解除';
+
+  @override
+  String get selectImage => '画像を選択';
+
+  @override
+  String albumImagePosition(String album, int position, int total) {
+    return '$album（$position/$total）';
+  }
+
+  @override
+  String get invalidPageOrder => '選択したページの順序が無効です。';
+
+  @override
+  String get couldNotSafelyReorderPdf => 'このPDFのページを安全に並べ替えられませんでした。元のファイルは変更されていません。';
+
+  @override
+  String get couldNotSavePdf => 'PDFを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String brushSizeValue(String size) {
+    return 'ブラシ $size';
+  }
+
+  @override
+  String eraserSizeValue(String size) {
+    return '消しゴム $size';
+  }
+
+  @override
+  String get eraserActive => '消しゴムが有効';
+
+  @override
+  String get pdfAnnotatedSuccessfully => 'PDFに注釈を正常に保存しました。';
+
+  @override
+  String get addAnnotationBeforeSaving => '保存する前に注釈を追加してください。';
+
+  @override
+  String get pdfPagesChangedDuringAnnotation => '注釈エディターを開いている間にPDFのページが変更されました。';
+
+  @override
+  String couldNotLoadPdfPage(int page) {
+    return 'PDFの $page ページを読み込めませんでした。';
+  }
+
+  @override
+  String couldNotFinalizePdfPage(int page) {
+    return '$page ページを確定できませんでした。';
+  }
+
+  @override
+  String get couldNotSafelySaveAnnotatedPdf => '注釈付きPDFを保存できませんでした。元のファイルは変更されていません。';
+
+  @override
+  String get switchToNavigationMode => 'ナビゲーションモードに切り替え';
+
+  @override
+  String get switchToDrawingMode => '描画モードに切り替え';
 }

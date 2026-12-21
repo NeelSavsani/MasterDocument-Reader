@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -118,15 +117,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get permissionRequiredTitle => 'Izin Diperlukan';
 
   @override
-  String get permissionRequiredBodyBefore =>
-      'Untuk membaca dan mengedit dokumen di perangkat Anda, izinkan ';
+  String get permissionRequiredBodyBefore => 'Untuk membaca dan mengedit dokumen di perangkat Anda, izinkan ';
 
   @override
   String get permissionRequiredBodyAfter => ' untuk mengakses semua file Anda';
 
   @override
-  String get couldNotOpenPermissionSettings =>
-      'Tidak dapat membuka pengaturan izin Android';
+  String get couldNotOpenPermissionSettings => 'Tidak dapat membuka pengaturan izin Android';
 
   @override
   String get languageTitle => 'Bahasa';
@@ -190,19 +187,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get waitingForStorageAccess => 'Menunggu akses penyimpanan…';
 
   @override
-  String get allowStorageAccessToCount =>
-      'Izinkan akses penyimpanan untuk menghitung file';
+  String get allowStorageAccessToCount => 'Izinkan akses penyimpanan untuk menghitung file';
 
   @override
   String get cameraPermissionRequired => 'Izin kamera diperlukan';
 
   @override
-  String get cameraPermissionMessage =>
-      'Izinkan akses kamera di Pengaturan untuk memindai dokumen.';
+  String get cameraPermissionMessage => 'Izinkan akses kamera di Pengaturan untuk memindai dokumen.';
 
   @override
-  String get cameraAccessNeeded =>
-      'Akses kamera diperlukan untuk memindai dokumen.';
+  String get cameraAccessNeeded => 'Akses kamera diperlukan untuk memindai dokumen.';
 
   @override
   String get couldNotOpenCamera => 'Tidak dapat membuka kamera. Coba lagi.';
@@ -304,8 +298,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get sortDescending => 'Turun';
 
   @override
-  String get storageAccessNeededToShowFiles =>
-      'Akses penyimpanan diperlukan untuk menampilkan file';
+  String get storageAccessNeededToShowFiles => 'Akses penyimpanan diperlukan untuk menampilkan file';
 
   @override
   String get waitingForAccess => 'Menunggu akses…';
@@ -331,8 +324,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get clearSearch => 'Hapus pencarian';
 
   @override
-  String get storageAccessNeededToSearch =>
-      'Akses penyimpanan diperlukan untuk mencari file';
+  String get storageAccessNeededToSearch => 'Akses penyimpanan diperlukan untuk mencari file';
 
   @override
   String get noFilesFound => 'File tidak ditemukan';
@@ -347,12 +339,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get internalStorage => 'Penyimpanan Internal';
 
   @override
-  String get storageAccessNeededDirectories =>
-      'Akses penyimpanan diperlukan untuk menampilkan folder';
+  String get storageAccessNeededDirectories => 'Akses penyimpanan diperlukan untuk menampilkan folder';
 
   @override
-  String get noMatchingFoldersOrFiles =>
-      'Tidak ada folder atau file yang cocok';
+  String get noMatchingFoldersOrFiles => 'Tidak ada folder atau file yang cocok';
 
   @override
   String get emptyDirectory => 'Tidak ada folder atau dokumen di sini';
@@ -406,12 +396,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get applyTheme => 'Terapkan tema';
 
   @override
-  String get unableOpenFileAccessSettings =>
-      'Tidak dapat membuka pengaturan akses file Android.';
+  String get unableOpenFileAccessSettings => 'Tidak dapat membuka pengaturan akses file Android.';
 
   @override
-  String get noEmailAppAvailable =>
-      'Tidak ada aplikasi email di perangkat ini.';
+  String get noEmailAppAvailable => 'Tidak ada aplikasi email di perangkat ini.';
 
   @override
   String get unableOpenEmailApp => 'Tidak dapat membuka aplikasi email.';
@@ -429,35 +417,28 @@ class AppLocalizationsId extends AppLocalizations {
   String get searchPowerPointFiles => 'Cari file PowerPoint';
 
   @override
-  String get couldNotAccessDeviceFiles =>
-      'Tidak dapat mengakses file perangkat.';
+  String get couldNotAccessDeviceFiles => 'Tidak dapat mengakses file perangkat.';
 
   @override
-  String get couldNotScanEditableText =>
-      'Tidak dapat memindai teks yang dapat diedit pada PDF ini.';
+  String get couldNotScanEditableText => 'Tidak dapat memindai teks yang dapat diedit pada PDF ini.';
 
   @override
-  String get noEditingTextFound =>
-      'Teks yang dapat diedit tidak ditemukan. Pilih file lain';
+  String get noEditingTextFound => 'Teks yang dapat diedit tidak ditemukan. Pilih file lain';
 
   @override
-  String get couldNotOpenManagePages =>
-      'Tidak dapat membuka PDF ini untuk mengelola halaman.';
+  String get couldNotOpenManagePages => 'Tidak dapat membuka PDF ini untuk mengelola halaman.';
 
   @override
-  String get couldNotOpenAnnotate =>
-      'Tidak dapat membuka PDF ini untuk anotasi.';
+  String get couldNotOpenAnnotate => 'Tidak dapat membuka PDF ini untuk anotasi.';
 
   @override
-  String get couldNotOpenFillSign =>
-      'Tidak dapat membuka PDF ini untuk diisi & ditandatangani.';
+  String get couldNotOpenFillSign => 'Tidak dapat membuka PDF ini untuk diisi & ditandatangani.';
 
   @override
   String get couldNotOpenAddText => 'Tidak dapat membuka PDF ini untuk diedit.';
 
   @override
-  String get pdfPagesUpdatedNotice =>
-      'Halaman PDF diperbarui dan disimpan di Unduhan.';
+  String get pdfPagesUpdatedNotice => 'Halaman PDF diperbarui dan disimpan di Unduhan.';
 
   @override
   String get fileName => 'Nama File';
@@ -529,8 +510,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get pdfEditedSuccessfully => 'PDF berhasil diedit';
 
   @override
-  String get pdfFilledSignedSuccessfully =>
-      'PDF berhasil diisi & ditandatangani';
+  String get pdfFilledSignedSuccessfully => 'PDF berhasil diisi & ditandatangani';
 
   @override
   String get enterText => 'Masukkan teks';
@@ -593,8 +573,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get fixedRange => 'Rentang tetap';
 
   @override
-  String get fixedRangeSubtitle =>
-      'Pisahkan berdasarkan interval halaman tetap';
+  String get fixedRangeSubtitle => 'Pisahkan berdasarkan interval halaman tetap';
 
   @override
   String get addPdfs => 'Tambah PDF';
@@ -685,23 +664,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get sharingNotAvailablePdf => 'Berbagi PDF tersedia di Android.';
 
   @override
-  String get printingNotAvailableExcel =>
-      'Pencetakan file Excel belum tersedia.';
+  String get printingNotAvailableExcel => 'Pencetakan file Excel belum tersedia.';
 
   @override
-  String get printingNotAvailablePpt =>
-      'Pencetakan file PowerPoint belum tersedia.';
+  String get printingNotAvailablePpt => 'Pencetakan file PowerPoint belum tersedia.';
 
   @override
   String get printingNotAvailableTxt => 'Pencetakan file teks belum tersedia.';
 
   @override
-  String get printingNotAvailableWord =>
-      'Pencetakan dokumen Word belum tersedia.';
+  String get printingNotAvailableWord => 'Pencetakan dokumen Word belum tersedia.';
 
   @override
-  String get couldNotSaveConvertedPdf =>
-      'Tidak dapat menyimpan PDF hasil konversi.';
+  String get couldNotSaveConvertedPdf => 'Tidak dapat menyimpan PDF hasil konversi.';
 
   @override
   String get crop => 'Potong';
@@ -736,8 +711,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get couldNotExportDoodle => 'Tidak dapat mengekspor coretan.';
 
   @override
-  String get couldNotFinishProcessingImages =>
-      'Tidak dapat menyelesaikan pemrosesan gambar.';
+  String get couldNotFinishProcessingImages => 'Tidak dapat menyelesaikan pemrosesan gambar.';
 
   @override
   String get couldNotOpenDoodleEditor => 'Tidak dapat membuka editor coretan.';
@@ -815,19 +789,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get sizeLabel => 'Ukuran';
 
   @override
-  String get pdfNameAlreadyExists =>
-      'PDF dengan nama ini sudah ada. Pilih nama lain.';
+  String get pdfNameAlreadyExists => 'PDF dengan nama ini sudah ada. Pilih nama lain.';
 
   @override
   String get longPressToSort => 'Tekan lama untuk mengurutkan secara manual';
 
   @override
-  String get keepOnePage =>
-      'Sisakan setidaknya satu halaman untuk menyimpan PDF.';
+  String get keepOnePage => 'Sisakan setidaknya satu halaman untuk menyimpan PDF.';
 
   @override
-  String get addOneImage =>
-      'Tambahkan setidaknya satu gambar untuk membuat PDF.';
+  String get addOneImage => 'Tambahkan setidaknya satu gambar untuk membuat PDF.';
 
   @override
   String get chooseAlbum => 'Pilih album';
@@ -836,8 +807,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get editorTips => 'Tips editor';
 
   @override
-  String get editorTipsDescription =>
-      'Gunakan bilah alat untuk menambahkan teks, gambar, anotasi bebas, atau tanda tangan. Ketuk objek untuk memilihnya, seret untuk memindahkan, dan gunakan pegangan sudut untuk mengubah ukurannya. Urungkan dan ulangi ada di bilah atas. Konfirmasi untuk membuat PDF.';
+  String get editorTipsDescription => 'Gunakan bilah alat untuk menambahkan teks, gambar, anotasi bebas, atau tanda tangan. Ketuk objek untuk memilihnya, seret untuk memindahkan, dan gunakan pegangan sudut untuk mengubah ukurannya. Urungkan dan ulangi ada di bilah atas. Konfirmasi untuk membuat PDF.';
 
   @override
   String pageOfTotal(int current, int total) {
@@ -853,8 +823,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get wordConversionDisclaimer =>
-      'Teks dan paragraf dikonversi di perangkat ini. Gambar dan tata letak kompleks mungkin berbeda.';
+  String get wordConversionDisclaimer => 'Teks dan paragraf dikonversi di perangkat ini. Gambar dan tata letak kompleks mungkin berbeda.';
 
   @override
   String renameFileType(String fileType) {
@@ -875,8 +844,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get outputLargerThanOriginal =>
-      'Ukuran hasil lebih besar dari aslinya';
+  String get outputLargerThanOriginal => 'Ukuran hasil lebih besar dari aslinya';
 
   @override
   String get outputUnchanged => 'Ukuran hasil tidak berubah';
@@ -927,12 +895,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get pdfPreviewEncodeFailed => 'Pratinjau PDF tidak dapat dikodekan';
 
   @override
-  String get invalidFileNameCharacters =>
-      'Nama file berisi karakter yang tidak valid';
+  String get invalidFileNameCharacters => 'Nama file berisi karakter yang tidak valid';
 
   @override
-  String get renameUnavailable =>
-      'Penggantian nama tidak tersedia di perangkat ini';
+  String get renameUnavailable => 'Penggantian nama tidak tersedia di perangkat ini';
 
   @override
   String get pdfUnavailable => 'File PDF tidak tersedia';
@@ -941,8 +907,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get downloadsUnavailable => 'Tidak dapat membuka Unduhan';
 
   @override
-  String get fileManagerUnavailable =>
-      'Pengelola file tidak tersedia di perangkat ini';
+  String get fileManagerUnavailable => 'Pengelola file tidak tersedia di perangkat ini';
 
   @override
   String get openFileInAppFailed => 'Tidak dapat membuka file di aplikasi ini';
@@ -982,8 +947,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get unableToOpenThisPdf => 'Tidak dapat membuka PDF ini.';
 
   @override
-  String get storageAccessNeededToShowPdfs =>
-      'Akses penyimpanan diperlukan untuk menampilkan PDF';
+  String get storageAccessNeededToShowPdfs => 'Akses penyimpanan diperlukan untuk menampilkan PDF';
 
   @override
   String get noPdfFilesFound => 'File PDF tidak ditemukan';
@@ -1019,43 +983,34 @@ class AppLocalizationsId extends AppLocalizations {
   String get unableToPrintPdf => 'Tidak dapat mencetak PDF ini.';
 
   @override
-  String get pdfCompressedSavedDownloads =>
-      'PDF berhasil dikompresi dan disimpan di Downloads.';
+  String get pdfCompressedSavedDownloads => 'PDF berhasil dikompresi dan disimpan di Downloads.';
 
   @override
-  String get couldNotSaveCompressedPdf =>
-      'Tidak dapat menyimpan PDF yang dikompresi.';
+  String get couldNotSaveCompressedPdf => 'Tidak dapat menyimpan PDF yang dikompresi.';
 
   @override
-  String get couldNotChooseUnusedFilename =>
-      'Tidak dapat memilih nama file yang belum digunakan.';
+  String get couldNotChooseUnusedFilename => 'Tidak dapat memilih nama file yang belum digunakan.';
 
   @override
-  String get couldNotSafelyCompressPdf =>
-      'PDF ini tidak dapat dikompresi dengan aman. File asli tidak diubah.';
+  String get couldNotSafelyCompressPdf => 'PDF ini tidak dapat dikompresi dengan aman. File asli tidak diubah.';
 
   @override
-  String get wordFileAlreadyExists =>
-      'File Word dengan nama ini sudah ada. Pilih nama lain.';
+  String get wordFileAlreadyExists => 'File Word dengan nama ini sudah ada. Pilih nama lain.';
 
   @override
-  String get couldNotSaveWordFile =>
-      'Tidak dapat menyimpan file Word. Coba lagi.';
+  String get couldNotSaveWordFile => 'Tidak dapat menyimpan file Word. Coba lagi.';
 
   @override
-  String get savedDocxCouldNotBeVerified =>
-      'DOCX yang disimpan tidak dapat diverifikasi.';
+  String get savedDocxCouldNotBeVerified => 'DOCX yang disimpan tidak dapat diverifikasi.';
 
   @override
-  String get notEnoughStorageForWord =>
-      'Ruang penyimpanan tidak cukup untuk membuat dokumen Word.';
+  String get notEnoughStorageForWord => 'Ruang penyimpanan tidak cukup untuk membuat dokumen Word.';
 
   @override
   String get pdfToWordConversionFailed => 'Konversi PDF ke Word gagal.';
 
   @override
-  String get couldNotReadPdfForWord =>
-      'PDF ini tidak dapat dibaca. Mungkin rusak atau dilindungi kata sandi.';
+  String get couldNotReadPdfForWord => 'PDF ini tidak dapat dibaca. Mungkin rusak atau dilindungi kata sandi.';
 
   @override
   String get convertingToWord => 'Mengonversi ke Word...';
@@ -1072,24 +1027,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get readingLayoutAndAppearance => 'Tata letak baca dan tampilan';
 
   @override
-  String get compressionNoReduction =>
-      'Ukuran file tidak berkurang secara berarti. PDF mungkin sudah dioptimalkan atau berisi fitur yang tidak didukung. File asli tidak diubah.';
+  String get compressionNoReduction => 'Ukuran file tidak berkurang secara berarti. PDF mungkin sudah dioptimalkan atau berisi fitur yang tidak didukung. File asli tidak diubah.';
 
   @override
-  String get pptSlidesExportNotice =>
-      'Slide diekspor sebagai gambar hasil render. Teks dalam PDF tidak dapat dipilih.';
+  String get pptSlidesExportNotice => 'Slide diekspor sebagai gambar hasil render. Teks dalam PDF tidak dapat dipilih.';
 
   @override
-  String get couldNotReadPresentation =>
-      'Presentasi yang dipilih tidak dapat dibaca.';
+  String get couldNotReadPresentation => 'Presentasi yang dipilih tidak dapat dibaca.';
 
   @override
-  String get passwordProtectedPresentationCannotConvert =>
-      'Presentasi yang dilindungi kata sandi tidak dapat dikonversi.';
+  String get passwordProtectedPresentationCannotConvert => 'Presentasi yang dilindungi kata sandi tidak dapat dikonversi.';
 
   @override
-  String get couldNotConvertPresentation =>
-      'Presentasi ini tidak dapat dikonversi. Coba lagi.';
+  String get couldNotConvertPresentation => 'Presentasi ini tidak dapat dikonversi. Coba lagi.';
 
   @override
   String get convertingToPdf => 'Mengonversi ke PDF...';
@@ -1101,4 +1051,192 @@ class AppLocalizationsId extends AppLocalizations {
   String slideNumberRange(int count) {
     return 'Masukkan nomor slide (1 sampai $count):';
   }
+
+  @override
+  String get unableToReadTextFile => 'Tidak dapat membaca file teks ini.';
+
+  @override
+  String get continuousVertical => 'Berkelanjutan - vertikal';
+
+  @override
+  String get unableToReadRtfFile => 'Tidak dapat membaca file RTF ini.';
+
+  @override
+  String get wordViewerPdfExportNotice => 'Penampil ini mengekspor halaman sebagai gambar hasil render. Teks dalam PDF tidak dapat dipilih.';
+
+  @override
+  String get couldNotReadWordDocument => 'Dokumen Word yang dipilih tidak dapat dibaca.';
+
+  @override
+  String get passwordProtectedWordCannotConvert => 'Dokumen Word yang dilindungi kata sandi tidak dapat dikonversi.';
+
+  @override
+  String get couldNotConvertWordDocument => 'Dokumen Word ini tidak dapat dikonversi. Coba lagi.';
+
+  @override
+  String galleryImageCount(int count) {
+    return 'Gambar: $count';
+  }
+
+  @override
+  String selectedItemCount(int count) {
+    return 'Dipilih: $count';
+  }
+
+  @override
+  String numberedSignature(int number) {
+    return 'Tanda tangan $number';
+  }
+
+  @override
+  String get createNewSignature => 'Buat tanda tangan baru';
+
+  @override
+  String get templateBlank => 'Kosong';
+
+  @override
+  String get templateCornell => 'Cornell';
+
+  @override
+  String get templateNotes => 'Catatan';
+
+  @override
+  String get paperLetter => 'Letter';
+
+  @override
+  String get paperLegal => 'Legal';
+
+  @override
+  String pageDimensions(String width, String height) {
+    return '$width × $height mm';
+  }
+
+  @override
+  String get decreasePageCount => 'Kurangi jumlah halaman';
+
+  @override
+  String get increasePageCount => 'Tambah jumlah halaman';
+
+  @override
+  String imageOfTotal(int current, int total) {
+    return 'Gambar $current dari $total';
+  }
+
+  @override
+  String get filterOriginal => 'Asli';
+
+  @override
+  String get filterAuto => 'Otomatis';
+
+  @override
+  String get filterDocs => 'Dokumen';
+
+  @override
+  String get filterColor => 'Warna';
+
+  @override
+  String get filterImage => 'Gambar';
+
+  @override
+  String get filterSuper => 'Super';
+
+  @override
+  String get filterEnhance => 'Tingkatkan';
+
+  @override
+  String get filterEnhance2 => 'Tingkatkan 2';
+
+  @override
+  String get filterBlackWhite => 'Hitam putih';
+
+  @override
+  String get filterBlackWhite2 => 'Hitam putih 2';
+
+  @override
+  String get filterGray => 'Abu-abu';
+
+  @override
+  String get filterInvert => 'Balikkan';
+
+  @override
+  String get couldNotProcessImage => 'Gambar ini tidak dapat diproses.';
+
+  @override
+  String get couldNotLoadGalleryImages => 'Gagal memuat gambar. Periksa izin akses foto lalu coba lagi.';
+
+  @override
+  String get closeAlbums => 'Tutup album';
+
+  @override
+  String get allImages => 'Semua Gambar';
+
+  @override
+  String get deselectAll => 'Batalkan semua pilihan';
+
+  @override
+  String get selectAll => 'Pilih semua';
+
+  @override
+  String get noImagesInAlbum => 'Tidak ada gambar dalam album ini';
+
+  @override
+  String get deselectImage => 'Batalkan pilihan gambar';
+
+  @override
+  String get selectImage => 'Pilih gambar';
+
+  @override
+  String albumImagePosition(String album, int position, int total) {
+    return '$album ($position/$total)';
+  }
+
+  @override
+  String get invalidPageOrder => 'Urutan halaman yang dipilih tidak valid.';
+
+  @override
+  String get couldNotSafelyReorderPdf => 'PDF ini tidak dapat diurutkan ulang dengan aman. File asli tidak diubah.';
+
+  @override
+  String get couldNotSavePdf => 'PDF tidak dapat disimpan. Silakan coba lagi.';
+
+  @override
+  String brushSizeValue(String size) {
+    return 'Kuas $size';
+  }
+
+  @override
+  String eraserSizeValue(String size) {
+    return 'Penghapus $size';
+  }
+
+  @override
+  String get eraserActive => 'Penghapus aktif';
+
+  @override
+  String get pdfAnnotatedSuccessfully => 'Anotasi PDF berhasil disimpan.';
+
+  @override
+  String get addAnnotationBeforeSaving => 'Tambahkan anotasi sebelum menyimpan.';
+
+  @override
+  String get pdfPagesChangedDuringAnnotation => 'Halaman PDF berubah saat editor anotasi terbuka.';
+
+  @override
+  String couldNotLoadPdfPage(int page) {
+    return 'Halaman PDF $page tidak dapat dimuat.';
+  }
+
+  @override
+  String couldNotFinalizePdfPage(int page) {
+    return 'Halaman $page tidak dapat diselesaikan.';
+  }
+
+  @override
+  String get couldNotSafelySaveAnnotatedPdf => 'PDF beranotasi tidak dapat disimpan. File asli tidak diubah.';
+
+  @override
+  String get switchToNavigationMode => 'Beralih ke mode navigasi';
+
+  @override
+  String get switchToDrawingMode => 'Beralih ke mode menggambar';
 }

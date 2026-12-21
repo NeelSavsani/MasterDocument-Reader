@@ -235,33 +235,64 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
         pageStrokes: _strokesForExport(),
       );
       if (!mounted) return;
+      final notice = context.l10n.pdfAnnotatedSuccessfully;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: output,
             fileName: p.basename(output),
-            conversionNotice: 'PDF annotated successfully.',
+            conversionNotice: notice,
           ),
         ),
       );
     } on FormatException catch (error) {
-      _showError(error.message);
+      if (mounted) _showError(_annotationError(error.message));
     } on FileSystemException catch (error) {
-      _showError(error.message);
+      if (mounted) {
+        _showError(
+          error.message == 'The selected PDF is unavailable.'
+              ? context.l10n.pdfUnavailable
+              : context.l10n.couldNotSafelySaveAnnotatedPdf,
+        );
+      }
     } on PlatformException catch (error) {
-      _showError(
-        error.code == 'FILE_EXISTS'
-            ? 'A file with that name already exists.'
-            : error.message ?? 'Could not save the annotated PDF.',
-      );
+      if (mounted) {
+        _showError(
+          error.code == 'FILE_EXISTS'
+              ? context.l10n.fileTypeAlreadyExists('PDF')
+              : context.l10n.couldNotSafelySaveAnnotatedPdf,
+        );
+      }
     } catch (error) {
       debugPrint('PDF annotation save failed: $error');
-      _showError(
-        'Could not save the annotated PDF. The original was not changed.',
-      );
+      if (mounted) _showError(context.l10n.couldNotSafelySaveAnnotatedPdf);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  String _annotationError(String message) {
+    final loadPage = RegExp(r'^Could not load PDF page (\d+)\.$')
+        .firstMatch(message);
+    if (loadPage != null) {
+      return context.l10n.couldNotLoadPdfPage(int.parse(loadPage.group(1)!));
+    }
+    final finalizePage = RegExp(r'^Could not finalize page (\d+)\.$')
+        .firstMatch(message);
+    if (finalizePage != null) {
+      return context.l10n.couldNotFinalizePdfPage(
+        int.parse(finalizePage.group(1)!),
+      );
+    }
+    return switch (message) {
+      'Add an annotation before saving.' => context.l10n.addAnnotationBeforeSaving,
+      'This PDF could not be opened for annotation. It may be protected or damaged.' =>
+        context.l10n.couldNotReadPdfForWord,
+      'The PDF pages changed while the annotation editor was open.' =>
+        context.l10n.pdfPagesChangedDuringAnnotation,
+      'An inserted image could not be decoded.' => context.l10n.couldNotLoadImage,
+      _ => context.l10n.couldNotSafelySaveAnnotatedPdf,
+    };
   }
 
   void _showError(String message) {
@@ -362,7 +393,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                         AppColorPickerButton(
                           size: 28,
                           margin: const EdgeInsets.symmetric(horizontal: 5),
-                          tooltip: 'Custom color',
+                          tooltip: context.l10n.customColor,
                           onTap: _pickCustomColor,
                           isCustomSelected:
                               _hasSelectedColor &&
@@ -375,7 +406,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: _eraseMode ? 'Eraser active' : 'Eraser',
+                  tooltip: _eraseMode ? context.l10n.eraserActive : context.l10n.eraser,
                   onPressed: () {
                     setState(() {
                       _eraseMode = _interaction.isDrawingMode
@@ -394,7 +425,20 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                   ),
                   icon: const Icon(Symbols.ink_eraser),
                 ),
-                PdfAnnotationModeButton(interactionController: _interaction),
+                ListenableBuilder(
+                  listenable: _interaction,
+                  builder: (context, _) => Tooltip(
+                    message: _interaction.isDrawingMode
+                        ? context.l10n.switchToNavigationMode
+                        : context.l10n.switchToDrawingMode,
+                    child: TooltipVisibility(
+                      visible: false,
+                      child: PdfAnnotationModeButton(
+                        interactionController: _interaction,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
             Row(
@@ -407,8 +451,8 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                 const SizedBox(width: 8),
                 Text(
                   _eraseMode
-                      ? 'Eraser ${_eraserSize.toStringAsFixed(0)}'
-                      : 'Brush ${_brushSize.toStringAsFixed(1)}',
+                      ? context.l10n.eraserSizeValue(_eraserSize.toStringAsFixed(0))
+                      : context.l10n.brushSizeValue(_brushSize.toStringAsFixed(1)),
                   style: TextStyle(
                     color: AppTheme.textPrimaryOf(context),
                     fontSize: 13,
@@ -460,6 +504,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: context.l10n.back,
                       onPressed: _saving
                           ? null
                           : () => Navigator.of(context).maybePop(),
