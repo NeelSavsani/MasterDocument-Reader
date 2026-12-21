@@ -177,6 +177,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get settings => 'ترتیبات';
 
   @override
+  String get converterSection => 'کنورٹر';
+
+  @override
   String get toolsSection => 'ٹولز';
 
   @override

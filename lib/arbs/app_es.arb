@@ -61,6 +61,7 @@
   "allFiles": "Todos los archivos",
   "directories": "Carpetas",
   "settings": "Ajustes",
+  "converterSection": "Convertidor",
   "toolsSection": "Herramientas",
   "filesCount": "{count, plural, one{{count} archivo} other{{count} archivos}}",
   "@filesCount": {

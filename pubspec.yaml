@@ -57,6 +57,7 @@ dependencies:
   material_symbols_icons: ^4.2960.0
   native_pdf_kit: ^0.3.2
   pdfium_dart: ^0.4.3
+  google_fonts: ^9.0.0
 
 dev_dependencies:
   flutter_test:

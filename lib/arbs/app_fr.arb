@@ -61,6 +61,7 @@
   "allFiles": "Tous les fichiers",
   "directories": "Dossiers",
   "settings": "Paramètres",
+  "converterSection": "Convertisseur",
   "toolsSection": "Outils",
   "filesCount": "{count, plural, one{{count} fichier} other{{count} fichiers}}",
   "@filesCount": {

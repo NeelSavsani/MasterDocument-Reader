@@ -177,6 +177,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settings => 'الإعدادات';
 
   @override
+  String get converterSection => 'المحوّل';
+
+  @override
   String get toolsSection => 'الأدوات';
 
   @override

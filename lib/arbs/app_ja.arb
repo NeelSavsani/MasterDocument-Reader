@@ -61,6 +61,7 @@
   "allFiles": "すべてのファイル",
   "directories": "フォルダー",
   "settings": "設定",
+  "converterSection": "変換",
   "toolsSection": "ツール",
   "filesCount": "{count} 件のファイル",
   "@filesCount": {

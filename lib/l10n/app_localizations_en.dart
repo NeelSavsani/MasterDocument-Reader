@@ -176,6 +176,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get converterSection => 'Converter';
+
+  @override
   String get toolsSection => 'Tools';
 
   @override

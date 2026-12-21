@@ -176,6 +176,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get settings => 'Pengaturan';
 
   @override
+  String get converterSection => 'Konverter';
+
+  @override
   String get toolsSection => 'Alat';
 
   @override

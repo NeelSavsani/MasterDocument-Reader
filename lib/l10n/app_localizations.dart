@@ -446,6 +446,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @converterSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Converter'**
+  String get converterSection;
+
   /// No description provided for @toolsSection.
   ///
   /// In en, this message translates to:

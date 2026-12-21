@@ -177,6 +177,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get settings => 'સેટિંગ્સ';
 
   @override
+  String get converterSection => 'કન્વર્ટર';
+
+  @override
   String get toolsSection => 'ટૂલ્સ';
 
   @override

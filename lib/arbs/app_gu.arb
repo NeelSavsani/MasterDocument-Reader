@@ -61,6 +61,7 @@
   "allFiles": "બધી ફાઇલો",
   "directories": "ફોલ્ડર્સ",
   "settings": "સેટિંગ્સ",
+  "converterSection": "કન્વર્ટર",
   "toolsSection": "ટૂલ્સ",
   "filesCount": "{count, plural, one{{count} ફાઇલ} other{{count} ફાઇલો}}",
   "@filesCount": {

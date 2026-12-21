@@ -174,6 +174,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings => '설정';
 
   @override
+  String get converterSection => '변환기';
+
+  @override
   String get toolsSection => '도구';
 
   @override

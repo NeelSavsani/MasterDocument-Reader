@@ -176,6 +176,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settings => 'Cài đặt';
 
   @override
+  String get converterSection => 'Trình chuyển đổi';
+
+  @override
   String get toolsSection => 'Công cụ';
 
   @override

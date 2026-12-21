@@ -177,6 +177,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settings => 'सेटिंग्स';
 
   @override
+  String get converterSection => 'कन्वर्टर';
+
+  @override
   String get toolsSection => 'टूल्स';
 
   @override

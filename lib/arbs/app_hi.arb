@@ -61,6 +61,7 @@
   "allFiles": "सभी फ़ाइलें",
   "directories": "फ़ोल्डर",
   "settings": "सेटिंग्स",
+  "converterSection": "कन्वर्टर",
   "toolsSection": "टूल्स",
   "filesCount": "{count, plural, one{{count} फ़ाइल} other{{count} फ़ाइलें}}",
   "@filesCount": {

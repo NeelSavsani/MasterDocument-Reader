@@ -61,6 +61,7 @@
   "allFiles": "Tutti i file",
   "directories": "Cartelle",
   "settings": "Impostazioni",
+  "converterSection": "Convertitore",
   "toolsSection": "Strumenti",
   "filesCount": "{count, plural, one{{count} file} other{{count} file}}",
   "@filesCount": {

@@ -61,6 +61,7 @@
   "allFiles": "Semua File",
   "directories": "Direktori",
   "settings": "Pengaturan",
+  "converterSection": "Konverter",
   "toolsSection": "Alat",
   "filesCount": "{count} file",
   "@filesCount": {

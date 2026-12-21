@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:masterdocumentreader/l10n/app_localizations.dart';
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
@@ -41,10 +42,6 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   int _selectedBottomTab = 0;
-  late final PageController _pageController = PageController(
-    initialPage: _selectedBottomTab,
-  );
-  int? _animatingTargetTab;
   bool _isLoadingCounts = true;
   bool _isLoadingSavedLists = true;
   bool _hasStorageAccess = false;
@@ -102,7 +99,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     DocumentScannerService.documentsNotifier.removeListener(
       _onIndexedDocumentsChanged,
     );
-    _pageController.dispose();
     super.dispose();
   }
 
@@ -161,19 +157,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (_selectedBottomTab != index) {
       setState(() => _selectedBottomTab = index);
     }
-    if (!_pageController.hasClients) return;
-    _animatingTargetTab = index;
-    _pageController
-        .animateToPage(
-          index,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-        )
-        .whenComplete(() {
-          if (mounted && _animatingTargetTab == index) {
-            _animatingTargetTab = null;
-          }
-        });
   }
 
   Future<void> _loadSavedLists() async {
@@ -386,16 +369,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           selectedIndex: _selectedBottomTab,
           onItemTap: _onBottomTabSelected,
         ),
-        body: PageView(
-          controller: _pageController,
-          onPageChanged: (index) {
-            if (_animatingTargetTab != null && _animatingTargetTab != index) {
-              return;
-            }
-            if (_selectedBottomTab != index) {
-              setState(() => _selectedBottomTab = index);
-            }
-          },
+        body: IndexedStack(
+          index: _selectedBottomTab,
           children: [
             _buildDashboardHome(),
             const DirectoriesScreen(),
@@ -511,7 +486,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             Padding(
                               padding: const EdgeInsets.only(left: 11, bottom: 8),
                               child: Text(
-                                context.l10n.toolsSection,
+                                context.l10n.converterSection,
                                 style: const TextStyle(
                                   color: AppColors.mainGrey,
                                   fontSize: 14,
@@ -520,7 +495,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                               ),
                             ),
                             _buildToolsGrid(_topTools),
-                            const SizedBox(height: 30),
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 11,
+                                top: 5,
+                                bottom: 8,
+                              ),
+                              child: Text(
+                                context.l10n.toolsSection,
+                                style: const TextStyle(
+                                  color: AppColors.mainGrey,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
                             _buildToolsGrid(_documentTools),
                           ],
                         ),
@@ -711,8 +700,9 @@ class _ToolTile extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: GoogleFonts.ubuntu(
                 color: AppTheme.textPrimaryOf(context),
+                fontWeight: FontWeight.w500,
                 fontSize: 12,
                 height: 1.1,
               ),

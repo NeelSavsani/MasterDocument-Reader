@@ -61,6 +61,7 @@
   "allFiles": "모든 파일",
   "directories": "폴더",
   "settings": "설정",
+  "converterSection": "변환기",
   "toolsSection": "도구",
   "filesCount": "파일 {count}개",
   "@filesCount": {

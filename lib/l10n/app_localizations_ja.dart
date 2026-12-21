@@ -174,6 +174,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings => '設定';
 
   @override
+  String get converterSection => '変換';
+
+  @override
   String get toolsSection => 'ツール';
 
   @override

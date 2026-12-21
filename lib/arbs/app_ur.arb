@@ -61,6 +61,7 @@
   "allFiles": "تمام فائلیں",
   "directories": "فولڈرز",
   "settings": "ترتیبات",
+  "converterSection": "کنورٹر",
   "toolsSection": "ٹولز",
   "filesCount": "{count, plural, one{{count} فائل} other{{count} فائلیں}}",
   "@filesCount": {

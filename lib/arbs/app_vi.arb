@@ -61,6 +61,7 @@
   "allFiles": "Tất cả tệp",
   "directories": "Thư mục",
   "settings": "Cài đặt",
+  "converterSection": "Trình chuyển đổi",
   "toolsSection": "Công cụ",
   "filesCount": "{count} tệp",
   "@filesCount": {

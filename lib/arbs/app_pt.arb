@@ -61,6 +61,7 @@
   "allFiles": "Todos os arquivos",
   "directories": "Pastas",
   "settings": "Configurações",
+  "converterSection": "Conversor",
   "toolsSection": "Ferramentas",
   "filesCount": "{count, plural, one{{count} arquivo} other{{count} arquivos}}",
   "@filesCount": {
