@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:masterdocumentreader/l10n/app_localizations.dart';
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/models/app_language.dart';
-import 'package:masterdocumentreader/screens/onboarding/onboard_screen1.dart';
+import 'package:masterdocumentreader/screens/onboarding/permission_required_screen.dart';
 import 'package:masterdocumentreader/services/locale_catalog.dart';
 import 'package:masterdocumentreader/services/locale_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -83,7 +83,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
     }
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const OnBoardScreen1()),
+      MaterialPageRoute<void>(builder: (_) => const PermissionRequiredScreen()),
     );
   }
 

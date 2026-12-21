@@ -1764,7 +1764,10 @@ class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
             child: ColoredBox(
               color: AppTheme.backgroundOf(context),
               child: CustomPaint(
-                painter: _SignatureDialogPainter(_paths),
+                painter: _SignatureDialogPainter(
+                  _paths,
+                  AppTheme.isDark(context) ? Colors.white : Colors.black,
+                ),
                 child: const SizedBox.expand(),
               ),
             ),
@@ -1793,13 +1796,14 @@ class _SignatureCreationDialogState extends State<_SignatureCreationDialog> {
 }
 
 class _SignatureDialogPainter extends CustomPainter {
-  const _SignatureDialogPainter(this.paths);
+  const _SignatureDialogPainter(this.paths, this.inkColor);
   final List<List<Offset>> paths;
+  final Color inkColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.black
+      ..color = inkColor
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;

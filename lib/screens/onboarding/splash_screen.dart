@@ -1,14 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:masterdocumentreader/screens/dashboard_screen.dart';
 import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
-import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/services/onboarding_service.dart';
-import 'package:masterdocumentreader/screens/onboarding/permission_required_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 
@@ -53,14 +50,7 @@ class _SplashScreenState extends State<SplashScreen>
       } else if (widget.hasCompletedOnboarding) {
         nextScreen = const DashboardScreen();
       } else {
-        final isAndroid =
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-        final hasAccess = !isAndroid ||
-            await FileAccessPermissionService.hasFileAccess();
-        if (!mounted) return;
-        nextScreen = hasAccess
-            ? const LanguageScreen()
-            : const PermissionRequiredScreen();
+        nextScreen = const LanguageScreen();
       }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(

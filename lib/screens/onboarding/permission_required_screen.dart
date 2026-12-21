@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
-import 'package:masterdocumentreader/screens/onboarding/language_screen.dart';
+import 'package:masterdocumentreader/screens/onboarding/onboard_screen1.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
@@ -147,7 +147,7 @@ class _PermissionRequiredScreenState extends State<PermissionRequiredScreen>
       return;
     }
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const LanguageScreen()),
+      MaterialPageRoute<void>(builder: (_) => const OnBoardScreen1()),
     );
   }
 
