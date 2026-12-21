@@ -16,27 +16,25 @@ class SharedObjectHandleStyle {
   static const double visualSize = 22.0;
   static const double handlePad = hitSize / 2;
 
-  static Widget circleVisual({
-    double size = visualSize,
-    bool shadow = true,
-  }) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: AppColors.selectedBlue,
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: shadow ? 2 : 1.5),
-      boxShadow: shadow
-          ? const [
-              BoxShadow(
-                color: Colors.black45,
-                blurRadius: 3,
-                offset: Offset(0, 1),
-              ),
-            ]
-          : null,
-    ),
-  );
+  static Widget circleVisual({double size = visualSize, bool shadow = true}) =>
+      Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppColors.selectedBlue,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: shadow ? 2 : 1.5),
+          boxShadow: shadow
+              ? const [
+                  BoxShadow(
+                    color: Colors.black45,
+                    blurRadius: 3,
+                    offset: Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+      );
 }
 
 /// Shared Size slider row used by images, annotation shapes/symbols, and text.
@@ -66,10 +64,7 @@ class PdfSizeSliderRow extends StatelessWidget {
     final muted = AppTheme.textMutedOf(context);
     return Row(
       children: [
-        Text(
-          'Size',
-          style: TextStyle(color: muted, fontSize: 12),
-        ),
+        Text('Size', style: TextStyle(color: muted, fontSize: 12)),
         Expanded(
           child: Slider(
             min: min,
@@ -228,33 +223,37 @@ class SharedBoxObjectOverlay extends StatefulWidget {
 class _SharedBoxObjectOverlayState extends State<SharedBoxObjectOverlay> {
   Offset? _dragStartGlobal;
   Rect? _dragStartRect;
+  Rect? _interactionRect;
 
   void _beginTransform(Offset globalPosition) {
     widget.onTransformStart?.call();
     _dragStartGlobal = globalPosition;
     _dragStartRect = widget.rect;
+    _interactionRect = widget.rect;
   }
 
   void _endTransform() {
     final had = _dragStartGlobal != null || _dragStartRect != null;
     _dragStartGlobal = null;
     _dragStartRect = null;
+    if (mounted) setState(() => _interactionRect = null);
     if (had) widget.onTransformEnd?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final pageSize = widget.pageSize;
-    final width = pageSize.width * widget.rect.width;
-    final height = pageSize.height * widget.rect.height;
+    final rect = _interactionRect ?? widget.rect;
+    final width = pageSize.width * rect.width;
+    final height = pageSize.height * rect.height;
     final safeViewScale = widget.viewScale > 0 && widget.viewScale.isFinite
         ? widget.viewScale
         : 1.0;
     final pad = widget.selected ? SharedObjectHandleStyle.handlePad : 0.0;
 
     return Positioned(
-      left: pageSize.width * widget.rect.left - pad,
-      top: pageSize.height * widget.rect.top - pad,
+      left: pageSize.width * rect.left - pad,
+      top: pageSize.height * rect.top - pad,
       width: width + pad * 2,
       height: height + pad * 2,
       child: IgnorePointer(
@@ -262,8 +261,10 @@ class _SharedBoxObjectOverlayState extends State<SharedBoxObjectOverlay> {
         child: RepaintBoundary(
           child: Listener(
             key: widget.listenerKey,
-            onPointerDown: (e) => widget.onPointerLockChanged?.call(e.pointer, true),
-            onPointerUp: (e) => widget.onPointerLockChanged?.call(e.pointer, false),
+            onPointerDown: (e) =>
+                widget.onPointerLockChanged?.call(e.pointer, true),
+            onPointerUp: (e) =>
+                widget.onPointerLockChanged?.call(e.pointer, false),
             onPointerCancel: (e) =>
                 widget.onPointerLockChanged?.call(e.pointer, false),
             child: Stack(
@@ -284,13 +285,13 @@ class _SharedBoxObjectOverlayState extends State<SharedBoxObjectOverlay> {
                       final origin = _dragStartGlobal ?? details.globalPosition;
                       final delta =
                           (details.globalPosition - origin) / safeViewScale;
-                      widget.onUpdateRect(
-                        CreatePdfImageLayout.moveRect(
-                          start: start,
-                          delta: delta,
-                          pageSize: pageSize,
-                        ),
+                      final updatedRect = CreatePdfImageLayout.moveRect(
+                        start: start,
+                        delta: delta,
+                        pageSize: pageSize,
                       );
+                      setState(() => _interactionRect = updatedRect);
+                      widget.onUpdateRect(updatedRect);
                     },
                     onPanEnd: (_) => _endTransform(),
                     onPanCancel: _endTransform,
@@ -353,7 +354,8 @@ class _SharedBoxObjectOverlayState extends State<SharedBoxObjectOverlay> {
       top: fromTop ? 0 : null,
       bottom: fromTop ? null : 0,
       child: Listener(
-        onPointerDown: (e) => widget.onPointerLockChanged?.call(e.pointer, true),
+        onPointerDown: (e) =>
+            widget.onPointerLockChanged?.call(e.pointer, true),
         onPointerUp: (e) => widget.onPointerLockChanged?.call(e.pointer, false),
         onPointerCancel: (e) =>
             widget.onPointerLockChanged?.call(e.pointer, false),
@@ -364,17 +366,17 @@ class _SharedBoxObjectOverlayState extends State<SharedBoxObjectOverlay> {
             final start = _dragStartRect ?? widget.rect;
             final origin = _dragStartGlobal ?? details.globalPosition;
             final delta = (details.globalPosition - origin) / safeViewScale;
-            widget.onUpdateRect(
-              CreatePdfImageLayout.resizeRectFromCorner(
-                start: start,
-                aspectRatio: widget.aspectRatio,
-                delta: delta,
-                pageSize: widget.pageSize,
-                fromLeft: fromLeft,
-                fromTop: fromTop,
-                lockAspectRatio: widget.lockAspectRatio,
-              ),
+            final updatedRect = CreatePdfImageLayout.resizeRectFromCorner(
+              start: start,
+              aspectRatio: widget.aspectRatio,
+              delta: delta,
+              pageSize: widget.pageSize,
+              fromLeft: fromLeft,
+              fromTop: fromTop,
+              lockAspectRatio: widget.lockAspectRatio,
             );
+            setState(() => _interactionRect = updatedRect);
+            widget.onUpdateRect(updatedRect);
           },
           onPanEnd: (_) => _endTransform(),
           onPanCancel: _endTransform,
@@ -487,8 +489,10 @@ class _SharedLineObjectOverlayState extends State<SharedLineObjectOverlay> {
         child: RepaintBoundary(
           child: Listener(
             key: widget.listenerKey,
-            onPointerDown: (e) => widget.onPointerLockChanged?.call(e.pointer, true),
-            onPointerUp: (e) => widget.onPointerLockChanged?.call(e.pointer, false),
+            onPointerDown: (e) =>
+                widget.onPointerLockChanged?.call(e.pointer, true),
+            onPointerUp: (e) =>
+                widget.onPointerLockChanged?.call(e.pointer, false),
             onPointerCancel: (e) =>
                 widget.onPointerLockChanged?.call(e.pointer, false),
             child: Stack(
@@ -561,7 +565,8 @@ class _SharedLineObjectOverlayState extends State<SharedLineObjectOverlay> {
       left: localPoint.dx - halfHit,
       top: localPoint.dy - halfHit,
       child: Listener(
-        onPointerDown: (e) => widget.onPointerLockChanged?.call(e.pointer, true),
+        onPointerDown: (e) =>
+            widget.onPointerLockChanged?.call(e.pointer, true),
         onPointerUp: (e) => widget.onPointerLockChanged?.call(e.pointer, false),
         onPointerCancel: (e) =>
             widget.onPointerLockChanged?.call(e.pointer, false),

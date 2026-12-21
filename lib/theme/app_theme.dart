@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -341,7 +342,11 @@ abstract final class AppTheme {
               states.contains(WidgetState.selected) ? primaryBlue : secondaryText,
         ),
       ),
-      textTheme: base.textTheme.apply(bodyColor: onBg, displayColor: onBg),
+      textTheme: base.textTheme.apply(
+        fontFamily: GoogleFonts.ubuntu().fontFamily,
+        bodyColor: onBg,
+        displayColor: onBg,
+      ),
     );
   }
 }
