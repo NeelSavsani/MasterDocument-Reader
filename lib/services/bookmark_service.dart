@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'document_scanner_service.dart';
@@ -8,6 +9,7 @@ class BookmarkService {
   BookmarkService._();
 
   static const _storageKey = 'bookmarked_documents_v1';
+  static final ValueNotifier<int> changesNotifier = ValueNotifier<int>(0);
 
   static Future<List<SupportedDocument>> getBookmarks() async {
     final preferences = SharedPreferencesAsync();
@@ -64,5 +66,32 @@ class BookmarkService {
           .toList(),
     );
     await SharedPreferencesAsync().setString(_storageKey, encoded);
+    changesNotifier.value++;
+  }
+
+  /// Removes a bookmark matching [path] if present.
+  static Future<void> removeBookmark(String path) async {
+    final target = path.replaceAll('\\', '/');
+    final documents = await getBookmarks();
+    final updated = documents
+        .where((item) => item.path.replaceAll('\\', '/') != target)
+        .toList();
+    if (updated.length == documents.length) return;
+
+    final encoded = jsonEncode(
+      updated
+          .map(
+            (item) => {
+              'path': item.path,
+              'name': item.name,
+              'category': item.category,
+              'sizeBytes': item.sizeBytes,
+              'modifiedMillis': item.modified.millisecondsSinceEpoch,
+            },
+          )
+          .toList(),
+    );
+    await SharedPreferencesAsync().setString(_storageKey, encoded);
+    changesNotifier.value++;
   }
 }

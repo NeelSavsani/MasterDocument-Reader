@@ -1689,4 +1689,65 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Xóa vĩnh viễn';
+
+  @override
+  String get recycleBinEmptyTitle => 'Thùng rác trống';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'Các tệp đã xóa trong vòng 30 ngày có thể được khôi phục từ thùng rác';
+
+  @override
+  String get movedToRecycleBin => 'Đã chuyển vào Thùng rác';
+
+  @override
+  String get fileDeletedPermanently => 'Đã xóa vĩnh viễn tệp';
+
+  @override
+  String get couldNotMoveToRecycleBin => 'Không thể chuyển tệp vào Thùng rác.';
+
+  @override
+  String get couldNotDeleteFile => 'Không thể xóa tệp.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'Tệp này sẽ bị xóa vĩnh viễn và không thể khôi phục.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    return 'Còn $days ngày';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Đã xóa ngày $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'Bạn có chắc chắn muốn xóa không?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Sau khi xóa, tệp sẽ không thể khôi phục được.';
+
+  @override
+  String get restore => 'Khôi phục';
+
+  @override
+  String filesRestoredCount(int count) {
+    return 'Đã khôi phục $count tệp';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    return 'Đã xóa vĩnh viễn $count tệp';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'Không thể khôi phục tệp.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'Các tệp trong thùng rác sẽ bị xóa vĩnh viễn sau $days ngày.';
+  }
 }

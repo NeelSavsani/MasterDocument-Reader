@@ -1713,4 +1713,84 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get deletePermanently => 'مستقل طور پر حذف کریں';
+
+  @override
+  String get recycleBinEmptyTitle => 'ری سائیکل بن خالی ہے';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      '30 دنوں کے اندر حذف کی گئی فائلیں ری سائیکل بن سے بحال کی جا سکتی ہیں';
+
+  @override
+  String get movedToRecycleBin => 'ری سائیکل بن میں منتقل کر دیا گیا';
+
+  @override
+  String get fileDeletedPermanently => 'فائل مستقل طور پر حذف ہو گئی';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'فائل کو ری سائیکل بن میں منتقل نہیں کیا جا سکا۔';
+
+  @override
+  String get couldNotDeleteFile => 'فائل حذف نہیں کی جا سکی۔';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'یہ فائل مستقل طور پر حذف کر دی جائے گی اور اسے بحال نہیں کیا جا سکے گا۔';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days دن باقی',
+      one: '1 دن باقی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return '$date کو حذف کیا گیا';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'کیا آپ واقعی حذف کرنا چاہتے ہیں؟';
+
+  @override
+  String get deleteConfirmMessage =>
+      'ایک بار حذف ہونے کے بعد، فائل(فائلیں) بحال نہیں کی جا سکتیں۔';
+
+  @override
+  String get restore => 'بحال کریں';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فائلیں بحال ہو گئیں',
+      one: '1 فائل بحال ہو گئی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فائلیں مستقل طور پر حذف ہو گئیں',
+      one: '1 فائل مستقل طور پر حذف ہو گئی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'فائل بحال نہیں کی جا سکی۔';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'ری سائیکل بن میں موجود فائلیں $days دن بعد مستقل طور پر حذف ہو جائیں گی۔';
+  }
 }

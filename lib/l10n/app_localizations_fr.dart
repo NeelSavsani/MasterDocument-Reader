@@ -1745,4 +1745,84 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Supprimer définitivement';
+
+  @override
+  String get recycleBinEmptyTitle => 'La corbeille est vide';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'Les fichiers supprimés au cours des 30 derniers jours peuvent être restaurés depuis la corbeille';
+
+  @override
+  String get movedToRecycleBin => 'Déplacé vers la corbeille';
+
+  @override
+  String get fileDeletedPermanently => 'Fichier supprimé définitivement';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'Impossible de déplacer le fichier vers la corbeille.';
+
+  @override
+  String get couldNotDeleteFile => 'Impossible de supprimer le fichier.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'Ce fichier sera supprimé définitivement et ne pourra pas être récupéré.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours restants',
+      one: '1 jour restant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Supprimé le $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'Voulez-vous vraiment supprimer ?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Une fois supprimés, le ou les fichiers ne peuvent pas être restaurés.';
+
+  @override
+  String get restore => 'Restaurer';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers restaurés',
+      one: '1 fichier restauré',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers supprimés définitivement',
+      one: '1 fichier supprimé définitivement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'Impossible de restaurer le fichier.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'Les fichiers dans la corbeille seront supprimés définitivement après $days jours.';
+  }
 }

@@ -114,7 +114,7 @@ class PdfToolIcons {
       label: "Recycle Bin",
       svg: r'''
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 50 50">
-  <g fill="none" stroke="#D6BF2D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#8099b9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
     <path d="M9 13h32"/>
     <path d="M19 13V8h12v5"/>
     <path d="M13 13l2 30h20l2-30"/>

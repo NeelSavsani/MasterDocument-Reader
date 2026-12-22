@@ -3109,6 +3109,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete Permanently'**
   String get deletePermanently;
+
+  /// No description provided for @recycleBinEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The recycle bin is empty'**
+  String get recycleBinEmptyTitle;
+
+  /// No description provided for @recycleBinEmptyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Files deleted within 30 days can be restored from the recycle bin'**
+  String get recycleBinEmptyDescription;
+
+  /// No description provided for @movedToRecycleBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to Recycle Bin'**
+  String get movedToRecycleBin;
+
+  /// No description provided for @fileDeletedPermanently.
+  ///
+  /// In en, this message translates to:
+  /// **'File deleted permanently'**
+  String get fileDeletedPermanently;
+
+  /// No description provided for @couldNotMoveToRecycleBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move file to Recycle Bin.'**
+  String get couldNotMoveToRecycleBin;
+
+  /// No description provided for @couldNotDeleteFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete file.'**
+  String get couldNotDeleteFile;
+
+  /// No description provided for @deletePermanentlyConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This file will be permanently deleted and cannot be recovered.'**
+  String get deletePermanentlyConfirmMessage;
+
+  /// No description provided for @recycleBinDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{1 day left} other{{days} days left}}'**
+  String recycleBinDaysLeft(int days);
+
+  /// No description provided for @deletedOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {date}'**
+  String deletedOnDate(String date);
+
+  /// No description provided for @deleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete?'**
+  String get deleteConfirmTitle;
+
+  /// No description provided for @deleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Once deleted, the file(s) can’t be restored.'**
+  String get deleteConfirmMessage;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// No description provided for @filesRestoredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 file restored} other{{count} files restored}}'**
+  String filesRestoredCount(int count);
+
+  /// No description provided for @filesDeletedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 file deleted permanently} other{{count} files deleted permanently}}'**
+  String filesDeletedCount(int count);
+
+  /// No description provided for @couldNotRestoreFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore file.'**
+  String get couldNotRestoreFile;
+
+  /// No description provided for @recycleBinAutoDeleteNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Files in the recycle bin will be permanently deleted after {days} days.'**
+  String recycleBinAutoDeleteNotice(int days);
 }
 
 class _AppLocalizationsDelegate

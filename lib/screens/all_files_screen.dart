@@ -51,6 +51,8 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     _selectedCategoryKey = widget.categoryKey;
     WidgetsBinding.instance.addObserver(this);
     if (_isSavedCollection) {
+      BookmarkService.changesNotifier.addListener(_onSavedCollectionsChanged);
+      RecentFilesService.changesNotifier.addListener(_onSavedCollectionsChanged);
       _loadSavedCollection();
     } else {
       _pageController = PageController(
@@ -59,6 +61,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
       DocumentScannerService.documentsNotifier.addListener(
         _onIndexedDocumentsChanged,
       );
+      BookmarkService.changesNotifier.addListener(_loadBookmarks);
       _loadDocuments();
       _loadBookmarks();
     }
@@ -86,14 +89,27 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     });
   }
 
+  void _onSavedCollectionsChanged() {
+    if (!mounted || !_isSavedCollection) return;
+    _loadSavedCollection(showLoading: false);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pageController?.dispose();
-    if (!_isSavedCollection) {
+    if (_isSavedCollection) {
+      BookmarkService.changesNotifier.removeListener(
+        _onSavedCollectionsChanged,
+      );
+      RecentFilesService.changesNotifier.removeListener(
+        _onSavedCollectionsChanged,
+      );
+    } else {
       DocumentScannerService.documentsNotifier.removeListener(
         _onIndexedDocumentsChanged,
       );
+      BookmarkService.changesNotifier.removeListener(_loadBookmarks);
     }
     super.dispose();
   }
@@ -340,6 +356,19 @@ class _AllFilesScreenState extends State<AllFilesScreen>
     onOpenDocument: _openDocument,
     onShareDocument: (doc) => FileActionsService.share(context, doc),
     onDetailsDocument: (doc) => FileActionsService.showDetails(context, doc),
+    onDeletedDocument: (doc) {
+      if (!mounted) return;
+      setState(() {
+        _documents = _documents.where((item) => item.path != doc.path).toList();
+        _savedBookmarks = _savedBookmarks
+            .where((item) => item.path != doc.path)
+            .toList();
+        _recentDocuments = _recentDocuments
+            .where((entry) => entry.document.path != doc.path)
+            .toList();
+        _bookmarkedPaths.remove(doc.path);
+      });
+    },
   );
 
   @override
@@ -470,6 +499,7 @@ class _CategoryFilesPage extends StatefulWidget {
     required this.onOpenDocument,
     required this.onShareDocument,
     required this.onDetailsDocument,
+    required this.onDeletedDocument,
   });
 
   final String categoryKey;
@@ -487,6 +517,7 @@ class _CategoryFilesPage extends StatefulWidget {
   final ValueChanged<SupportedDocument> onOpenDocument;
   final ValueChanged<SupportedDocument> onShareDocument;
   final ValueChanged<SupportedDocument> onDetailsDocument;
+  final ValueChanged<SupportedDocument> onDeletedDocument;
 
   @override
   State<_CategoryFilesPage> createState() => _CategoryFilesPageState();
@@ -559,6 +590,7 @@ class _CategoryFilesPageState extends State<_CategoryFilesPage>
                   onOpen: () => widget.onOpenDocument(document),
                   onShare: () => widget.onShareDocument(document),
                   onDetails: () => widget.onDetailsDocument(document),
+                  onDeleted: () => widget.onDeletedDocument(document),
                 );
               }, childCount: widget.documents.length),
             ),
@@ -778,6 +810,7 @@ class DocumentListTile extends StatelessWidget {
     required this.onOpen,
     required this.onShare,
     required this.onDetails,
+    this.onDeleted,
     this.onTap,
     this.accessedAt,
   });
@@ -788,6 +821,7 @@ class DocumentListTile extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onShare;
   final VoidCallback onDetails;
+  final VoidCallback? onDeleted;
   final VoidCallback? onTap;
   final DateTime? accessedAt;
 
@@ -847,9 +881,11 @@ class DocumentListTile extends StatelessWidget {
               ),
             ),
             FileActionsMenu(
+              document: document,
               onOpen: onOpen,
               onShare: onShare,
               onDetails: onDetails,
+              onDeleted: onDeleted,
             ),
             const SizedBox(width: 7),
           ],

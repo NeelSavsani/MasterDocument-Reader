@@ -1711,4 +1711,66 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Hapus Permanen';
+
+  @override
+  String get recycleBinEmptyTitle => 'Tempat sampah kosong';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'File yang dihapus dalam 30 hari dapat dipulihkan dari tempat sampah';
+
+  @override
+  String get movedToRecycleBin => 'Dipindahkan ke Tempat Sampah';
+
+  @override
+  String get fileDeletedPermanently => 'File dihapus permanen';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'Tidak dapat memindahkan file ke Tempat Sampah.';
+
+  @override
+  String get couldNotDeleteFile => 'Tidak dapat menghapus file.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'File ini akan dihapus secara permanen dan tidak dapat dipulihkan.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    return '$days hari tersisa';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Dihapus pada $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'Apakah Anda yakin ingin menghapus?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Setelah dihapus, file tidak dapat dipulihkan.';
+
+  @override
+  String get restore => 'Pulihkan';
+
+  @override
+  String filesRestoredCount(int count) {
+    return '$count file dipulihkan';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    return '$count file dihapus permanen';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'Tidak dapat memulihkan file.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'File di tempat sampah akan dihapus permanen setelah $days hari.';
+  }
 }

@@ -1714,4 +1714,84 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deletePermanently => 'हमेशा के लिए मिटाएँ';
+
+  @override
+  String get recycleBinEmptyTitle => 'रीसायकल बिन खाली है';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      '30 दिनों के भीतर हटाई गई फ़ाइलें रीसायकल बिन से पुनर्स्थापित की जा सकती हैं';
+
+  @override
+  String get movedToRecycleBin => 'रीसायकल बिन में ले जाया गया';
+
+  @override
+  String get fileDeletedPermanently => 'फ़ाइल स्थायी रूप से हटाई गई';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'फ़ाइल को रीसायकल बिन में नहीं ले जाया जा सका।';
+
+  @override
+  String get couldNotDeleteFile => 'फ़ाइल हटाई नहीं जा सकी।';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'यह फ़ाइल स्थायी रूप से हटा दी जाएगी और इसे पुनर्प्राप्त नहीं किया जा सकता।';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days दिन शेष',
+      one: '1 दिन शेष',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return '$date को हटाया गया';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'क्या आप वाकई हटाना चाहते हैं?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'एक बार हटाने के बाद, फ़ाइल(फ़ाइलें) पुनर्स्थापित नहीं की जा सकतीं।';
+
+  @override
+  String get restore => 'पुनर्स्थापित करें';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count फ़ाइलें पुनर्स्थापित की गईं',
+      one: '1 फ़ाइल पुनर्स्थापित की गई',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count फ़ाइलें स्थायी रूप से हटाई गईं',
+      one: '1 फ़ाइल स्थायी रूप से हटाई गई',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'फ़ाइल पुनर्स्थापित नहीं की जा सकी।';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'रीसायकल बिन में मौजूद फ़ाइलें $days दिनों के बाद स्थायी रूप से हटा दी जाएँगी।';
+  }
 }

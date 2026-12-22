@@ -1642,4 +1642,62 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get deletePermanently => '영구 삭제';
+
+  @override
+  String get recycleBinEmptyTitle => '휴지통이 비어 있습니다';
+
+  @override
+  String get recycleBinEmptyDescription => '30일 이내에 삭제된 파일은 휴지통에서 복원할 수 있습니다';
+
+  @override
+  String get movedToRecycleBin => '휴지통으로 이동했습니다';
+
+  @override
+  String get fileDeletedPermanently => '파일이 영구 삭제되었습니다';
+
+  @override
+  String get couldNotMoveToRecycleBin => '파일을 휴지통으로 이동하지 못했습니다.';
+
+  @override
+  String get couldNotDeleteFile => '파일을 삭제하지 못했습니다.';
+
+  @override
+  String get deletePermanentlyConfirmMessage => '이 파일은 영구적으로 삭제되며 복구할 수 없습니다.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    return '$days일 남음';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return '$date에 삭제됨';
+  }
+
+  @override
+  String get deleteConfirmTitle => '정말 삭제하시겠습니까?';
+
+  @override
+  String get deleteConfirmMessage => '한 번 삭제하면 파일을 복원할 수 없습니다.';
+
+  @override
+  String get restore => '복원';
+
+  @override
+  String filesRestoredCount(int count) {
+    return '파일 $count개 복원됨';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    return '파일 $count개 영구 삭제됨';
+  }
+
+  @override
+  String get couldNotRestoreFile => '파일을 복원하지 못했습니다.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return '휴지통의 파일은 $days일 후 영구적으로 삭제됩니다.';
+  }
 }

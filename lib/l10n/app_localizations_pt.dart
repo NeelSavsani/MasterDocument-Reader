@@ -1750,4 +1750,84 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Excluir permanentemente';
+
+  @override
+  String get recycleBinEmptyTitle => 'A lixeira está vazia';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'Os arquivos excluídos nos últimos 30 dias podem ser restaurados da lixeira';
+
+  @override
+  String get movedToRecycleBin => 'Movido para a Lixeira';
+
+  @override
+  String get fileDeletedPermanently => 'Arquivo excluído permanentemente';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'Não foi possível mover o arquivo para a Lixeira.';
+
+  @override
+  String get couldNotDeleteFile => 'Não foi possível excluir o arquivo.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'Este arquivo será excluído permanentemente e não poderá ser recuperado.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dias restantes',
+      one: '1 dia restante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Excluído em $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'Tem certeza de que deseja excluir?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Após a exclusão, o(s) arquivo(s) não poderão ser restaurados.';
+
+  @override
+  String get restore => 'Restaurar';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count arquivos restaurados',
+      one: '1 arquivo restaurado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count arquivos excluídos permanentemente',
+      one: '1 arquivo excluído permanentemente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'Não foi possível restaurar o arquivo.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'Os arquivos na lixeira serão excluídos permanentemente após $days dias.';
+  }
 }

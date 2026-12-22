@@ -25,6 +25,7 @@ import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/file_access_permission_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
+import 'package:masterdocumentreader/screens/recycle_bin_screen.dart';
 import 'package:masterdocumentreader/screens/settings_screen.dart';
 import 'package:masterdocumentreader/screens/search_screen.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
@@ -90,7 +91,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     DocumentScannerService.documentsNotifier.addListener(
       _onIndexedDocumentsChanged,
     );
+    BookmarkService.changesNotifier.addListener(_onSavedListsChanged);
+    RecentFilesService.changesNotifier.addListener(_onSavedListsChanged);
     _loadFileCounts();
+    _loadSavedLists();
+  }
+
+  void _onSavedListsChanged() {
+    if (!mounted) return;
     _loadSavedLists();
   }
 
@@ -100,6 +108,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     DocumentScannerService.documentsNotifier.removeListener(
       _onIndexedDocumentsChanged,
     );
+    BookmarkService.changesNotifier.removeListener(_onSavedListsChanged);
+    RecentFilesService.changesNotifier.removeListener(_onSavedListsChanged);
     super.dispose();
   }
 
@@ -583,6 +593,12 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? _startAddTextPdf
             : tools[index].label == 'Edit Text'
             ? _startEditTextPdf
+            : tools[index].label == 'Recycle Bin'
+            ? () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const RecycleBinScreen(),
+                ),
+              )
             : null,
       ),
     );

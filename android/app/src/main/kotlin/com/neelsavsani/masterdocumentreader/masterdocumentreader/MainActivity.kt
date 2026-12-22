@@ -206,6 +206,50 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
+                if (call.method == "notifyMediaDeleted") {
+                    val deletedPath = call.argument<String>("path")
+                    if (deletedPath.isNullOrBlank()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    documentScanExecutor.execute {
+                        try {
+                            val removed = notifyMediaStoreDeleted(deletedPath)
+                            runOnUiThread { result.success(removed) }
+                        } catch (error: Exception) {
+                            runOnUiThread {
+                                result.error("MEDIA_NOTIFY_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
+                if (call.method == "notifyMediaAdded") {
+                    val addedPath = call.argument<String>("path")
+                    if (addedPath.isNullOrBlank()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    documentScanExecutor.execute {
+                        try {
+                            val added = File(addedPath).exists()
+                            if (added) {
+                                MediaScannerConnection.scanFile(
+                                    this,
+                                    arrayOf(addedPath),
+                                    null,
+                                    null,
+                                )
+                            }
+                            runOnUiThread { result.success(added) }
+                        } catch (error: Exception) {
+                            runOnUiThread {
+                                result.error("MEDIA_NOTIFY_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method == "getImageAlbums" || call.method == "getImages") {
                     val bucketId = call.argument<String>("bucketId")
                     documentScanExecutor.execute {
@@ -812,6 +856,43 @@ class MainActivity : FlutterActivity() {
             null,
         )
         return destination.absolutePath
+    }
+
+    private fun notifyMediaStoreDeleted(path: String): Boolean {
+        val file = File(path)
+        if (file.exists()) return false
+        val normalizedPath = path.replace('\\', '/')
+        val candidatePaths = if (normalizedPath == path) {
+            arrayOf(path)
+        } else {
+            arrayOf(path, normalizedPath)
+        }
+        val volumes = if (android.os.Build.VERSION.SDK_INT >= 29) {
+            MediaStore.getExternalVolumeNames(this).toList()
+        } else {
+            listOf("external")
+        }
+        for (volumeName in volumes) {
+            val filesUri = MediaStore.Files.getContentUri(volumeName)
+            for (candidate in candidatePaths) {
+                try {
+                    contentResolver.delete(
+                        filesUri,
+                        "${MediaStore.MediaColumns.DATA} = ?",
+                        arrayOf(candidate),
+                    )
+                } catch (_: Exception) {
+                    // Best-effort cleanup; MediaScannerConnection below also refreshes the row.
+                }
+            }
+        }
+        MediaScannerConnection.scanFile(
+            this,
+            arrayOf(path),
+            null,
+            null,
+        )
+        return true
     }
 
     private fun registerMediaStoreObserver() {

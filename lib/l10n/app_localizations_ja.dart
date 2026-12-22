@@ -1643,4 +1643,62 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get deletePermanently => '完全に削除';
+
+  @override
+  String get recycleBinEmptyTitle => 'ごみ箱は空です';
+
+  @override
+  String get recycleBinEmptyDescription => '30日以内に削除されたファイルはごみ箱から復元できます';
+
+  @override
+  String get movedToRecycleBin => 'ごみ箱に移動しました';
+
+  @override
+  String get fileDeletedPermanently => 'ファイルを完全に削除しました';
+
+  @override
+  String get couldNotMoveToRecycleBin => 'ファイルをごみ箱に移動できませんでした。';
+
+  @override
+  String get couldNotDeleteFile => 'ファイルを削除できませんでした。';
+
+  @override
+  String get deletePermanentlyConfirmMessage => 'このファイルは完全に削除され、復元できなくなります。';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    return '残り$days日';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return '$date に削除';
+  }
+
+  @override
+  String get deleteConfirmTitle => '本当に削除しますか？';
+
+  @override
+  String get deleteConfirmMessage => '一度削除すると、ファイルは復元できません。';
+
+  @override
+  String get restore => '復元';
+
+  @override
+  String filesRestoredCount(int count) {
+    return '$count 件のファイルを復元しました';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    return '$count 件のファイルを完全に削除しました';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'ファイルを復元できませんでした。';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'ごみ箱のファイルは$days日後に完全に削除されます。';
+  }
 }

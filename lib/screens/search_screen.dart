@@ -44,6 +44,8 @@ class _SearchScreenState extends State<SearchScreen>
     DocumentScannerService.documentsNotifier.addListener(
       _onIndexedDocumentsChanged,
     );
+    BookmarkService.changesNotifier.addListener(_onSavedCollectionsChanged);
+    RecentFilesService.changesNotifier.addListener(_onSavedCollectionsChanged);
     _loadDocuments();
   }
 
@@ -65,11 +67,20 @@ class _SearchScreenState extends State<SearchScreen>
     });
   }
 
+  void _onSavedCollectionsChanged() {
+    if (!mounted) return;
+    _loadDocuments(forceRefresh: false);
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     DocumentScannerService.documentsNotifier.removeListener(
       _onIndexedDocumentsChanged,
+    );
+    BookmarkService.changesNotifier.removeListener(_onSavedCollectionsChanged);
+    RecentFilesService.changesNotifier.removeListener(
+      _onSavedCollectionsChanged,
     );
     _searchController.dispose();
     super.dispose();
@@ -296,6 +307,15 @@ class _SearchScreenState extends State<SearchScreen>
                               context,
                               document,
                             ),
+                            onDeleted: () {
+                              if (!mounted) return;
+                              setState(() {
+                                _documents = _documents
+                                    .where((item) => item.path != document.path)
+                                    .toList();
+                                _bookmarkedPaths.remove(document.path);
+                              });
+                            },
                           );
                         },
                       ),
@@ -317,6 +337,7 @@ class _SearchResultRow extends StatelessWidget {
     required this.onOpen,
     required this.onShare,
     required this.onDetails,
+    required this.onDeleted,
   });
 
   final SupportedDocument document;
@@ -326,6 +347,7 @@ class _SearchResultRow extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onShare;
   final VoidCallback onDetails;
+  final VoidCallback onDeleted;
 
   @override
   Widget build(BuildContext context) {
@@ -383,9 +405,11 @@ class _SearchResultRow extends StatelessWidget {
               ),
             ),
             FileActionsMenu(
+              document: document,
               onOpen: onOpen,
               onShare: onShare,
               onDetails: onDetails,
+              onDeleted: onDeleted,
             ),
             const SizedBox(width: 8),
           ],

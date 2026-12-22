@@ -1743,4 +1743,84 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Elimina definitivamente';
+
+  @override
+  String get recycleBinEmptyTitle => 'Il cestino è vuoto';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'I file eliminati negli ultimi 30 giorni possono essere ripristinati dal cestino';
+
+  @override
+  String get movedToRecycleBin => 'Spostato nel cestino';
+
+  @override
+  String get fileDeletedPermanently => 'File eliminato definitivamente';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'Impossibile spostare il file nel cestino.';
+
+  @override
+  String get couldNotDeleteFile => 'Impossibile eliminare il file.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'Questo file verrà eliminato definitivamente e non potrà essere recuperato.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni rimanenti',
+      one: '1 giorno rimanente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Eliminato il $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'Vuoi davvero eliminare?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Una volta eliminati, i file non possono essere ripristinati.';
+
+  @override
+  String get restore => 'Ripristina';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file ripristinati',
+      one: '1 file ripristinato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file eliminati definitivamente',
+      one: '1 file eliminato definitivamente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'Impossibile ripristinare il file.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'I file nel cestino verranno eliminati definitivamente dopo $days giorni.';
+  }
 }

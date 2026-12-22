@@ -346,6 +346,14 @@ class _DirectoriesScreenState extends State<DirectoriesScreen>
                               FileActionsService.share(context, file),
                           onDetails: () =>
                               FileActionsService.showDetails(context, file),
+                          onDeleted: () {
+                            if (!mounted) return;
+                            setState(() {
+                              _files = _files
+                                  .where((item) => item.path != file.path)
+                                  .toList();
+                            });
+                          },
                         );
                       }, childCount: directories.length + files.length),
                     ),
@@ -424,6 +432,7 @@ class _DirectorySearchFileRow extends StatelessWidget {
     required this.onOpen,
     required this.onShare,
     required this.onDetails,
+    required this.onDeleted,
   });
 
   final SupportedDocument document;
@@ -431,6 +440,7 @@ class _DirectorySearchFileRow extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onShare;
   final VoidCallback onDetails;
+  final VoidCallback onDeleted;
 
   @override
   Widget build(BuildContext context) {
@@ -483,9 +493,11 @@ class _DirectorySearchFileRow extends StatelessWidget {
                 ),
               ),
               FileActionsMenu(
+                document: document,
                 onOpen: onOpen,
                 onShare: onShare,
                 onDetails: onDetails,
+                onDeleted: onDeleted,
               ),
             ],
           ),

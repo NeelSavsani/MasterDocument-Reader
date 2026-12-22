@@ -13,6 +13,7 @@ import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/locale_controller.dart';
 import 'package:masterdocumentreader/services/onboarding_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
+import 'package:masterdocumentreader/services/recycle_bin_service.dart';
 import 'package:masterdocumentreader/services/theme_controller.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 
@@ -50,6 +51,12 @@ Future<void> main() async {
 Future<void> _startApplication() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   DocumentScannerService.startWatchingForStorageChanges();
+  unawaited(
+    RecycleBinService.purgeExpiredItems().catchError((Object error) {
+      debugPrint('Could not purge expired recycle bin items: $error');
+      return 0;
+    }),
+  );
   await ThemeController.instance.load();
   await LocaleController.instance.load();
   Map<String, String>? initialPdf;

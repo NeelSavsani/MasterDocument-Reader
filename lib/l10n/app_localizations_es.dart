@@ -1745,4 +1745,84 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Eliminar permanentemente';
+
+  @override
+  String get recycleBinEmptyTitle => 'La papelera está vacía';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'Los archivos eliminados en los últimos 30 días se pueden restaurar desde la papelera';
+
+  @override
+  String get movedToRecycleBin => 'Movido a la papelera';
+
+  @override
+  String get fileDeletedPermanently => 'Archivo eliminado permanentemente';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'No se pudo mover el archivo a la papelera.';
+
+  @override
+  String get couldNotDeleteFile => 'No se pudo eliminar el archivo.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'Este archivo se eliminará permanentemente y no se podrá recuperar.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Quedan $days días',
+      one: 'Queda 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Eliminado el $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => '¿Seguro que deseas eliminar?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Una vez eliminado, el/los archivo(s) no se pueden restaurar.';
+
+  @override
+  String get restore => 'Restaurar';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos restaurados',
+      one: '1 archivo restaurado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos eliminados permanentemente',
+      one: '1 archivo eliminado permanentemente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'No se pudo restaurar el archivo.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'Los archivos de la papelera se eliminarán permanentemente después de $days días.';
+  }
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'document_scanner_service.dart';
@@ -15,6 +16,7 @@ class RecentFilesService {
   RecentFilesService._();
 
   static const _storageKey = 'recent_documents_v1';
+  static final ValueNotifier<int> changesNotifier = ValueNotifier<int>(0);
 
   static Future<List<RecentDocument>> getRecentDocuments() async {
     final encoded = await SharedPreferencesAsync().getString(_storageKey);
@@ -77,5 +79,33 @@ class RecentFilesService {
           .toList(),
     );
     await SharedPreferencesAsync().setString(_storageKey, encoded);
+    changesNotifier.value++;
+  }
+
+  /// Removes a recent entry matching [path] if present.
+  static Future<void> removeRecent(String path) async {
+    final target = path.replaceAll('\\', '/');
+    final recent = await getRecentDocuments();
+    final updated = recent
+        .where((entry) => entry.document.path.replaceAll('\\', '/') != target)
+        .toList();
+    if (updated.length == recent.length) return;
+
+    final encoded = jsonEncode(
+      updated
+          .map(
+            (entry) => {
+              'path': entry.document.path,
+              'name': entry.document.name,
+              'category': entry.document.category,
+              'sizeBytes': entry.document.sizeBytes,
+              'modifiedMillis': entry.document.modified.millisecondsSinceEpoch,
+              'openedAtMillis': entry.openedAt.millisecondsSinceEpoch,
+            },
+          )
+          .toList(),
+    );
+    await SharedPreferencesAsync().setString(_storageKey, encoded);
+    changesNotifier.value++;
   }
 }

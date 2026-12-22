@@ -1762,4 +1762,85 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Endgültig löschen';
+
+  @override
+  String get recycleBinEmptyTitle => 'Der Papierkorb ist leer';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'Dateien, die innerhalb von 30 Tagen gelöscht wurden, können aus dem Papierkorb wiederhergestellt werden';
+
+  @override
+  String get movedToRecycleBin => 'In den Papierkorb verschoben';
+
+  @override
+  String get fileDeletedPermanently => 'Datei endgültig gelöscht';
+
+  @override
+  String get couldNotMoveToRecycleBin =>
+      'Datei konnte nicht in den Papierkorb verschoben werden.';
+
+  @override
+  String get couldNotDeleteFile => 'Datei konnte nicht gelöscht werden.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'Diese Datei wird endgültig gelöscht und kann nicht wiederhergestellt werden.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Noch $days Tage',
+      one: 'Noch 1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Gelöscht am $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'Möchten Sie wirklich löschen?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Nach dem Löschen können die Datei(en) nicht wiederhergestellt werden.';
+
+  @override
+  String get restore => 'Wiederherstellen';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dateien wiederhergestellt',
+      one: '1 Datei wiederhergestellt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dateien endgültig gelöscht',
+      one: '1 Datei endgültig gelöscht',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile =>
+      'Datei konnte nicht wiederhergestellt werden.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'Dateien im Papierkorb werden nach $days Tagen endgültig gelöscht.';
+  }
 }

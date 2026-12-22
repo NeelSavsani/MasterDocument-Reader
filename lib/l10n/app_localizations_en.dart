@@ -1703,4 +1703,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deletePermanently => 'Delete Permanently';
+
+  @override
+  String get recycleBinEmptyTitle => 'The recycle bin is empty';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'Files deleted within 30 days can be restored from the recycle bin';
+
+  @override
+  String get movedToRecycleBin => 'Moved to Recycle Bin';
+
+  @override
+  String get fileDeletedPermanently => 'File deleted permanently';
+
+  @override
+  String get couldNotMoveToRecycleBin => 'Could not move file to Recycle Bin.';
+
+  @override
+  String get couldNotDeleteFile => 'Could not delete file.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'This file will be permanently deleted and cannot be recovered.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'Deleted $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'Are you sure you want to delete?';
+
+  @override
+  String get deleteConfirmMessage =>
+      'Once deleted, the file(s) can’t be restored.';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files restored',
+      one: '1 file restored',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files deleted permanently',
+      one: '1 file deleted permanently',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'Could not restore file.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'Files in the recycle bin will be permanently deleted after $days days.';
+  }
 }

@@ -96,6 +96,66 @@ class DocumentScannerService {
     return countsForDocuments(documents);
   }
 
+  /// Removes a deleted or trashed document path from the in-memory and disk index immediately.
+  static Future<void> removeDocument(String path) async {
+    final target = path.replaceAll('\\', '/');
+    final inMemory = _cachedDocuments;
+    if (inMemory != null) {
+      final updated = inMemory
+          .where((doc) => doc.path.replaceAll('\\', '/') != target)
+          .toList();
+      if (updated.length != inMemory.length) {
+        _setCachedDocuments(updated);
+        await _writeCache(updated);
+      }
+      return;
+    }
+
+    try {
+      final diskCache = await _readCache();
+      if (diskCache == null) return;
+      final updated = diskCache
+          .where((doc) => doc.path.replaceAll('\\', '/') != target)
+          .toList();
+      if (updated.length != diskCache.length) {
+        _setCachedDocuments(updated);
+        await _writeCache(updated);
+      }
+    } on MissingPluginException {
+      // Safe in minimal test harnesses without path_provider.
+    }
+  }
+
+  /// Adds or replaces a restored document in the in-memory and disk index immediately.
+  static Future<void> addOrUpdateDocument(SupportedDocument document) async {
+    if (document.category == 'other' ||
+        isImageFileName(document.name)) {
+      return;
+    }
+    final target = document.path.replaceAll('\\', '/');
+    List<SupportedDocument>? base = _cachedDocuments;
+    if (base == null) {
+      try {
+        base = await _readCache();
+      } on MissingPluginException {
+        return;
+      }
+    }
+    if (base == null) {
+      final single = [document];
+      _setCachedDocuments(single);
+      await _writeCache(single);
+      return;
+    }
+    final updated = base
+        .where((doc) => doc.path.replaceAll('\\', '/') != target)
+        .toList()
+      ..add(document)
+      ..sort((a, b) => b.modified.compareTo(a.modified));
+    _setCachedDocuments(updated);
+    await _writeCache(updated);
+  }
+
   static Map<String, int> countsForDocuments(
     Iterable<SupportedDocument> documents,
   ) {
@@ -244,6 +304,8 @@ class DocumentScannerService {
       await file.writeAsString(contents, flush: true);
     } on FileSystemException catch (error) {
       debugPrint('Could not save device document index: $error');
+    } on MissingPluginException {
+      // Safe in minimal test harnesses without path_provider.
     }
   }
 

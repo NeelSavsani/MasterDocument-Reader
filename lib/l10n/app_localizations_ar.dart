@@ -1708,4 +1708,95 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deletePermanently => 'حذف نهائيًا';
+
+  @override
+  String get recycleBinEmptyTitle => 'سلة المحذوفات فارغة';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'يمكن استعادة الملفات المحذوفة خلال 30 يومًا من سلة المحذوفات';
+
+  @override
+  String get movedToRecycleBin => 'تم النقل إلى سلة المحذوفات';
+
+  @override
+  String get fileDeletedPermanently => 'تم حذف الملف نهائيًا';
+
+  @override
+  String get couldNotMoveToRecycleBin => 'تعذر نقل الملف إلى سلة المحذوفات.';
+
+  @override
+  String get couldNotDeleteFile => 'تعذر حذف الملف.';
+
+  @override
+  String get deletePermanentlyConfirmMessage =>
+      'سيتم حذف هذا الملف نهائيًا ولا يمكن استعادته.';
+
+  @override
+  String recycleBinDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يوم متبقٍ',
+      many: '$days يومًا متبقيًا',
+      few: '$days أيام متبقية',
+      two: 'يومان متبقيان',
+      one: 'يوم واحد متبقٍ',
+      zero: 'لا أيام متبقية',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedOnDate(String date) {
+    return 'تم الحذف في $date';
+  }
+
+  @override
+  String get deleteConfirmTitle => 'هل أنت متأكد من رغبتك في الحذف؟';
+
+  @override
+  String get deleteConfirmMessage =>
+      'بمجرد الحذف، لا يمكن استعادة الملف (أو الملفات).';
+
+  @override
+  String get restore => 'استعادة';
+
+  @override
+  String filesRestoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تمت استعادة $count ملف',
+      many: 'تمت استعادة $count ملفًا',
+      few: 'تمت استعادة $count ملفات',
+      two: 'تمت استعادة ملفين',
+      one: 'تمت استعادة ملف واحد',
+      zero: 'لم تتم استعادة أي ملف',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesDeletedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم حذف $count ملف نهائيًا',
+      many: 'تم حذف $count ملفًا نهائيًا',
+      few: 'تم حذف $count ملفات نهائيًا',
+      two: 'تم حذف ملفين نهائيًا',
+      one: 'تم حذف ملف واحد نهائيًا',
+      zero: 'لم يتم حذف أي ملف',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get couldNotRestoreFile => 'تعذر استعادة الملف.';
+
+  @override
+  String recycleBinAutoDeleteNotice(int days) {
+    return 'سيتم حذف الملفات الموجودة في سلة المحذوفات نهائيًا بعد $days يومًا.';
+  }
 }
