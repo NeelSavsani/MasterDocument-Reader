@@ -295,6 +295,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolCompressPdf => 'ضغط PDF';
 
   @override
+  String get toolRecycleBin => 'سلة المحذوفات';
+
+  @override
   String get sortFiles => 'فرز الملفات';
 
   @override
@@ -1691,4 +1694,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get feedbackEmailSubject =>
       'ملاحظات أو اقتراحات - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => 'هل تريد نقل الملفات إلى سلة المحذوفات؟';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'ستبقى الملفات المنقولة إلى سلة المحذوفات لمدة $days يومًا.';
+  }
+
+  @override
+  String get moveToRecycleBin => 'نقل إلى سلة المحذوفات';
+
+  @override
+  String get deletePermanently => 'حذف نهائيًا';
 }

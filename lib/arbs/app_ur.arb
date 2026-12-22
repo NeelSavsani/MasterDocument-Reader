@@ -102,6 +102,7 @@
   "toolSplitPdf": "PDF تقسیم کریں",
   "toolManagePages": "صفحات منظم کریں",
   "toolCompressPdf": "PDF کمپریس کریں",
+  "toolRecycleBin": "ری سائیکل بن",
   "sortFiles": "فائلیں ترتیب دیں",
   "sortBy": "ترتیب بلحاظ",
   "sortOrder": "ترتیب",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "کوئی Word دستاویز نہیں ملی",
   "noMatchingWordDocumentsFound": "کوئی مماثل Word دستاویز نہیں ملی",
   "permissionRequiredBody": "اپنے آلے پر دستاویزات پڑھنے اور ترمیم کرنے کے لیے، براہ کرم {appName} کو اپنی تمام فائلوں تک رسائی کی اجازت دیں۔",
-  "feedbackEmailSubject": "رائے یا تجاویز - Master Document Reader"
+  "feedbackEmailSubject": "رائے یا تجاویز - Master Document Reader",
+  "moveToRecycleBinTitle": "ری سائیکل بن میں منتقل کریں؟",
+  "recycleBinRetentionMessage": "ری سائیکل بن میں منتقل کی گئی فائلیں {days} دن تک رکھی جائیں گی۔",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "ری سائیکل بن میں منتقل کریں",
+  "deletePermanently": "مستقل طور پر حذف کریں"
 }

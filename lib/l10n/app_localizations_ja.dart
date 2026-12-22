@@ -280,6 +280,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toolCompressPdf => 'PDF圧縮';
 
   @override
+  String get toolRecycleBin => 'ごみ箱';
+
+  @override
   String get sortFiles => 'ファイルを並べ替え';
 
   @override
@@ -1626,4 +1629,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get feedbackEmailSubject => 'フィードバック・ご提案 - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => 'ごみ箱に移動しますか？';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'ごみ箱に移動したファイルは$days日間保持されます。';
+  }
+
+  @override
+  String get moveToRecycleBin => 'ごみ箱に移動';
+
+  @override
+  String get deletePermanently => '完全に削除';
 }

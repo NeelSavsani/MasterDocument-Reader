@@ -110,6 +110,20 @@ class PdfToolIcons {
 </svg>
 ''',
     ),
+    PdfToolIconData(
+      label: "Recycle Bin",
+      svg: r'''
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 50 50">
+  <g fill="none" stroke="#D6BF2D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 13h32"/>
+    <path d="M19 13V8h12v5"/>
+    <path d="M13 13l2 30h20l2-30"/>
+    <path d="M20 21v15"/>
+    <path d="M30 21v15"/>
+  </g>
+</svg>
+''',
+    ),
   ];
 }
 
@@ -133,10 +147,7 @@ class PdfToolIcon extends StatelessWidget {
         SizedBox(
           width: iconSize,
           height: iconSize,
-          child: SvgPicture.string(
-            tool.svg,
-            fit: BoxFit.contain,
-          ),
+          child: SvgPicture.string(tool.svg, fit: BoxFit.contain),
         ),
         const SizedBox(height: 8),
         Text(

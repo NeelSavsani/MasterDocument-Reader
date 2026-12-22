@@ -80,6 +80,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _ToolDefinition('Split PDF'),
     _ToolDefinition('Manage Pages'),
     _ToolDefinition('Compress PDF'),
+    _ToolDefinition('Recycle Bin'),
   ];
 
   @override
@@ -745,5 +746,6 @@ String _localizedToolLabel(AppLocalizations l10n, String id) => switch (id) {
   'Split PDF' => l10n.toolSplitPdf,
   'Manage Pages' => l10n.toolManagePages,
   'Compress PDF' => l10n.toolCompressPdf,
+  'Recycle Bin' => l10n.toolRecycleBin,
   _ => id,
 };

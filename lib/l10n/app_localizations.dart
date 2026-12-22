@@ -644,6 +644,12 @@ abstract class AppLocalizations {
   /// **'Compress PDF'**
   String get toolCompressPdf;
 
+  /// No description provided for @toolRecycleBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Recycle Bin'**
+  String get toolRecycleBin;
+
   /// No description provided for @sortFiles.
   ///
   /// In en, this message translates to:
@@ -3079,6 +3085,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Feedback or Suggestions - Master Document Reader'**
   String get feedbackEmailSubject;
+
+  /// No description provided for @moveToRecycleBinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to Recycle bin?'**
+  String get moveToRecycleBinTitle;
+
+  /// No description provided for @recycleBinRetentionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Files moved to the Recycle Bin will be kept for {days} days.'**
+  String recycleBinRetentionMessage(int days);
+
+  /// No description provided for @moveToRecycleBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to Recycle Bin'**
+  String get moveToRecycleBin;
+
+  /// No description provided for @deletePermanently.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Permanently'**
+  String get deletePermanently;
 }
 
 class _AppLocalizationsDelegate

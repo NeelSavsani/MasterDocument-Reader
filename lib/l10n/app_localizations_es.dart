@@ -291,6 +291,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get toolCompressPdf => 'Comprimir PDF';
 
   @override
+  String get toolRecycleBin => 'Papelera';
+
+  @override
   String get sortFiles => 'Ordenar archivos';
 
   @override
@@ -1728,4 +1731,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get feedbackEmailSubject =>
       'Comentarios o sugerencias - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => '¿Mover a la papelera?';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'Los archivos movidos a la papelera se conservarán durante $days días.';
+  }
+
+  @override
+  String get moveToRecycleBin => 'Mover a la papelera';
+
+  @override
+  String get deletePermanently => 'Eliminar permanentemente';
 }

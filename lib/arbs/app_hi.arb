@@ -102,6 +102,7 @@
   "toolSplitPdf": "PDF विभाजित करें",
   "toolManagePages": "पेज प्रबंधित करें",
   "toolCompressPdf": "PDF संपीड़ित करें",
+  "toolRecycleBin": "रीसायकल बिन",
   "sortFiles": "फ़ाइलें क्रमबद्ध करें",
   "sortBy": "क्रमबद्ध करें",
   "sortOrder": "क्रम",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "कोई Word दस्तावेज़ नहीं मिला",
   "noMatchingWordDocumentsFound": "कोई मेल खाता Word दस्तावेज़ नहीं मिला",
   "permissionRequiredBody": "अपने डिवाइस पर दस्तावेज़ पढ़ने और संपादित करने के लिए, कृपया {appName} को अपनी सभी फ़ाइलों तक पहुँचने की अनुमति दें।",
-  "feedbackEmailSubject": "प्रतिक्रिया या सुझाव - Master Document Reader"
+  "feedbackEmailSubject": "प्रतिक्रिया या सुझाव - Master Document Reader",
+  "moveToRecycleBinTitle": "रीसायकल बिन में ले जाएँ?",
+  "recycleBinRetentionMessage": "रीसायकल बिन में रखी गई फ़ाइलें {days} दिनों तक रहेंगी।",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "रीसायकल बिन में ले जाएँ",
+  "deletePermanently": "हमेशा के लिए मिटाएँ"
 }

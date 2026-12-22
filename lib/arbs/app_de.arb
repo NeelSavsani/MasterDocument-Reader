@@ -102,6 +102,7 @@
   "toolSplitPdf": "PDF teilen",
   "toolManagePages": "Seiten verwalten",
   "toolCompressPdf": "PDF komprimieren",
+  "toolRecycleBin": "Papierkorb",
   "sortFiles": "Dateien sortieren",
   "sortBy": "Sortieren nach",
   "sortOrder": "Reihenfolge",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "Keine Word-Dokumente gefunden",
   "noMatchingWordDocumentsFound": "Keine passenden Word-Dokumente gefunden",
   "permissionRequiredBody": "Um Dokumente auf Ihrem Gerät zu lesen und zu bearbeiten, erlauben Sie {appName} bitte den Zugriff auf alle Ihre Dateien.",
-  "feedbackEmailSubject": "Feedback oder Vorschläge - Master Document Reader"
+  "feedbackEmailSubject": "Feedback oder Vorschläge - Master Document Reader",
+  "moveToRecycleBinTitle": "In den Papierkorb verschieben?",
+  "recycleBinRetentionMessage": "Dateien im Papierkorb bleiben {days} Tage lang erhalten.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "In den Papierkorb verschieben",
+  "deletePermanently": "Endgültig löschen"
 }

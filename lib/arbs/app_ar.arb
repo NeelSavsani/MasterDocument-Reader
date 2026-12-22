@@ -102,6 +102,7 @@
   "toolSplitPdf": "تقسيم PDF",
   "toolManagePages": "إدارة الصفحات",
   "toolCompressPdf": "ضغط PDF",
+  "toolRecycleBin": "سلة المحذوفات",
   "sortFiles": "فرز الملفات",
   "sortBy": "الفرز حسب",
   "sortOrder": "الترتيب",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "لم يتم العثور على مستندات Word",
   "noMatchingWordDocumentsFound": "لم يتم العثور على مستندات Word مطابقة",
   "permissionRequiredBody": "لقراءة المستندات وتحريرها على جهازك، يرجى السماح لتطبيق {appName} بالوصول إلى جميع ملفاتك.",
-  "feedbackEmailSubject": "ملاحظات أو اقتراحات - Master Document Reader"
+  "feedbackEmailSubject": "ملاحظات أو اقتراحات - Master Document Reader",
+  "moveToRecycleBinTitle": "هل تريد نقل الملفات إلى سلة المحذوفات؟",
+  "recycleBinRetentionMessage": "ستبقى الملفات المنقولة إلى سلة المحذوفات لمدة {days} يومًا.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "نقل إلى سلة المحذوفات",
+  "deletePermanently": "حذف نهائيًا"
 }

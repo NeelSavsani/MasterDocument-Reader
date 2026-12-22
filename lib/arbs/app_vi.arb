@@ -102,6 +102,7 @@
   "toolSplitPdf": "Tách PDF",
   "toolManagePages": "Quản lý trang",
   "toolCompressPdf": "Nén PDF",
+  "toolRecycleBin": "Thùng rác",
   "sortFiles": "Sắp xếp tệp",
   "sortBy": "Sắp xếp theo",
   "sortOrder": "Thứ tự",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "Không tìm thấy tài liệu Word",
   "noMatchingWordDocumentsFound": "Không tìm thấy tài liệu Word phù hợp",
   "permissionRequiredBody": "Để đọc và chỉnh sửa tài liệu trên thiết bị, vui lòng cho phép {appName} truy cập tất cả tệp của bạn.",
-  "feedbackEmailSubject": "Phản hồi hoặc đề xuất - Master Document Reader"
+  "feedbackEmailSubject": "Phản hồi hoặc đề xuất - Master Document Reader",
+  "moveToRecycleBinTitle": "Chuyển vào Thùng rác?",
+  "recycleBinRetentionMessage": "Các tệp được chuyển vào Thùng rác sẽ được giữ trong {days} ngày.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "Chuyển vào Thùng rác",
+  "deletePermanently": "Xóa vĩnh viễn"
 }

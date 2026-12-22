@@ -291,6 +291,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get toolCompressPdf => 'PDF کمپریس کریں';
 
   @override
+  String get toolRecycleBin => 'ری سائیکل بن';
+
+  @override
   String get sortFiles => 'فائلیں ترتیب دیں';
 
   @override
@@ -1696,4 +1699,18 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get feedbackEmailSubject => 'رائے یا تجاویز - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => 'ری سائیکل بن میں منتقل کریں؟';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'ری سائیکل بن میں منتقل کی گئی فائلیں $days دن تک رکھی جائیں گی۔';
+  }
+
+  @override
+  String get moveToRecycleBin => 'ری سائیکل بن میں منتقل کریں';
+
+  @override
+  String get deletePermanently => 'مستقل طور پر حذف کریں';
 }

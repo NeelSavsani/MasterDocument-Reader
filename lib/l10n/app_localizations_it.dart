@@ -290,6 +290,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get toolCompressPdf => 'Comprimi PDF';
 
   @override
+  String get toolRecycleBin => 'Cestino';
+
+  @override
   String get sortFiles => 'Ordina file';
 
   @override
@@ -1726,4 +1729,18 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get feedbackEmailSubject =>
       'Feedback o suggerimenti - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => 'Spostare nel cestino?';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'I file spostati nel cestino saranno conservati per $days giorni.';
+  }
+
+  @override
+  String get moveToRecycleBin => 'Sposta nel cestino';
+
+  @override
+  String get deletePermanently => 'Elimina definitivamente';
 }

@@ -102,6 +102,7 @@
   "toolSplitPdf": "Diviser PDF",
   "toolManagePages": "Gérer les pages",
   "toolCompressPdf": "Compresser PDF",
+  "toolRecycleBin": "Corbeille",
   "sortFiles": "Trier les fichiers",
   "sortBy": "Trier par",
   "sortOrder": "Ordre",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "Aucun document Word trouvé",
   "noMatchingWordDocumentsFound": "Aucun document Word correspondant trouvé",
   "permissionRequiredBody": "Pour lire et modifier des documents sur votre appareil, veuillez autoriser {appName} à accéder à tous vos fichiers.",
-  "feedbackEmailSubject": "Commentaires ou suggestions - Master Document Reader"
+  "feedbackEmailSubject": "Commentaires ou suggestions - Master Document Reader",
+  "moveToRecycleBinTitle": "Déplacer vers la corbeille ?",
+  "recycleBinRetentionMessage": "Les fichiers placés dans la corbeille seront conservés pendant {days} jours.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "Déplacer vers la corbeille",
+  "deletePermanently": "Supprimer définitivement"
 }

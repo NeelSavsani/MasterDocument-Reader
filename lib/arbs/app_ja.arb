@@ -102,6 +102,7 @@
   "toolSplitPdf": "PDF分割",
   "toolManagePages": "ページ管理",
   "toolCompressPdf": "PDF圧縮",
+  "toolRecycleBin": "ごみ箱",
   "sortFiles": "ファイルを並べ替え",
   "sortBy": "並べ替え",
   "sortOrder": "順序",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "Word 文書が見つかりません",
   "noMatchingWordDocumentsFound": "一致する Word 文書が見つかりません",
   "permissionRequiredBody": "デバイス上のドキュメントを読み取り・編集するには、{appName} にすべてのファイルへのアクセスを許可してください。",
-  "feedbackEmailSubject": "フィードバック・ご提案 - Master Document Reader"
+  "feedbackEmailSubject": "フィードバック・ご提案 - Master Document Reader",
+  "moveToRecycleBinTitle": "ごみ箱に移動しますか？",
+  "recycleBinRetentionMessage": "ごみ箱に移動したファイルは{days}日間保持されます。",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "ごみ箱に移動",
+  "deletePermanently": "完全に削除"
 }

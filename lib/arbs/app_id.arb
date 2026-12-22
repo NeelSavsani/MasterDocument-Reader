@@ -102,6 +102,7 @@
   "toolSplitPdf": "Pisah PDF",
   "toolManagePages": "Kelola Halaman",
   "toolCompressPdf": "Kompres PDF",
+  "toolRecycleBin": "Tempat Sampah",
   "sortFiles": "Urutkan file",
   "sortBy": "Urutkan menurut",
   "sortOrder": "Urutan",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "Tidak ada dokumen Word ditemukan",
   "noMatchingWordDocumentsFound": "Tidak ada dokumen Word yang cocok",
   "permissionRequiredBody": "Untuk membaca dan mengedit dokumen di perangkat Anda, izinkan {appName} mengakses semua file Anda.",
-  "feedbackEmailSubject": "Umpan balik atau saran - Master Document Reader"
+  "feedbackEmailSubject": "Umpan balik atau saran - Master Document Reader",
+  "moveToRecycleBinTitle": "Pindahkan ke Tempat Sampah?",
+  "recycleBinRetentionMessage": "File yang dipindahkan ke Tempat Sampah akan disimpan selama {days} hari.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "Pindahkan ke Tempat Sampah",
+  "deletePermanently": "Hapus Permanen"
 }

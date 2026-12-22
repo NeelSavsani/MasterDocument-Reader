@@ -102,6 +102,7 @@
   "toolSplitPdf": "Dividir PDF",
   "toolManagePages": "Gerenciar páginas",
   "toolCompressPdf": "Comprimir PDF",
+  "toolRecycleBin": "Lixeira",
   "sortFiles": "Ordenar arquivos",
   "sortBy": "Ordenar por",
   "sortOrder": "Ordem",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "Nenhum documento do Word encontrado",
   "noMatchingWordDocumentsFound": "Nenhum documento do Word correspondente encontrado",
   "permissionRequiredBody": "Para ler e editar documentos no dispositivo, permita que {appName} acesse todos os seus arquivos.",
-  "feedbackEmailSubject": "Feedback ou sugestões - Master Document Reader"
+  "feedbackEmailSubject": "Feedback ou sugestões - Master Document Reader",
+  "moveToRecycleBinTitle": "Mover para a Lixeira?",
+  "recycleBinRetentionMessage": "Os arquivos movidos para a Lixeira serão mantidos por {days} dias.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "Mover para a Lixeira",
+  "deletePermanently": "Excluir permanentemente"
 }

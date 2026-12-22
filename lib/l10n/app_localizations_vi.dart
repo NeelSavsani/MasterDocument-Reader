@@ -283,6 +283,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get toolCompressPdf => 'Nén PDF';
 
   @override
+  String get toolRecycleBin => 'Thùng rác';
+
+  @override
   String get sortFiles => 'Sắp xếp tệp';
 
   @override
@@ -1672,4 +1675,18 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get feedbackEmailSubject =>
       'Phản hồi hoặc đề xuất - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => 'Chuyển vào Thùng rác?';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'Các tệp được chuyển vào Thùng rác sẽ được giữ trong $days ngày.';
+  }
+
+  @override
+  String get moveToRecycleBin => 'Chuyển vào Thùng rác';
+
+  @override
+  String get deletePermanently => 'Xóa vĩnh viễn';
 }

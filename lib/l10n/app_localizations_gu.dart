@@ -290,6 +290,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get toolCompressPdf => 'PDF સંકુચિત કરો';
 
   @override
+  String get toolRecycleBin => 'રિસાયકલ બિન';
+
+  @override
   String get sortFiles => 'ફાઇલો ગોઠવો';
 
   @override
@@ -1687,4 +1690,18 @@ class AppLocalizationsGu extends AppLocalizations {
   @override
   String get feedbackEmailSubject =>
       'પ્રતિસાદ અથવા સૂચનો - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => 'રિસાયકલ બિનમાં ખસેડવું છે?';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'રિસાયકલ બિનમાં ખસેડેલી ફાઇલો $days દિવસ સુધી રાખવામાં આવશે.';
+  }
+
+  @override
+  String get moveToRecycleBin => 'રિસાયકલ બિનમાં ખસેડો';
+
+  @override
+  String get deletePermanently => 'કાયમ માટે કાઢી નાખો';
 }

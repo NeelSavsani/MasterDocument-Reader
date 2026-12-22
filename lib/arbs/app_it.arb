@@ -102,6 +102,7 @@
   "toolSplitPdf": "Dividi PDF",
   "toolManagePages": "Gestisci pagine",
   "toolCompressPdf": "Comprimi PDF",
+  "toolRecycleBin": "Cestino",
   "sortFiles": "Ordina file",
   "sortBy": "Ordina per",
   "sortOrder": "Ordine",
@@ -609,5 +610,10 @@
   "noWordDocumentsFound": "Nessun documento Word trovato",
   "noMatchingWordDocumentsFound": "Nessun documento Word corrispondente trovato",
   "permissionRequiredBody": "Per leggere e modificare documenti sul dispositivo, consenti a {appName} di accedere a tutti i file.",
-  "feedbackEmailSubject": "Feedback o suggerimenti - Master Document Reader"
+  "feedbackEmailSubject": "Feedback o suggerimenti - Master Document Reader",
+  "moveToRecycleBinTitle": "Spostare nel cestino?",
+  "recycleBinRetentionMessage": "I file spostati nel cestino saranno conservati per {days} giorni.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "Sposta nel cestino",
+  "deletePermanently": "Elimina definitivamente"
 }

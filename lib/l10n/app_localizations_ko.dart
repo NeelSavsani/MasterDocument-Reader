@@ -279,6 +279,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get toolCompressPdf => 'PDF 압축';
 
   @override
+  String get toolRecycleBin => '휴지통';
+
+  @override
   String get sortFiles => '파일 정렬';
 
   @override
@@ -1625,4 +1628,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get feedbackEmailSubject => '피드백 또는 제안 - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => '휴지통으로 이동할까요?';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return '휴지통으로 이동한 파일은 $days일 동안 보관됩니다.';
+  }
+
+  @override
+  String get moveToRecycleBin => '휴지통으로 이동';
+
+  @override
+  String get deletePermanently => '영구 삭제';
 }

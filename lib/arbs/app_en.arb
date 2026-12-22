@@ -102,6 +102,7 @@
   "toolSplitPdf": "Split PDF",
   "toolManagePages": "Manage Pages",
   "toolCompressPdf": "Compress PDF",
+  "toolRecycleBin": "Recycle Bin",
   "sortFiles": "Sort files",
   "sortBy": "Sort by",
   "sortOrder": "Order",
@@ -625,5 +626,10 @@
   "noMatchingWordDocumentsFound": "No matching Word documents found",
   "permissionRequiredBody": "To read and edit documents on your device, please allow {appName} to access all your files.",
   "@permissionRequiredBody": {"placeholders": {"appName": {"type": "String"}}},
-  "feedbackEmailSubject": "Feedback or Suggestions - Master Document Reader"
+  "feedbackEmailSubject": "Feedback or Suggestions - Master Document Reader",
+  "moveToRecycleBinTitle": "Move to Recycle bin?",
+  "recycleBinRetentionMessage": "Files moved to the Recycle Bin will be kept for {days} days.",
+  "@recycleBinRetentionMessage": {"placeholders": {"days": {"type": "int"}}},
+  "moveToRecycleBin": "Move to Recycle Bin",
+  "deletePermanently": "Delete Permanently"
 }

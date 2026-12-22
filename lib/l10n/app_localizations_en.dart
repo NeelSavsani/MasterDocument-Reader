@@ -288,6 +288,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolCompressPdf => 'Compress PDF';
 
   @override
+  String get toolRecycleBin => 'Recycle Bin';
+
+  @override
   String get sortFiles => 'Sort files';
 
   @override
@@ -1686,4 +1689,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get feedbackEmailSubject =>
       'Feedback or Suggestions - Master Document Reader';
+
+  @override
+  String get moveToRecycleBinTitle => 'Move to Recycle bin?';
+
+  @override
+  String recycleBinRetentionMessage(int days) {
+    return 'Files moved to the Recycle Bin will be kept for $days days.';
+  }
+
+  @override
+  String get moveToRecycleBin => 'Move to Recycle Bin';
+
+  @override
+  String get deletePermanently => 'Delete Permanently';
 }
