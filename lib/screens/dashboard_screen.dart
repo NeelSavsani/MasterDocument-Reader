@@ -490,7 +490,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 style: const TextStyle(
                                   color: AppColors.mainGrey,
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
@@ -506,7 +506,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 style: const TextStyle(
                                   color: AppColors.mainGrey,
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),

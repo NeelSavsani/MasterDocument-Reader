@@ -278,6 +278,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     style: const TextStyle(
                       color: AppColors.mainGrey,
                       fontSize: 12,
+                      fontWeight: FontWeight.bold
                     ),
                   ),
                 ),
@@ -341,7 +342,7 @@ class _SettingsSectionLabel extends StatelessWidget {
       style: const TextStyle(
         color: AppColors.mainGrey,
         fontSize: 16,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.bold,
       ),
     );
   }

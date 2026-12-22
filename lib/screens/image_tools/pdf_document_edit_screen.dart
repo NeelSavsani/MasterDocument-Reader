@@ -1338,7 +1338,6 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
                 value,
                 pageAspectRatio: pageAspect,
               ),
-              pageOnly: true,
             ),
             onSliderChangeEnd: () {
               if (mounted) setState(() {});
