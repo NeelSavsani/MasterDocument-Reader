@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -35,13 +36,66 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+
     if (!widget.hasCompletedOnboarding) {
       unawaited(OnboardingService.markStarted());
     }
-    Future<void>.delayed(const Duration(seconds: 2), () async {
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    )..forward();
+
+    _logoScale = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutBack,
+      ),
+    );
+
+    _logoRotation = Tween<double>(
+      begin: 0.25,
+      end: 0,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    _logoOpacity = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeIn,
+    );
+
+    _textSize = Tween<double>(
+      begin: 1,
+      end: 34,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    _textOpacity = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(
+        0.45,
+        1,
+        curve: Curves.easeIn,
+      ),
+    );
+
+    Future<void>.delayed(const Duration(seconds: 2), () {
       if (!mounted) return;
+
       final initialPdf = widget.initialPdf;
       Widget nextScreen;
+
       if (initialPdf != null) {
         nextScreen = PdfViewerScreen(
           filePath: initialPdf['path']!,
@@ -52,32 +106,13 @@ class _SplashScreenState extends State<SplashScreen>
       } else {
         nextScreen = const LanguageScreen();
       }
-      if (!mounted) return;
+
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => nextScreen),
+        MaterialPageRoute<void>(
+          builder: (_) => nextScreen,
+        ),
       );
     });
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    )..forward();
-    _logoScale = Tween<double>(
-      begin: 0,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
-    _logoRotation = Tween<double>(
-      begin: 0.25,
-      end: 0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _logoOpacity = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
-    _textSize = Tween<double>(
-      begin: 1,
-      end: 34,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _textOpacity = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.45, 1, curve: Curves.easeIn),
-    );
   }
 
   @override
@@ -89,58 +124,110 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundOf(context),
+      backgroundColor: const Color(0xFF171C25),
       body: Stack(
         children: [
-          Center(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Opacity(
-                    opacity: _logoOpacity.value,
-                    child: Transform.rotate(
-                      angle: _logoRotation.value * 2 * 3.141592653589793,
-                      child: Transform.scale(
-                        scale: _logoScale.value,
-                        child: Image.asset(
-                          'assets/images/LogoMasterDocumentReader.png',
-                          width: 140,
-                          height: 140,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Opacity(
-                    opacity: _textOpacity.value,
-                    child: Text(
-                      'Master\nDocument Reader',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppTheme.textPrimaryOf(context),
-                        fontSize: _textSize.value,
-                        fontWeight: FontWeight.bold,
-                        height: 1.2,
-                      ),
-                    ),
-                  ),
-                ],
+          // Main dark gradient background
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF171C25),
+                    Color(0xFF222B38),
+                    Color(0xFF171C25),
+                  ],
+                  stops: [0.0, 0.5, 1.0],
+                ),
               ),
             ),
           ),
-          const Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 36),
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    AppColors.selectedBlue,
+
+          // Subtle radial glow behind the logo
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.05),
+                    radius: 0.65,
+                    colors: [
+                      const Color(0xFF344B68).withValues(alpha: 0.24),
+                      const Color(0xFF344B68).withValues(alpha: 0.08),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Logo and application title
+          SafeArea(
+            child: Center(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Opacity(
+                        opacity: _logoOpacity.value,
+                        child: Transform.rotate(
+                          angle: _logoRotation.value *
+                              2 *
+                              3.141592653589793,
+                          child: Transform.scale(
+                            scale: _logoScale.value,
+                            child: Image.asset(
+                              'assets/images/LogoMasterDocumentReader.png',
+                              width: 140,
+                              height: 140,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      Opacity(
+                        opacity: _textOpacity.value,
+                        child: Text(
+                          'Master\nDocument Reader',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppTheme.textPrimaryOf(context),
+                            fontSize: _textSize.value,
+                            fontWeight: FontWeight.bold,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // Bottom loading indicator
+          const SafeArea(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 24),
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.selectedBlue,
+                    ),
                   ),
                 ),
               ),
