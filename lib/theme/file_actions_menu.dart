@@ -23,7 +23,7 @@ class FileActionsMenu extends StatelessWidget {
       tooltip: l10n.moreOptions,
       padding: EdgeInsets.zero,
       iconSize: 21,
-      constraints: const BoxConstraints(minWidth: 160, maxWidth: 160),
+      constraints: const BoxConstraints(minWidth: 140, maxWidth: 140),
       icon: const Icon(Icons.more_vert, color: AppColors.mainGrey),
       color: AppTheme.cardOf(context),
       onSelected: (action) {
@@ -160,13 +160,23 @@ class _FileActionItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textPrimary = AppTheme.textPrimaryOf(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color ?? textPrimary, size: 20),
-        const SizedBox(width: 12),
-        Text(label, style: TextStyle(color: color ?? textPrimary)),
-      ],
+    return SizedBox(
+      width: double.infinity,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          Icon(icon, color: color ?? textPrimary, size: 20),
+          const SizedBox(width: 20),
+          Flexible(
+            child: Text(
+              label,
+              textAlign: TextAlign.right,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: color ?? textPrimary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
