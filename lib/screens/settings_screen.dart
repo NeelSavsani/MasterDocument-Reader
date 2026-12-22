@@ -21,9 +21,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen>
     with WidgetsBindingObserver {
-  final TextEditingController _searchController = TextEditingController();
-  bool _isSearching = false;
-  String _query = '';
   String _appVersion = '';
   bool? _hasFileAccess;
 
@@ -72,7 +69,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -153,14 +149,6 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
           ),
         ];
-        final query = _query.trim().toLowerCase();
-        bool matches(_SettingsEntry item) =>
-            query.isEmpty ||
-            item.title.toLowerCase().contains(query) ||
-            (item.subtitle?.toLowerCase().contains(query) ?? false);
-        final visibleGeneral = generalItems.where(matches).toList();
-        final visibleOthers = otherItems.where(matches).toList();
-
         return SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,105 +159,50 @@ class _SettingsScreenState extends State<SettingsScreen>
                   height: 48,
                   child: Row(
                     children: [
-                      if (_isSearching)
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            autofocus: true,
-                            onChanged: (value) =>
-                                setState(() => _query = value),
-                            textAlignVertical: TextAlignVertical.center,
-                            style: TextStyle(color: textPrimary),
-                            cursorColor: AppColors.selectedBlue,
-                            decoration: InputDecoration(
-                              hintText: l10n.searchSettings,
-                              hintStyle: const TextStyle(
-                                color: AppColors.mainGrey,
-                              ),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                            ),
+                      Expanded(
+                        child: Text(
+                          l10n.settings,
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
                           ),
-                        )
-                      else
-                        Expanded(
-                          child: Text(
-                            l10n.settings,
-                            style: TextStyle(
-                              color: textPrimary,
-                              fontSize: 19,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      IconButton(
-                        onPressed: () {
-                          if (_isSearching) {
-                            _searchController.clear();
-                            setState(() {
-                              _query = '';
-                              _isSearching = false;
-                            });
-                          } else {
-                            setState(() => _isSearching = true);
-                          }
-                        },
-                        tooltip: _isSearching
-                            ? l10n.closeSearch
-                            : l10n.searchSettings,
-                        icon: Icon(
-                          _isSearching ? Icons.close : Icons.search,
-                          color: textPrimary,
-                          size: 26,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              if (query.isNotEmpty &&
-                  visibleGeneral.isEmpty &&
-                  visibleOthers.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      l10n.noMatchingSettings,
-                      style: const TextStyle(color: AppColors.mainGrey),
-                    ),
-                  ),
-                )
-              else
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (visibleGeneral.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                            child: _SettingsSectionLabel(l10n.generalSection),
-                          ),
-                          for (final item in visibleGeneral)
-                            _SettingsItem.fromEntry(item),
-                        ],
-                        if (visibleOthers.isNotEmpty) ...[
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              14,
-                              visibleGeneral.isEmpty ? 10 : 20,
-                              14,
-                              12,
-                            ),
-                            child: _SettingsSectionLabel(l10n.othersSection),
-                          ),
-                          for (final item in visibleOthers)
-                            _SettingsItem.fromEntry(item),
-                        ],
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (generalItems.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                          child: _SettingsSectionLabel(l10n.generalSection),
+                        ),
+                        for (final item in generalItems)
+                          _SettingsItem.fromEntry(item),
                       ],
-                    ),
+                      if (otherItems.isNotEmpty) ...[
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            14,
+                            generalItems.isEmpty ? 10 : 20,
+                            14,
+                            12,
+                          ),
+                          child: _SettingsSectionLabel(l10n.othersSection),
+                        ),
+                        for (final item in otherItems)
+                          _SettingsItem.fromEntry(item),
+                      ],
+                    ],
                   ),
                 ),
+              ),
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 40),
                 child: Center(
@@ -278,7 +211,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     style: const TextStyle(
                       color: AppColors.mainGrey,
                       fontSize: 12,
-                      fontWeight: FontWeight.bold
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
