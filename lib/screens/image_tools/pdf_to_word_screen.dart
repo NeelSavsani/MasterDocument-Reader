@@ -14,6 +14,7 @@ import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfToWordScreen extends StatefulWidget {
   const PdfToWordScreen({super.key});
@@ -211,6 +212,7 @@ class _PdfToWordScreenState extends State<PdfToWordScreen>
       value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
         backgroundColor: AppTheme.backgroundOf(context),
+        bottomNavigationBar: const BottomAdBar(),
         body: SafeArea(
           child: Column(
             children: [

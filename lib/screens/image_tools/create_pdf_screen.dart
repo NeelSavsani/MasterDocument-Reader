@@ -8,6 +8,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/create_pdf_page_setup.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class CreatePdfScreen extends StatefulWidget {
   const CreatePdfScreen({super.key});
@@ -136,6 +137,7 @@ class _CreatePdfScreenState extends State<CreatePdfScreen> {
       isBusy: _openingEditor,
       child: Scaffold(
         backgroundColor: AppTheme.backgroundOf(context),
+        bottomNavigationBar: const BottomAdBar(),
         body: SafeArea(
           child: Column(
             children: [

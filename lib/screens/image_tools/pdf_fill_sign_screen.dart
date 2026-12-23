@@ -19,6 +19,7 @@ import 'package:masterdocumentreader/widgets/shared_object_selection_controls.da
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class _PlacedDateText {
   const _PlacedDateText({required this.pageIndex, required this.object});
@@ -898,8 +899,7 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          top: false,
+        bottomNavigationBar: BottomAdBar(
           child: Container(
             color: AppTheme.cardOf(context),
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),

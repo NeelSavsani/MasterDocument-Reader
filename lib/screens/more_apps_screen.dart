@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class MoreAppsScreen extends StatelessWidget {
   const MoreAppsScreen({super.key});
@@ -20,6 +21,7 @@ class MoreAppsScreen extends StatelessWidget {
     final textPrimary = AppTheme.textPrimaryOf(context);
     return Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         child: Column(
           children: [

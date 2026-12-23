@@ -18,6 +18,7 @@ import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfAnnotateScreen extends StatefulWidget {
   const PdfAnnotateScreen({
@@ -362,10 +363,8 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
     return Container(
       color: AppTheme.cardOf(context),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
@@ -483,7 +482,6 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
               ],
             ),
           ],
-        ),
       ),
     );
   }
@@ -575,7 +573,7 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: _buildToolbar(),
+        bottomNavigationBar: BottomAdBar(child: _buildToolbar()),
       ),
     ),
   );

@@ -18,6 +18,7 @@ import 'package:masterdocumentreader/services/pdf_text_detection_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfMergeSelectionScreen extends StatefulWidget {
   const PdfMergeSelectionScreen({
@@ -515,11 +516,10 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: widget.singleSelection
-            ? null
-            : SafeArea(
-                top: false,
-                child: Padding(
+        bottomNavigationBar: BottomAdBar(
+          child: widget.singleSelection
+              ? null
+              : Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                   child: SizedBox(
                     height: 52,
@@ -558,7 +558,7 @@ class _PdfMergeSelectionScreenState extends State<PdfMergeSelectionScreen> {
                     ),
                   ),
                 ),
-              ),
+        ),
       ),
     ),
   );

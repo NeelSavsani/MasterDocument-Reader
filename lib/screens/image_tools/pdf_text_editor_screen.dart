@@ -16,6 +16,7 @@ import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class _TextEditHistorySnapshot {
   const _TextEditHistorySnapshot(this.blocks, this.selectedBlockId);
@@ -466,9 +467,11 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
               ],
             ),
           ),
-          bottomNavigationBar: selected == null
-              ? null
-              : _buildBottomEditingToolbar(selected),
+          bottomNavigationBar: BottomAdBar(
+            child: selected == null
+                ? null
+                : _buildBottomEditingToolbar(selected),
+          ),
         ),
       ),
     );
@@ -538,29 +541,26 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
 
   Widget _buildBottomEditingToolbar(PdfEditableTextBlock selected) {
     final pagePts = _pagePointsFor(selected.pageIndex);
-    return SafeArea(
-      top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PdfTextFormatPanel(
-            object: selected.toDocumentEditorObject(),
-            pageWidthPoints: pagePts.width,
-            pageHeightPoints: pagePts.height,
-            onCommitChangeStart: _pushUndoSnapshot,
-            onChanged: (updatedObj) => _updateSelectedBlock(
-              (current) => current.applyDocumentEditorObject(updatedObj),
-              recordUndo: false,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PdfTextFormatPanel(
+          object: selected.toDocumentEditorObject(),
+          pageWidthPoints: pagePts.width,
+          pageHeightPoints: pagePts.height,
+          onCommitChangeStart: _pushUndoSnapshot,
+          onChanged: (updatedObj) => _updateSelectedBlock(
+            (current) => current.applyDocumentEditorObject(updatedObj),
+            recordUndo: false,
           ),
-          PdfTextObjectActionsBar(
-            onEdit: _editSelectedText,
-            onCopy: _copySelectedText,
-            onDuplicate: _duplicateSelectedText,
-            onDelete: _deleteSelectedText,
-          ),
-        ],
-      ),
+        ),
+        PdfTextObjectActionsBar(
+          onEdit: _editSelectedText,
+          onCopy: _copySelectedText,
+          onDuplicate: _duplicateSelectedText,
+          onDelete: _deleteSelectedText,
+        ),
+      ],
     );
   }
 }

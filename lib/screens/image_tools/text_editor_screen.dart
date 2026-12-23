@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/editor_value_slider_row.dart';
 import 'package:masterdocumentreader/widgets/editor_text_input_dialog.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class _ImageText {
   const _ImageText({
@@ -297,6 +298,7 @@ class _TextEditorScreenState extends State<TextEditorScreen> {
     isBusy: _saving,
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         top: false,
         child: Column(

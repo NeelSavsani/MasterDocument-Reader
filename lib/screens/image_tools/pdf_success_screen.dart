@@ -14,6 +14,7 @@ import 'package:masterdocumentreader/services/pdf_to_word_conversion_service.dar
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 enum PdfSuccessDocumentType { pdf, word, images }
 
@@ -362,6 +363,7 @@ class _PdfSuccessScreenState extends State<PdfSuccessScreen> {
     },
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         child: Column(
           children: [

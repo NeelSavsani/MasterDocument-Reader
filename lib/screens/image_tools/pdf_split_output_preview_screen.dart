@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_split_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfSplitOutputPreviewScreen extends StatefulWidget {
   const PdfSplitOutputPreviewScreen({
@@ -345,8 +346,7 @@ class _PdfSplitOutputPreviewScreenState
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
+      bottomNavigationBar: BottomAdBar(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
           child: SizedBox(

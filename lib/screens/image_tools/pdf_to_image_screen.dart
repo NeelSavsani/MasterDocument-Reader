@@ -16,6 +16,7 @@ import 'package:masterdocumentreader/services/pdf_to_image_conversion_service.da
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfToImageScreen extends StatefulWidget {
   const PdfToImageScreen({super.key});
@@ -187,6 +188,7 @@ class _PdfToImageScreenState extends State<PdfToImageScreen>
     value: AppTheme.overlayStyleOf(context),
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         child: Column(
           children: [
@@ -634,8 +636,7 @@ class _PdfToImagePageSelectionScreenState
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
+      bottomNavigationBar: BottomAdBar(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: SizedBox(

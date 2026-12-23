@@ -16,6 +16,7 @@ import 'package:masterdocumentreader/screens/image_tools/image_to_pdf_sort_scree
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 typedef _ImagePreviewKey = ({
   String imageId,
@@ -542,6 +543,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       isBusy: _saving,
       child: Scaffold(
         backgroundColor: AppTheme.backgroundOf(context),
+        bottomNavigationBar: const BottomAdBar(),
         body: SafeArea(
           top: false,
           child: Column(

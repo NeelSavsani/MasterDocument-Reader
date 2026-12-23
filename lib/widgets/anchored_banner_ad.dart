@@ -93,3 +93,29 @@ class _AnchoredBannerAdState extends State<AnchoredBannerAd> {
     );
   }
 }
+
+/// Wraps an optional [child] bottom bar with [AnchoredBannerAd] underneath
+/// inside a single bottom [SafeArea] matching the global theme surface.
+class BottomAdBar extends StatelessWidget {
+  const BottomAdBar({super.key, this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = child;
+    return ColoredBox(
+      color: AppTheme.cardOf(context),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?content,
+            const AnchoredBannerAd(),
+          ],
+        ),
+      ),
+    );
+  }
+}

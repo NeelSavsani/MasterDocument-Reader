@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/file_category_tabs.dart';
 import 'package:masterdocumentreader/theme/file_actions_menu.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class AllFilesScreen extends StatefulWidget {
   const AllFilesScreen({
@@ -380,6 +381,7 @@ class _AllFilesScreenState extends State<AllFilesScreen>
       value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
         backgroundColor: bg,
+        bottomNavigationBar: const BottomAdBar(),
         body: SafeArea(
           top: false,
           child: Column(

@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/services/perspective_crop_transform.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class ImageCropScreen extends StatefulWidget {
   const ImageCropScreen({
@@ -314,6 +315,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
     isBusy: _saving,
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         top: false,
         child: Column(

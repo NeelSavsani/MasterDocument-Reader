@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 /// Full-screen camera preview used by the Scan to PDF tool.
 /// Captured pages continue through the existing image-to-PDF editor workflow.
@@ -647,6 +648,7 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
       isBusy: _isCapturing || _isConfirming || _isClosing,
       child: Scaffold(
         backgroundColor: AppTheme.backgroundOf(context),
+        bottomNavigationBar: const BottomAdBar(),
         body: SafeArea(
           child: Column(
             children: [

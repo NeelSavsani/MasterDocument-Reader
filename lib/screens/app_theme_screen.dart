@@ -6,6 +6,7 @@ import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/services/theme_controller.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 
 class AppThemeScreen extends StatefulWidget {
@@ -50,6 +51,7 @@ class _AppThemeScreenState extends State<AppThemeScreen> {
       value: AppTheme.overlayStyleOf(context),
       child: Scaffold(
         backgroundColor: bg,
+        bottomNavigationBar: const BottomAdBar(),
         body: SafeArea(
           child: Column(
             children: [

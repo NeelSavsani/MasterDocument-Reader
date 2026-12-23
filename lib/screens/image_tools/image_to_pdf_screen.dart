@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_scre
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
   const ImageToPdfScreen({super.key, this.returnSelectionOnly = false});
@@ -395,6 +396,7 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
           (_selectedImageIds.isNotEmpty || _cameraImages.isNotEmpty),
       child: Scaffold(
         backgroundColor: AppTheme.backgroundOf(context),
+    bottomNavigationBar: const BottomAdBar(),
         body: SafeArea(
           top: false,
           child: Column(
@@ -747,6 +749,7 @@ class _ImagePreviewScreenState extends State<_ImagePreviewScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
+    bottomNavigationBar: const BottomAdBar(),
     body: SafeArea(
       top: false,
       child: Column(

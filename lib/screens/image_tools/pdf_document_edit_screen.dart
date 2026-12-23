@@ -29,6 +29,7 @@ import 'package:masterdocumentreader/widgets/shared_object_selection_controls.da
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 enum _PdfEditTool { text, image, annotate, fillSign }
 
@@ -1474,8 +1475,7 @@ class _PdfDocumentEditScreenState extends State<PdfDocumentEditScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
+      bottomNavigationBar: BottomAdBar(
         child: Container(
           color: AppTheme.cardOf(context),
           padding: const EdgeInsets.fromLTRB(4, 5, 4, 8),

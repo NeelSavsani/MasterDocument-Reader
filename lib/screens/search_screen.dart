@@ -10,6 +10,7 @@ import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/file_actions_menu.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, this.initialCategoryKey = 'all'});
@@ -192,6 +193,7 @@ class _SearchScreenState extends State<SearchScreen>
     final textPrimary = AppTheme.textPrimaryOf(context);
     return Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         child: Column(
           children: [

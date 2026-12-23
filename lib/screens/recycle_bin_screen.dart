@@ -7,6 +7,7 @@ import 'package:masterdocumentreader/services/recycle_bin_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/file_actions_menu.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class RecycleBinScreen extends StatefulWidget {
   const RecycleBinScreen({super.key});
@@ -295,13 +296,15 @@ class _RecycleBinScreenState extends State<RecycleBinScreen>
         value: AppTheme.overlayStyleOf(context),
         child: Scaffold(
         backgroundColor: backgroundColor,
-        bottomNavigationBar: _hasSelection
-            ? _RecycleBinSelectionBar(
-                isBusy: _isBulkBusy,
-                onRestore: _restoreSelected,
-                onDelete: _deleteSelected,
-              )
-            : null,
+        bottomNavigationBar: BottomAdBar(
+          child: _hasSelection
+              ? _RecycleBinSelectionBar(
+                  isBusy: _isBulkBusy,
+                  onRestore: _restoreSelected,
+                  onDelete: _deleteSelected,
+                )
+              : null,
+        ),
         body: SafeArea(
           top: false,
           child: Column(
@@ -599,11 +602,9 @@ class _RecycleBinSelectionBar extends StatelessWidget {
         color: AppTheme.cardOf(context),
         border: Border(top: BorderSide(color: AppTheme.dividerOf(context))),
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: isBusy
+      child: SizedBox(
+        height: 64,
+        child: isBusy
               ? const Center(
                   child: SizedBox(
                     width: 24,
@@ -667,7 +668,6 @@ class _RecycleBinSelectionBar extends StatelessWidget {
                   ],
                 ),
         ),
-      ),
     );
   }
 }

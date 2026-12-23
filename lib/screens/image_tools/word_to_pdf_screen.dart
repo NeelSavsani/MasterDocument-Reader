@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/services/file_actions_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class WordToPdfScreen extends StatefulWidget {
   const WordToPdfScreen({super.key});
@@ -199,6 +200,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
+    bottomNavigationBar: const BottomAdBar(),
     body: SafeArea(
       child: Column(
         children: [

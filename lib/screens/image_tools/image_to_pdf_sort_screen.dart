@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/services/pdf_page_management_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/document_file_name_dialog.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class ImagePdfSortResult {
   const ImagePdfSortResult({this.pdfPath, required this.pages});
@@ -460,6 +461,7 @@ class _ImageToPdfSortScreenState extends State<ImageToPdfSortScreen> {
     },
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         top: false,
         child: Column(
@@ -860,6 +862,7 @@ class _AddPdfPagesScreenState extends State<_AddPdfPagesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.backgroundOf(context),
+    bottomNavigationBar: const BottomAdBar(),
     body: SafeArea(
       top: false,
       child: Column(

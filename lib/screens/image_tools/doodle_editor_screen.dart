@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 enum _DoodleTool {
   eraser(Symbols.ink_eraser),
@@ -213,6 +214,7 @@ class _DoodleEditorScreenState extends State<DoodleEditorScreen> {
     isBusy: _saving,
     child: Scaffold(
       backgroundColor: AppTheme.backgroundOf(context),
+      bottomNavigationBar: const BottomAdBar(),
       body: SafeArea(
         top: false,
         child: Column(
