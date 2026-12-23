@@ -62,6 +62,23 @@ class AdService {
         : _androidProdInterstitialAdUnitId;
   }
 
+  /// Returns true when DNS lookup succeeds quickly, avoiding stuck ad shimmers offline.
+  static Future<bool> hasInternetConnection() async {
+    if (kIsWeb) return true;
+    try {
+      final result = await InternetAddress.lookup(
+        'google.com',
+      ).timeout(const Duration(seconds: 2));
+      return result.isNotEmpty && result.first.rawAddress.isNotEmpty;
+    } on SocketException {
+      return false;
+    } on TimeoutException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Initializes the Google Mobile Ads SDK once on supported mobile platforms.
   static Future<void> initialize() {
     if (!isSupportedPlatform) return Future<void>.value();
