@@ -20,6 +20,9 @@ class AdService {
       'ca-app-pub-3940256099942544/1033173712';
   static const String _androidProdInterstitialAdUnitId =
       _androidTestInterstitialAdUnitId;
+  static const String _androidTestNativeAdUnitId =
+      'ca-app-pub-3940256099942544/2247696110';
+  static const String _androidProdNativeAdUnitId = _androidTestNativeAdUnitId;
 
   // iOS AdMob IDs (replace prod IDs before publishing on iOS)
   static const String _iosTestBannerAdUnitId =
@@ -29,6 +32,9 @@ class AdService {
       'ca-app-pub-3940256099942544/4411468910';
   static const String _iosProdInterstitialAdUnitId =
       _iosTestInterstitialAdUnitId;
+  static const String _iosTestNativeAdUnitId =
+      'ca-app-pub-3940256099942544/3986624511';
+  static const String _iosProdNativeAdUnitId = _iosTestNativeAdUnitId;
 
   /// Automatically uses test ads outside release builds to protect your
   /// AdMob account from invalid traffic during development.
@@ -60,6 +66,13 @@ class AdService {
     return useTestAds
         ? _androidTestInterstitialAdUnitId
         : _androidProdInterstitialAdUnitId;
+  }
+
+  static String get nativeAdUnitId {
+    if (Platform.isIOS) {
+      return useTestAds ? _iosTestNativeAdUnitId : _iosProdNativeAdUnitId;
+    }
+    return useTestAds ? _androidTestNativeAdUnitId : _androidProdNativeAdUnitId;
   }
 
   /// Returns true when DNS lookup succeeds quickly, avoiding stuck ad shimmers offline.
