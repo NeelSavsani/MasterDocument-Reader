@@ -16,6 +16,7 @@ import 'package:masterdocumentreader/services/pdf_to_image_conversion_service.da
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfToImageScreen extends StatefulWidget {
@@ -483,6 +484,8 @@ class _PdfToImagePageSelectionScreenState
           }
         },
       );
+      if (!mounted) return;
+      await AdService.showInterstitial();
       if (!mounted) return;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(

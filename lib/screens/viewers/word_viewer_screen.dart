@@ -8,6 +8,7 @@ import 'package:office_viewer/office_viewer.dart';
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart'
     show showDocumentDetailsSheet;
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/image_pdf_generation_service.dart';
@@ -426,12 +427,15 @@ class _WordViewerScreenState extends State<WordViewerScreen> {
         ),
       );
       if (savedPdf == null || !mounted) return;
+      final notice = context.l10n.wordViewerPdfExportNotice;
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
             filePath: savedPdf,
             fileName: savedPdf.split(Platform.pathSeparator).last,
-            conversionNotice: context.l10n.wordViewerPdfExportNotice,
+            conversionNotice: notice,
           ),
         ),
       );

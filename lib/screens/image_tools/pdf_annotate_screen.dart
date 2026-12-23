@@ -18,6 +18,7 @@ import 'package:masterdocumentreader/widgets/common/app_color_picker.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfAnnotateScreen extends StatefulWidget {
@@ -237,6 +238,8 @@ class _PdfAnnotateScreenState extends State<PdfAnnotateScreen> {
       );
       if (!mounted) return;
       final notice = context.l10n.pdfAnnotatedSuccessfully;
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(

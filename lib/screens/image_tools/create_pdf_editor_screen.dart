@@ -27,6 +27,7 @@ import 'package:masterdocumentreader/widgets/document_template_page.dart';
 import 'package:masterdocumentreader/widgets/pdf_annotation_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_object_selection_controls.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 enum _EditorTool { addPage, text, addText, image, annotate, sign }
@@ -916,6 +917,8 @@ class _CreatePdfEditorScreenState extends State<CreatePdfEditorScreen> {
       );
       if (!mounted) return;
       _dirty = false;
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) =>

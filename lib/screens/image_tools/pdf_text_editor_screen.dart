@@ -16,6 +16,7 @@ import 'package:masterdocumentreader/widgets/editor_confirm_button.dart';
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class _TextEditHistorySnapshot {
@@ -235,6 +236,8 @@ class _PdfTextEditorScreenState extends State<PdfTextEditorScreen> {
       );
       if (!mounted) return;
       final successTitle = context.l10n.pdfEditedSuccessfully;
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(

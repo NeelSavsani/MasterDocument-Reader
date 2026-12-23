@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/services/pdf_merge_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfMergeScreen extends StatefulWidget {
@@ -111,6 +112,8 @@ class _PdfMergeScreenState extends State<PdfMergeScreen> {
       if (!mounted) return;
       final fileName = outputPath.split(Platform.pathSeparator).last;
       final notice = context.l10n.mergedPdfsNotice(_documents.length);
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(

@@ -11,6 +11,7 @@ import 'package:masterdocumentreader/screens/image_tools/scan_to_pdf_camera_scre
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class ImageToPdfScreen extends StatefulWidget {
@@ -368,6 +369,8 @@ class _ImageToPdfScreenState extends State<ImageToPdfScreen> {
     await _deleteCameraImages();
     if (!mounted) return;
     final fileName = pdfPath.split(Platform.pathSeparator).last;
+    await AdService.showInterstitial();
+    if (!mounted) return;
     await Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute<void>(
         builder: (_) => PdfSuccessScreen(filePath: pdfPath, fileName: fileName),

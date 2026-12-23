@@ -54,15 +54,15 @@ class FileActionsMenu extends StatelessWidget {
           child: _FileActionItem(icon: Icons.share_outlined, label: l10n.share),
         ),
         PopupMenuItem(
-          value: _FileAction.details,
-          child: _FileActionItem(icon: Icons.info_outline, label: l10n.details),
-        ),
-        PopupMenuItem(
           value: _FileAction.delete,
           child: _FileActionItem(
             icon: Icons.delete_outline,
             label: l10n.delete,
           ),
+        ),
+        PopupMenuItem(
+          value: _FileAction.details,
+          child: _FileActionItem(icon: Icons.info_outline, label: l10n.details),
         ),
       ],
     );

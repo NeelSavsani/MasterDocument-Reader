@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,26 +6,38 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 /// Centralized AdMob configuration and initialization.
 ///
-/// Uses Google's official test ad unit IDs during development. Replace the
-/// production constants below (and the App ID in AndroidManifest.xml /
-/// Info.plist) before publishing a release build.
+/// Serves Google's official test ad unit IDs in debug/profile builds and
+/// production ad unit IDs in release builds.
 class AdService {
   AdService._();
 
   // Android AdMob IDs
   static const String _androidTestBannerAdUnitId =
-      'ca-app-pub-3940256099942544/9214589741';
-  static const String _androidProdBannerAdUnitId = _androidTestBannerAdUnitId;
+      'ca-app-pub-3940256099942544/6300978111';
+  static const String _androidProdBannerAdUnitId =
+      'ca-app-pub-7562230933785658/8175416487';
+  static const String _androidTestInterstitialAdUnitId =
+      'ca-app-pub-3940256099942544/1033173712';
+  static const String _androidProdInterstitialAdUnitId =
+      _androidTestInterstitialAdUnitId;
 
-  // iOS AdMob IDs
+  // iOS AdMob IDs (replace prod IDs before publishing on iOS)
   static const String _iosTestBannerAdUnitId =
-      'ca-app-pub-3940256099942544/2435281174';
+      'ca-app-pub-3940256099942544/2934735716';
   static const String _iosProdBannerAdUnitId = _iosTestBannerAdUnitId;
+  static const String _iosTestInterstitialAdUnitId =
+      'ca-app-pub-3940256099942544/4411468910';
+  static const String _iosProdInterstitialAdUnitId =
+      _iosTestInterstitialAdUnitId;
 
-  /// Set to `false` when ready to serve real production ads in release builds.
-  static const bool useTestAds = true;
+  /// Automatically uses test ads outside release builds to protect your
+  /// AdMob account from invalid traffic during development.
+  static bool get useTestAds => !kReleaseMode;
 
   static Future<void>? _initialization;
+  static InterstitialAd? _interstitialAd;
+  static bool _isLoadingInterstitial = false;
+  static bool _isShowingInterstitial = false;
 
   static bool get isSupportedPlatform =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
@@ -38,6 +51,17 @@ class AdService {
         : _androidProdBannerAdUnitId;
   }
 
+  static String get interstitialAdUnitId {
+    if (Platform.isIOS) {
+      return useTestAds
+          ? _iosTestInterstitialAdUnitId
+          : _iosProdInterstitialAdUnitId;
+    }
+    return useTestAds
+        ? _androidTestInterstitialAdUnitId
+        : _androidProdInterstitialAdUnitId;
+  }
+
   /// Initializes the Google Mobile Ads SDK once on supported mobile platforms.
   static Future<void> initialize() {
     if (!isSupportedPlatform) return Future<void>.value();
@@ -47,8 +71,89 @@ class AdService {
   static Future<void> _initializeSdk() async {
     try {
       await MobileAds.instance.initialize();
+      preloadInterstitial();
     } catch (error) {
       debugPrint('Could not initialize Google Mobile Ads: $error');
     }
+  }
+
+  /// Silently downloads one interstitial ad in the background (never shows it).
+  static void preloadInterstitial() {
+    if (!isSupportedPlatform ||
+        _interstitialAd != null ||
+        _isLoadingInterstitial) {
+      return;
+    }
+    _isLoadingInterstitial = true;
+    unawaited(
+      initialize().then((_) {
+        if (_interstitialAd != null) {
+          _isLoadingInterstitial = false;
+          return;
+        }
+        InterstitialAd.load(
+          adUnitId: interstitialAdUnitId,
+          request: const AdRequest(),
+          adLoadCallback: InterstitialAdLoadCallback(
+            onAdLoaded: (ad) {
+              _isLoadingInterstitial = false;
+              _interstitialAd?.dispose();
+              _interstitialAd = ad;
+            },
+            onAdFailedToLoad: (error) {
+              _isLoadingInterstitial = false;
+              debugPrint('Interstitial ad failed to load: $error');
+            },
+          ),
+        );
+      }),
+    );
+  }
+
+  /// Shows a preloaded interstitial ad if ready and completes once dismissed.
+  ///
+  /// If no ad is ready (offline, still loading, or failed), returns immediately
+  /// without blocking navigation and triggers a background preload for next time.
+  static Future<void> showInterstitial() async {
+    if (!isSupportedPlatform || _isShowingInterstitial) return;
+    final ad = _interstitialAd;
+    if (ad == null) {
+      preloadInterstitial();
+      return;
+    }
+
+    _interstitialAd = null;
+    _isShowingInterstitial = true;
+    final completer = Completer<void>();
+
+    void finish() {
+      if (!completer.isCompleted) {
+        _isShowingInterstitial = false;
+        preloadInterstitial();
+        completer.complete();
+      }
+    }
+
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (dismissedAd) {
+        dismissedAd.dispose();
+        finish();
+      },
+      onAdFailedToShowFullScreenContent: (failedAd, error) {
+        debugPrint('Interstitial ad failed to show: $error');
+        failedAd.dispose();
+        finish();
+      },
+    );
+
+    try {
+      await ad.show();
+    } catch (error) {
+      debugPrint('Could not show interstitial ad: $error');
+      ad.dispose();
+      finish();
+    }
+
+    await completer.future;
   }
 }

@@ -14,6 +14,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfSplitPageSelectionScreen extends StatefulWidget {
@@ -178,6 +179,8 @@ class _PdfSplitPageSelectionScreenState
         orderedPages.length,
         widget.document.name,
       );
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(

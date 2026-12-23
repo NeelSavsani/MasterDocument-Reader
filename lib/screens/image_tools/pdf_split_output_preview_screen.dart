@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/pdf_split_service.dart';
 import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class PdfSplitOutputPreviewScreen extends StatefulWidget {
@@ -143,6 +144,8 @@ class _PdfSplitOutputPreviewScreenState
       if (!mounted || generatedPaths.isEmpty) return;
       final firstName = generatedPaths.first.split(Platform.pathSeparator).last;
       final notice = context.l10n.splitPdfsNotice(generatedPaths.length);
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(

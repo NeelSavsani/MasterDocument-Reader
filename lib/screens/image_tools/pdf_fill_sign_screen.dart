@@ -19,6 +19,7 @@ import 'package:masterdocumentreader/widgets/shared_object_selection_controls.da
 import 'package:masterdocumentreader/widgets/shared_text_editor_controls.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class _PlacedDateText {
@@ -589,6 +590,8 @@ class _PdfFillSignScreenState extends State<PdfFillSignScreen> {
       );
       if (!mounted) return;
       final successTitle = context.l10n.pdfFilledSignedSuccessfully;
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(

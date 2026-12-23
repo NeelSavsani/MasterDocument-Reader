@@ -12,6 +12,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/widgets/discard_changes_guard.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 /// Full-screen camera preview used by the Scan to PDF tool.
@@ -587,6 +588,8 @@ class _ScanToPdfCameraScreenState extends State<ScanToPdfCameraScreen>
     if (!mounted) return;
     if (pdfPath != null) {
       final fileName = pdfPath.split(Platform.pathSeparator).last;
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).pushAndRemoveUntil<void>(
         MaterialPageRoute<void>(
           builder: (_) =>

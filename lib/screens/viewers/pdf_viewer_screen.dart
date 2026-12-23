@@ -9,6 +9,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/services/bookmark_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/recent_files_service.dart';
@@ -700,6 +701,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       );
       if (!mounted) return;
       final notice = context.l10n.pdfCompressedSavedDownloads;
+      await AdService.showInterstitial();
+      if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => PdfSuccessScreen(
@@ -783,6 +786,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           !await PdfToWordConversionService.isValidDocx(savedPath)) {
         throw const _SavedDocxVerificationException();
       }
+      if (!mounted) return;
+      await AdService.showInterstitial();
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
