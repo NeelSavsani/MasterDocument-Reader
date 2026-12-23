@@ -9,6 +9,7 @@ import 'package:masterdocumentreader/l10n/app_localizations.dart';
 import 'package:masterdocumentreader/l10n/l10n_extension.dart';
 import 'package:masterdocumentreader/screens/onboarding/splash_screen.dart';
 import 'package:masterdocumentreader/screens/viewers/pdf_viewer_screen.dart';
+import 'package:masterdocumentreader/services/ad_service.dart';
 import 'package:masterdocumentreader/services/document_scanner_service.dart';
 import 'package:masterdocumentreader/services/locale_controller.dart';
 import 'package:masterdocumentreader/services/onboarding_service.dart';
@@ -51,6 +52,7 @@ Future<void> main() async {
 Future<void> _startApplication() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   DocumentScannerService.startWatchingForStorageChanges();
+  unawaited(AdService.initialize());
   unawaited(
     RecycleBinService.purgeExpiredItems().catchError((Object error) {
       debugPrint('Could not purge expired recycle bin items: $error');

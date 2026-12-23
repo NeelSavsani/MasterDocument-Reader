@@ -9,35 +9,35 @@ class BottomMenuBar extends StatelessWidget {
     super.key,
     required this.selectedIndex,
     required this.onItemTap,
+    this.useSafeArea = true,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onItemTap;
+  final bool useSafeArea;
 
   @override
   Widget build(BuildContext context) {
+    final content = SizedBox(
+      height: 60,
+      child: Row(
+        children: [
+          Expanded(
+            child: _item(0, Icons.file_copy_rounded, context.l10n.allFiles),
+          ),
+          Expanded(
+            child: _item(1, Icons.folder, context.l10n.directories),
+          ),
+          Expanded(child: _item(2, Icons.tune, context.l10n.settings)),
+        ],
+      ),
+    );
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.cardOf(context),
         border: Border(top: BorderSide(color: AppTheme.dividerOf(context))),
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: [
-              Expanded(
-                child: _item(0, Icons.file_copy_rounded, context.l10n.allFiles),
-              ),
-              Expanded(
-                child: _item(1, Icons.folder, context.l10n.directories),
-              ),
-              Expanded(child: _item(2, Icons.tune, context.l10n.settings)),
-            ],
-          ),
-        ),
-      ),
+      child: useSafeArea ? SafeArea(top: false, child: content) : content,
     );
   }
 

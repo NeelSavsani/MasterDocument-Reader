@@ -32,6 +32,7 @@ import 'package:masterdocumentreader/theme/app_colors.dart';
 import 'package:masterdocumentreader/theme/app_theme.dart';
 import 'package:masterdocumentreader/theme/bottom_menu_bar.dart';
 import 'package:masterdocumentreader/theme/pdf_tool_icons.dart';
+import 'package:masterdocumentreader/widgets/anchored_banner_ad.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -376,9 +377,22 @@ class _DashboardScreenState extends State<DashboardScreen>
       },
       child: Scaffold(
         backgroundColor: AppTheme.backgroundOf(context),
-        bottomNavigationBar: BottomMenuBar(
-          selectedIndex: _selectedBottomTab,
-          onItemTap: _onBottomTabSelected,
+        bottomNavigationBar: ColoredBox(
+          color: AppTheme.cardOf(context),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BottomMenuBar(
+                  selectedIndex: _selectedBottomTab,
+                  onItemTap: _onBottomTabSelected,
+                  useSafeArea: false,
+                ),
+                const AnchoredBannerAd(),
+              ],
+            ),
+          ),
         ),
         body: IndexedStack(
           index: _selectedBottomTab,
